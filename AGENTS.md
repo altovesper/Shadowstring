@@ -6,7 +6,7 @@ Deskripsi GitHub: *Shadowstring: A Shadow-Puppet Metroidvania. A small wayang cu
 
 Proyek SCRIPTA Team. Bahasa utama repo: **C++**. Standar bersama ada di `../AGENTS.md`.
 
-> **Nama belum final.** Sudah ada game berjudul *Shadow Strings* (RPG 2.5D, hybrisgames). Nama dikunci sebelum tahap 7 (brand); cadangan yang belum ditemukan bentroknya: **Unstrung**. Lihat `docs/RISET_PASAR.md` bagian 4.
+> **Nama dikunci 22 Des 2026: Shadowstring** (satu kata). Ditulis selalu sebagai satu kata dengan subjudul "A Shadow-Puppet Metroidvania", supaya tidak tertukar dengan game *Shadow Strings* (RPG 2.5D, hybrisgames). Lihat `docs/RISET_PASAR.md` bagian 4.
 
 | Berkas | Isi |
 |---|---|
@@ -91,5 +91,5 @@ Shadowstring/
 | 4 | Gaya visual: siluet, kelir bercahaya, shader blencong, partikel | Tangkapan layar sudah layak dipamerkan |
 | 5 | Kemampuan, peta, pelita, simpan-muat, bayangan yang tertinggal saat mati | Siklus mati-ambil kembali jalan |
 | 6 | Isi 5 area, 3 bos, ukiran, suara dan musik | Bisa ditamatkan 30 sampai 45 menit |
-| 7 | Kunci nama, brand, mode sematan, kontrol sentuh, rilis desktop di Releases | Tertanam di portofolio, konsol bersih |
+| 7 | Brand, mode sematan, kontrol sentuh, rilis desktop di Releases | Tertanam di portofolio, konsol bersih |
 | 8 | README studi kasus, trailer pendek, showcase | Setara Jajanin |
