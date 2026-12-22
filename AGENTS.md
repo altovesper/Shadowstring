@@ -93,3 +93,20 @@ Shadowstring/
 | 6 | Isi 5 area, 3 bos, ukiran, suara dan musik | Bisa ditamatkan 30 sampai 45 menit |
 | 7 | Brand, mode sematan, kontrol sentuh, rilis desktop di Releases | Tertanam di portofolio, konsol bersih |
 | 8 | README studi kasus, trailer pendek, showcase | Setara Jajanin |
+
+## Keputusan pemilik proyek (22 Des 2026)
+
+**Sepenuhnya open source.** Kode, alat, dan aset harus terbuka, untuk menunjukkan bahwa game sekelas game komersial bisa dibuat dengan alat dan aset terbuka.
+- Pustaka: raylib (zlib), nlohmann/json (MIT), doctest (MIT), LDtk (MIT).
+- Alat gambar dan suara: Krita, Inkscape, LibreSprite, Audacity, LMMS, jfxr. Tidak memakai alat berbayar.
+- Aset pihak lain hanya berlisensi CC0, CC BY, atau OFL (OpenGameArt, Kenney, itch.io bagian gratis berlisensi jelas). Setiap aset dicatat di `assets/CREDITS.md` (judul, pembuat, tautan, lisensi). Aset NC, "no redistribution", atau tanpa lisensi jelas tidak dipakai.
+- Sebelum membangun, kumpulkan dulu papan acuan desain (palet, siluet, tipografi judul) dari sumber terbuka dan catat di `docs/ART_DIRECTION.md`.
+
+**Target kualitas visual setara metroidvania komersial**, dengan gaya dan isi sendiri (tidak meniru game tertentu):
+- **Paralaks berlapis banyak**: minimal 6 lapis per ruang (langit/cahaya jauh, siluet jauh, siluet tengah, dinding belakang, lapis main, lapis depan yang lewat di depan kamera). Lapis jauh bergerak lebih lambat, lapis depan lebih cepat; faktor kedalaman per lapis disimpan sebagai data level.
+- Kabut kedalaman, partikel debu cahaya, dan cahaya blencong yang berkedip lewat shader, supaya dunia terasa dalam dan hidup.
+
+**OOP sebagai yang dipamerkan.** Arsitektur berorientasi objek ditunjukkan sejak awal README:
+- Diagram kelas (Mermaid) di bagian atas README: `Game`, `Scene`, `Room`, `Entity` sebagai kelas dasar, turunan `Player`, `Enemy`, `Boss`, komponen kemampuan (`Ability` → `Sabet`, `Gapit`, `Rekat`), `ParallaxLayer`, `SaveSystem`.
+- ERD di `docs/ERD.md` ditampilkan berdampingan, dengan penjelasan bagaimana data level dan data simpanan dimuat menjadi objek (misalnya baris `enemy_spawns` menjadi objek `Enemy` lewat pabrik).
+- Prinsip yang ditunjukkan dengan contoh nyata di kode: enkapsulasi, pewarisan yang dangkal, polimorfisme lewat fungsi virtual `update` dan `draw`, komposisi untuk kemampuan, RAII untuk sumber daya raylib.
