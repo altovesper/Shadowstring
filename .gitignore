@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+/build*/
+/out/
+/.vs/
+CMakeUserPresets.json
+/vcpkg_installed/
+*.wasm
+*.data
+.env

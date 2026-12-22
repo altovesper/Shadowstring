@@ -1,0 +1,6 @@
+* text=auto eol=lf
+web/** linguist-vendored
+assets/** linguist-vendored
+*.png binary
+*.ogg binary
+*.wav binary
