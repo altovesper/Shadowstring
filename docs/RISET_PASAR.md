@@ -30,11 +30,11 @@ Catatan build web raylib: memakai `-s USE_GLFW=3 -s ASYNCIFY` dan `--preload-fil
 
 | Nama | Hasil cek | Status |
 |---|---|---|
-| Shadowstring | Ada game **Shadow Strings** (RPG 2.5D, dark fantasy, eksplorasi metroidvania, hybrisgames) ([vgdb](https://www.vgdb.co/games/shadow-strings)) | Berisiko tertukar; perlu keputusan pemilik proyek |
-| Unstrung | Tidak ditemukan game dengan judul ini | Cadangan |
+| Shadowstring | Ada game **Shadow Strings** (dua kata; RPG 2.5D, dark fantasy, eksplorasi metroidvania, hybrisgames) ([vgdb](https://www.vgdb.co/games/shadow-strings)) | **Dipilih** pemilik proyek 22 Des 2026. Pembeda: satu kata, subjudul tetap, dunia wayang kulit |
+| Unstrung | Tidak ditemukan game dengan judul ini | Tidak dipakai |
 | Wickless | Ada *Wickless: the void* di Steam | Ditolak |
 
-Nama dikunci sebelum tahap brand. Mengganti nama hanya mengubah dokumen, judul jendela, dan repo.
+Logo dan judul selalu menulis **Shadowstring** sebagai satu kata, diikuti subjudul "A Shadow-Puppet Metroidvania".
 
 ## 5. Yang dipamerkan di portofolio
 
