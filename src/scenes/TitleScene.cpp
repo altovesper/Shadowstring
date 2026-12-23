@@ -9,7 +9,7 @@
 #include "core/Tuning.hpp"
 #include "data/ContentDb.hpp"
 #include "raylib.h"
-#include "scenes/WorldScene.hpp"
+#include "scenes/SlotSelectScene.hpp"
 #include "ui/Text.hpp"
 
 namespace ss {
@@ -49,7 +49,7 @@ void TitleScene::tick(const InputFrame& input) {
         if (input.confirmPressed && ticks_ > 20) leaving_ = true;
     } else {
         fade_ = std::min(1.0f, fade_ + 1.0f / 24.0f);
-        if (fade_ >= 1.0f) ctx_.scenes.replace(std::make_unique<WorldScene>(ctx_, sprites_));
+        if (fade_ >= 1.0f) ctx_.scenes.replace(std::make_unique<SlotSelectScene>(ctx_, sprites_));
     }
 }
 

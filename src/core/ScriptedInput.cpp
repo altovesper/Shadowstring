@@ -38,10 +38,25 @@ ScriptedInput ScriptedInput::fromFile(const std::string& path) {
 void ScriptedInput::set(const std::string& b, bool down, bool edge) {
     InputFrame& f = held_;
     float axis = down ? 1.0f : 0.0f;
-    if (b == "left") f.moveX = down ? -1.0f : (f.moveX < 0.0f ? 0.0f : f.moveX);
-    else if (b == "right") f.moveX = down ? 1.0f : (f.moveX > 0.0f ? 0.0f : f.moveX);
-    else if (b == "up") f.moveY = down ? -1.0f : 0.0f;
-    else if (b == "down") f.moveY = axis;
+    if (b == "left") {
+        f.moveX = down ? -1.0f : (f.moveX < 0.0f ? 0.0f : f.moveX);
+        if (edge && down) f.leftPressed = true;
+    } else if (b == "right") {
+        f.moveX = down ? 1.0f : (f.moveX > 0.0f ? 0.0f : f.moveX);
+        if (edge && down) f.rightPressed = true;
+    } else if (b == "up") {
+        f.moveY = down ? -1.0f : 0.0f;
+        if (edge && down) f.upPressed = true;
+    } else if (b == "down") {
+        f.moveY = axis;
+        if (edge && down) f.downPressed = true;
+    } else if (b == "pause") {
+        if (edge && down) f.pausePressed = true;
+    } else if (b == "map") {
+        if (edge && down) f.mapPressed = true;
+    } else if (b == "back") {
+        if (edge && down) f.backPressed = true;
+    }
     else if (b == "jump") {
         f.jumpHeld = down;
         if (edge && down) f.jumpPressed = true;
@@ -70,6 +85,8 @@ InputFrame ScriptedInput::sample(int tick) {
     // Edges live for exactly one tick.
     held_.jumpPressed = held_.jumpReleased = held_.attackPressed = held_.dashPressed = false;
     held_.confirmPressed = held_.backPressed = held_.devPressed = false;
+    held_.upPressed = held_.downPressed = held_.leftPressed = held_.rightPressed = false;
+    held_.pausePressed = held_.mapPressed = held_.deletePressed = false;
     for (const std::string& b : release) set(b, false, false);
     if (!release.empty() && std::find(release.begin(), release.end(), "jump") != release.end()) held_.jumpReleased = true;
     return out;
