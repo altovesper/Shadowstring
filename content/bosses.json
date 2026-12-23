@@ -13,7 +13,9 @@
       "is_final": false,
       "reward_ability_id": "ability.dash",
       "intro_ticks": 300,
-      "shard_reward": 60
+      "shard_reward": 60,
+      "music_track": "assets/music/music_boss_demonic_onslaught.ogg",
+      "hit_material": "armor"
     }
   ],
   "boss_phases": [

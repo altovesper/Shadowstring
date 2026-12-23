@@ -355,6 +355,10 @@ void WorldSim::tickArena(const InputFrame& input) {
         metBosses_.insert(row.id);
         boss_->engage(first);
     }
+    // The strings creak as the puppet is let down: once as it starts, once
+    // halfway, timed from the intro so sound and motion stay together.
+    if (boss_->inIntro() && (boss_->stateTicks() == 1 || boss_->stateTicks() == boss_->lowerTicks() / 2))
+        bus_.publish(WorldCue{WorldCue::Kind::StringStrain, boss_->position() + Vec2{0.0f, -80.0f}});
     // After the first meeting the intro can be skipped.
     if (boss_->inIntro() && boss_->stateTicks() > 20 && (input.confirmPressed || input.attackPressed) &&
         boss_->introTicks() < row.introTicks)
@@ -468,6 +472,7 @@ void WorldSim::beginRest(Campfire& fire) {
     player_->facing = fire.position().x >= player_->position().x ? Facing::Right : Facing::Left;
     player_->rest();
     fire.setStoked(true);
+    bus_.publish(WorldCue{WorldCue::Kind::CampfireLit, fire.position()});
     progress_.lastCampfireId = fire.spawnId();
     respawnRoom_ = roomId_;
     respawnAt_ = fire.position();
@@ -530,6 +535,7 @@ void WorldSim::tickInteractions(const InputFrame& input) {
             if (input.upPressed) {
                 if (player_->shards() < Stall::kMapPrice) {
                     showNotice("Keping kurang · peta ini " + std::to_string(Stall::kMapPrice) + " Keping");
+                    bus_.publish(WorldCue{WorldCue::Kind::Denied, stall.position()});
                 } else {
                     player_->addShards(-Stall::kMapPrice);
                     for (const auto& [id, room] : services_.content.rooms())
@@ -537,6 +543,7 @@ void WorldSim::tickInteractions(const InputFrame& input) {
                     stall.setSold(true);
                     particles_.shards(stall.position() + Vec2{-14.0f, -26.0f}, 6, rng_);
                     showNotice("Peta Hutan Kelam dibeli · lihat di Peta");
+                    bus_.publish(WorldCue{WorldCue::Kind::Purchase, stall.position()});
                     saveRequested_ = true;
                 }
             }
@@ -588,6 +595,8 @@ void WorldSim::setGate(bool closed) {
         int tx = l.edge == LinkEdge::Left ? 0 : room_->tiles().width() - 1;
         room_->tiles().setEdgeOpen(l.edge == LinkEdge::Right, l.spanFrom, l.spanTo, !closed);
         for (int y = l.spanFrom; y < l.spanTo; ++y) room_->tiles().setSolid(tx, y, closed);
+        Vec2 at{static_cast<float>(tx * Tilemap::kTile), static_cast<float>(l.spanTo * Tilemap::kTile)};
+        bus_.publish(WorldCue{closed ? WorldCue::Kind::GateSealed : WorldCue::Kind::GateOpened, at});
     }
 }
 

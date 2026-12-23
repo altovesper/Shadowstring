@@ -2,7 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
+#include <vector>
 
+#include "audio/AudioSystem.hpp"
 #include "core/AssetCache.hpp"
 #include "core/SceneStack.hpp"
 #include "core/Tuning.hpp"
@@ -61,6 +64,47 @@ bool systemPrefersReducedMotion() {
 
 void requestPauseFromPage() { gPausePending = true; }
 
+void Game::pollAudioUnlock() {
+#if defined(__EMSCRIPTEN__)
+    // Music is not in index.data: fetch it once the first frames are up,
+    // in the order it is heard (camp, forest, boss), straight into the
+    // virtual file system where LoadMusicStream finds it.
+    if (!musicRequested_ && frames_ > 2) {
+        musicRequested_ = true;
+        std::vector<std::string> tracks;
+        for (const auto& [id, area] : content_->areas())
+            if (!area.musicTrack.empty()) tracks.push_back(area.musicTrack);
+        for (const auto& [id, boss] : content_->bosses())
+            if (!boss.musicTrack.empty()) tracks.push_back(boss.musicTrack);
+        std::sort(tracks.begin(), tracks.end(), [](const std::string& a, const std::string& b) {
+            auto rank = [](const std::string& s) { return s.find("hub") != std::string::npos ? 0 : s.find("boss") != std::string::npos ? 2 : 1; };
+            return rank(a) < rank(b);
+        });
+        std::string list;
+        for (const std::string& t : tracks) list += t + "\n";
+        EM_ASM({
+            var root = UTF8ToString($0);
+            var paths = UTF8ToString($1).split("\n").filter(function (p) { return p.length > 0; });
+            (async function () {
+                for (var i = 0; i < paths.length; i++) {
+                    try {
+                        var res = await fetch("stream/" + paths[i]);
+                        if (!res.ok) continue;
+                        var bytes = new Uint8Array(await res.arrayBuffer());
+                        var full = root + paths[i];
+                        FS.mkdirTree(full.substring(0, full.lastIndexOf("/")));
+                        FS.writeFile(full, bytes);
+                    } catch (e) { /* offline: the game stays silent rather than failing */ }
+                }
+            })();
+        }, options_.dataRoot.c_str(), list.c_str());
+    }
+    // The page sets this flag on the first click, tap or key (web/shell.html);
+    // opening the audio device any earlier makes the browser warn about autoplay.
+    if (!audio_->ready() && EM_ASM_INT({ return Module.ssAudioUnlocked ? 1 : 0; }) != 0) audio_->unlock();
+#endif
+}
+
 Game::Game(GameOptions options) : options_(std::move(options)) {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
 #if !defined(__EMSCRIPTEN__)
@@ -91,6 +135,11 @@ Game::Game(GameOptions options) : options_(std::move(options)) {
     scenes_ = std::make_unique<SceneStack>();
     mountSaves();
     saves_ = std::make_unique<SaveSystem>(makePlatformStorage());
+    audio_ = std::make_unique<AudioSystem>(options_.dataRoot, settings_);
+#if !defined(__EMSCRIPTEN__)
+    // Desktop has no autoplay rule; scripted captures stay silent.
+    if (!script_) audio_->unlock();
+#endif
     session_.embed = options_.embed;
     target_ = std::make_unique<RenderTarget>(LoadRenderTexture(kViewW, kViewH));
     SetTextureFilter(target_->get().texture, TEXTURE_FILTER_POINT);
@@ -103,7 +152,7 @@ Game::Game(GameOptions options) : options_(std::move(options)) {
         locPostVignette_ = GetShaderLocation(*post_, "vignette");
     }
 
-    SceneContext ctx{*assets_, *content_, settings_, *scenes_, *saves_, session_};
+    SceneContext ctx{*assets_, *content_, settings_, *scenes_, *saves_, session_, audio_.get()};
     if (options_.startInWorld) {
         scenes_->push(std::make_unique<WorldScene>(ctx, *sprites_));
     } else {
@@ -113,8 +162,10 @@ Game::Game(GameOptions options) : options_(std::move(options)) {
 }
 
 Game::~Game() {
-    // GPU resources must go before the context they belong to.
+    // GPU resources must go before the context they belong to; the scenes
+    // hold event subscriptions into the audio system, so they go first.
     scenes_.reset();
+    audio_.reset();
     sprites_.reset();
     target_.reset();
     assets_.reset();
@@ -154,6 +205,7 @@ void Game::frame() {
         gPausePending = false;
         session_.pauseRequested = true;
     }
+    pollAudioUnlock();
     if (IsKeyPressed(KEY_F1)) settings_.debugOverlay = !settings_.debugOverlay;
     if (IsKeyPressed(KEY_F2)) settings_.reducedMotion = !settings_.reducedMotion;
 #if !defined(__EMSCRIPTEN__)
@@ -171,6 +223,10 @@ void Game::frame() {
     }
     session_.pauseRequested = false;  // only the world acts on it, in this frame
     double tickEnd = GetTime();
+
+    // Overlays (pause, map) muffle the music under them.
+    if (Scene* top = scenes_->top()) audio_->setMuffled(top->isOverlay());
+    audio_->update(GetFrameTime());
 
     float alpha = clock_.alpha();
     BeginTextureMode(target_->get());
@@ -231,6 +287,8 @@ void Game::publishStats() {
     double avg = frames_ > 31 ? frameMsSum_ / static_cast<double>(frames_ - 31) : 0.0;
     EM_ASM({ window.__shadowstats = ({frames: $0, avgWorkMs: $1, worstWorkMs: $2, fps: $3, ticks: $4}); }, frames_, avg,
            worstFrameMs_, GetFPS(), static_cast<double>(clock_.ticks()));
+    EM_ASM({ window.__shadowaudio = ({ready: $0 != 0, track: UTF8ToString($1), voices: $2}); }, audio_->ready() ? 1 : 0,
+           audio_->currentTrack().c_str(), audio_->voicesPlaying());
 #endif
 }
 

@@ -108,6 +108,16 @@
     if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].indexOf(e.key) >= 0) e.preventDefault();
   });
   window.addEventListener('pointerdown', function () { Module.canvas.focus(); });
+  // Audio waits for the first real click, tap or key: the game opens its
+  // audio device only after this flag is set, so the browser never has to
+  // block an AudioContext (src/core/Game.cpp, pollAudioUnlock).
+  function unlockAudio(e) {
+    if (!e.isTrusted || Module.ssAudioUnlocked) return;
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) Module.ssAudioCtx = new Ctx({ latencyHint: 'interactive' });
+    Module.ssAudioUnlocked = true;
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach(function (t) { window.addEventListener(t, unlockAudio, true); });
 
   // Touch: on-screen buttons on touch devices only, sent to the game by id
   // (src/core/Input.hpp, TouchButton).

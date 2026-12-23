@@ -152,6 +152,8 @@ struct EnemyTypeRow {
     Rect body{};
     Rect hurtbox{};
     int attackRangePx = 0;
+    // Added 23 Dec 2026: what a blade hitting it sounds like ("flesh" or "armor").
+    bool armored = false;
 };
 
 struct HitboxRow {
@@ -194,6 +196,10 @@ struct BossRow {
     std::string rewardAbilityId;
     int introTicks = 0;
     int shardReward = 0;
+    // Added 23 Dec 2026: the fight's music (a staged asset path) and the
+    // sound a blade makes on the boss.
+    std::string musicTrack;
+    bool armored = false;
 };
 
 struct PhaseRow {

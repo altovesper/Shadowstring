@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 
+#include "audio/AudioSystem.hpp"
 #include "core/Palette.hpp"
 #include "core/SceneStack.hpp"
 #include "core/Settings.hpp"
@@ -36,7 +37,9 @@ std::vector<MenuItem> PauseScene::items() const {
         case Page::Settings:
             return {{"Gerak dikurangi", s.reducedMotion ? "Nyala" : "Mati"},
                     {"Guncangan layar", percent(s.shakeScale)},
-                    {"Volume", percent(s.volume)},
+                    {"Volume utama", percent(s.masterVolume)},
+                    {"Musik", percent(s.musicVolume)},
+                    {"Efek suara", percent(s.sfxVolume)},
                     {"Kembali", ""}};
         case Page::ConfirmQuit:
             return {{"Tetap bermain", ""}, {"Keluar ke judul", ""}};
@@ -48,7 +51,9 @@ void PauseScene::saveSettings() { ctx_.saves.storage().write(kSettingsFile, enco
 
 void PauseScene::tick(const InputFrame& input) {
     ++ticks_;
+    if (ticks_ == 1) uiSound(ctx_.audio, Sfx::UiOpen);
     std::vector<MenuItem> list = items();
+    if (input.upPressed || input.downPressed) uiSound(ctx_.audio, Sfx::UiMove);
     if (input.upPressed) selected_ = stepSelection(list, selected_, -1);
     if (input.downPressed) selected_ = stepSelection(list, selected_, 1);
     bool confirm = input.confirmPressed || input.attackPressed;
@@ -56,20 +61,21 @@ void PauseScene::tick(const InputFrame& input) {
 
     if (page_ == Page::Main) {
         if ((input.pausePressed || back) && ticks_ > 2) {
+            uiSound(ctx_.audio, Sfx::UiClose);
             ctx_.scenes.pop();
             return;
         }
         if (!confirm) return;
-        if (selected_ == 0) ctx_.scenes.pop();
+        if (selected_ == 0) uiSound(ctx_.audio, Sfx::UiClose), ctx_.scenes.pop();
         if (selected_ == 1) ctx_.scenes.push(std::make_unique<MapScene>(ctx_, sim_));
-        if (selected_ == 2) page_ = Page::Settings, selected_ = 0;
-        if (selected_ == 3) page_ = Page::ConfirmQuit, selected_ = 0;
+        if (selected_ == 2) uiSound(ctx_.audio, Sfx::UiConfirm), page_ = Page::Settings, selected_ = 0;
+        if (selected_ == 3) uiSound(ctx_.audio, Sfx::UiConfirm), page_ = Page::ConfirmQuit, selected_ = 0;
         return;
     }
     if (page_ == Page::ConfirmQuit) {
-        if (back) page_ = Page::Main, selected_ = 3;
-        if (confirm && selected_ == 0) page_ = Page::Main, selected_ = 0;
-        else if (confirm && selected_ == 1) quitToTitle_();
+        if (back) uiSound(ctx_.audio, Sfx::UiBack), page_ = Page::Main, selected_ = 3;
+        if (confirm && selected_ == 0) uiSound(ctx_.audio, Sfx::UiBack), page_ = Page::Main, selected_ = 0;
+        else if (confirm && selected_ == 1) uiSound(ctx_.audio, Sfx::UiConfirm), quitToTitle_();
         return;
     }
     // Settings: left and right change a value, confirm toggles or steps it.
@@ -82,8 +88,14 @@ void PauseScene::tick(const InputFrame& input) {
         step = std::clamp(step + dir, 0, 2);
         s.shakeScale = static_cast<float>(step) * 0.5f;
     }
-    if (selected_ == 2 && dir != 0) s.volume = std::clamp(s.volume + 0.1f * static_cast<float>(dir), 0.0f, 1.0f);
-    if ((selected_ == 3 && confirm) || back) {
+    auto stepLevel = [dir](float& v) { v = std::clamp(std::round((v + 0.1f * static_cast<float>(dir)) * 10.0f) / 10.0f, 0.0f, 1.0f); };
+    if (selected_ == 2 && dir != 0) stepLevel(s.masterVolume);
+    if (selected_ == 3 && dir != 0) stepLevel(s.musicVolume);
+    if (selected_ == 4 && dir != 0) stepLevel(s.sfxVolume);
+    // The effects level is heard at once: a tick at the new level.
+    if (selected_ <= 4 && dir != 0) uiSound(ctx_.audio, Sfx::UiMove);
+    if ((selected_ == 5 && confirm) || back) {
+        uiSound(ctx_.audio, Sfx::UiBack);
         saveSettings();
         page_ = Page::Main;
         selected_ = 2;
@@ -112,11 +124,13 @@ void PauseScene::render(float) {
     drawOutlined(deaths.c_str(), rx, 126, 1, ink(palette::Mist), ink(palette::Ink), FontRole::Body);
 
     if (page_ == Page::Settings) {
-        const char* note = selected_ == 2 ? "Build ini belum bersuara; nilainya disimpan untuk nanti."
+        const char* note = selected_ == 4   ? "Tebasan, langkah, pintu, dan bunyi menu."
+                           : selected_ == 3 ? "Lagu perkemahan, hutan, dan pertarungan."
+                           : selected_ == 2 ? "Semua suara sekaligus. Disimpan di perangkat ini."
                            : selected_ == 1 ? "Guncangan saat terkena dan saat bos berganti babak."
                            : selected_ == 0 ? "Mematikan kilatan, ayunan dan guncangan layar."
                                             : "";
-        drawOutlined(note, x, 82 + 4 * 18 + 10, 1, ink(palette::Mist), ink(palette::Ink), FontRole::Body);
+        drawOutlined(note, x, 82 + 6 * 18 + 10, 1, ink(palette::Mist), ink(palette::Ink), FontRole::Body);
         drawHints("Kiri Kanan ubah   K kembali");
     } else if (page_ == Page::ConfirmQuit) {
         const char* note = ctx_.session.slot > 0 ? "Perjalanan disimpan di perapian terakhir." : "Mode uji: tidak ada yang disimpan.";
@@ -131,8 +145,11 @@ MapScene::MapScene(SceneContext ctx, const WorldSim& sim) : Scene(ctx), sim_(sim
 
 void MapScene::tick(const InputFrame& input) {
     ++ticks_;
-    if (ticks_ > 2 && (input.mapPressed || input.backPressed || input.pausePressed || input.dashPressed || input.confirmPressed))
+    if (ticks_ == 1) uiSound(ctx_.audio, Sfx::UiPage);
+    if (ticks_ > 2 && (input.mapPressed || input.backPressed || input.pausePressed || input.dashPressed || input.confirmPressed)) {
+        uiSound(ctx_.audio, Sfx::UiClose);
         ctx_.scenes.pop();
+    }
 }
 
 void MapScene::render(float) {
@@ -233,8 +250,8 @@ void MapScene::render(float) {
     int ly = 222, lx = 24;
     auto entry = [&](const char* label, auto glyph) {
         glyph(lx, ly);
-        drawOutlined(label, lx + 10, ly - 4, 1, ink(palette::Ash), ink(palette::Ink), FontRole::Body);
-        lx += 16 + textWidth(label, 1, FontRole::Body) + 14;
+        drawOutlined(label, lx + 10, ly - 4, 1, ink(palette::Ash), ink(palette::Ink), FontRole::Hud);
+        lx += 16 + textWidth(label, 1, FontRole::Hud) + 14;
     };
     entry("Kamu", [&](int x, int y) {
         DrawRectangle(x, y - 1, 3, 3, ink(palette::Bone));

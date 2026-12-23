@@ -153,7 +153,9 @@ Bytes encodeSettings(const Settings& s) {
     std::ostringstream out;
     out << "reduced_motion=" << (s.reducedMotion ? 1 : 0) << "\n";
     out << "shake=" << static_cast<int>(s.shakeScale * 100.0f + 0.5f) << "\n";
-    out << "volume=" << static_cast<int>(s.volume * 100.0f + 0.5f) << "\n";
+    out << "master=" << static_cast<int>(s.masterVolume * 100.0f + 0.5f) << "\n";
+    out << "music=" << static_cast<int>(s.musicVolume * 100.0f + 0.5f) << "\n";
+    out << "sfx=" << static_cast<int>(s.sfxVolume * 100.0f + 0.5f) << "\n";
     std::string text = out.str();
     return Bytes(text.begin(), text.end());
 }
@@ -168,7 +170,11 @@ void decodeSettings(const Bytes& data, Settings& s) {
         int value = std::atoi(line.c_str() + eq + 1);
         if (key == "reduced_motion") s.reducedMotion = value != 0;
         if (key == "shake") s.shakeScale = static_cast<float>(std::clamp(value, 0, 100)) / 100.0f;
-        if (key == "volume") s.volume = static_cast<float>(std::clamp(value, 0, 100)) / 100.0f;
+        float level = static_cast<float>(std::clamp(value, 0, 100)) / 100.0f;
+        // "volume" is the single level written before the mixer had three.
+        if (key == "volume" || key == "master") s.masterVolume = level;
+        if (key == "music") s.musicVolume = level;
+        if (key == "sfx") s.sfxVolume = level;
     }
 }
 

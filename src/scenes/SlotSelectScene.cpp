@@ -1,5 +1,7 @@
 #include "scenes/SlotSelectScene.hpp"
 
+#include "audio/AudioSystem.hpp"
+
 #include <cmath>
 #include <ctime>
 
@@ -85,6 +87,8 @@ void SlotSelectScene::tick(const InputFrame& input) {
     if (!ctx_.settings.reducedMotion) camX_ += 6.0f * tuning::kDt;
     if (backdrop_) backdrop_->tick(tuning::kDt);
     if (!loaded_) refresh();
+    if (ctx_.audio != nullptr)
+        if (const AreaRow* camp = ctx_.content.area("area.ember_camp")) ctx_.audio->setMusic(camp->musicTrack);
 
     if (leaving_ >= 0 || backToTitle_) {
         fade_ = std::min(1.0f, fade_ + 1.0f / 20.0f);
@@ -98,28 +102,46 @@ void SlotSelectScene::tick(const InputFrame& input) {
     if (!loaded_ || ticks_ < 12) return;
 
     if (confirmDelete_) {
-        if (input.leftPressed || input.rightPressed || input.upPressed || input.downPressed) deleteChoice_ = 1 - deleteChoice_;
-        if (input.backPressed || input.dashPressed) confirmDelete_ = false;
+        if (input.leftPressed || input.rightPressed || input.upPressed || input.downPressed) {
+            deleteChoice_ = 1 - deleteChoice_;
+            uiSound(ctx_.audio, Sfx::UiMove);
+        }
+        if (input.backPressed || input.dashPressed) {
+            confirmDelete_ = false;
+            uiSound(ctx_.audio, Sfx::UiBack);
+        }
         if (input.confirmPressed || input.attackPressed) {
             if (deleteChoice_ == 1) {
                 ctx_.saves.erase(selected_ + 1);
                 refresh();
+                uiSound(ctx_.audio, Sfx::UiPage);
+            } else {
+                uiSound(ctx_.audio, Sfx::UiBack);
             }
             confirmDelete_ = false;
         }
         return;
     }
+    if (input.upPressed || input.downPressed) uiSound(ctx_.audio, Sfx::UiMove);
     if (input.upPressed) selected_ = (selected_ + kSlotCount - 1) % kSlotCount;
     if (input.downPressed) selected_ = (selected_ + 1) % kSlotCount;
     if (input.deletePressed && slots_[static_cast<std::size_t>(selected_)].status != SaveSystem::Status::Empty) {
         confirmDelete_ = true;
         deleteChoice_ = 0;
+        uiSound(ctx_.audio, Sfx::UiOpen);
     }
-    if (input.backPressed || input.dashPressed) backToTitle_ = true;
+    if (input.backPressed || input.dashPressed) {
+        backToTitle_ = true;
+        uiSound(ctx_.audio, Sfx::UiBack);
+    }
     if (input.confirmPressed || input.attackPressed) {
         // A slot that could not be read at all is not opened over; it must be cleared first.
-        if (slots_[static_cast<std::size_t>(selected_)].status == SaveSystem::Status::Corrupt) return;
+        if (slots_[static_cast<std::size_t>(selected_)].status == SaveSystem::Status::Corrupt) {
+            uiSound(ctx_.audio, Sfx::UiError);
+            return;
+        }
         leaving_ = selected_ + 1;
+        uiSound(ctx_.audio, Sfx::UiConfirm);
     }
 }
 

@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "core/EventBus.hpp"
 #include "core/Tuning.hpp"
 #include "fx/Particles.hpp"
 
@@ -58,6 +59,7 @@ public:
         p.jumpCut_ = false;
         p.animator.play(AnimId::Jump, true);
         p.ctx().particles.dust(p.position(), 0.0f, p.ctx().rng, 5);
+        p.ctx().bus.publish(PlayerMoved{PlayerMoved::Kind::Jump, p.position()});
     }
     Id tick(Player& p) override {
         // Variable height: letting go early cuts the rise once.
@@ -98,6 +100,8 @@ public:
         float impact = std::clamp(p.fallSpeedAtLanding_ / mv::kMaxFall, 0.0f, 1.0f);
         p.ctx().particles.dust(p.position(), 0.0f, p.ctx().rng, 3 + static_cast<int>(impact * 7.0f));
         if (impact > 0.8f) p.ctx().particles.smokePuff(p.position() + Vec2{0.0f, -10.0f}, false);
+        // A step down off a ledge lip is not a landing worth a thud.
+        if (impact > 0.25f) p.ctx().bus.publish(PlayerMoved{PlayerMoved::Kind::Land, p.position(), impact});
     }
     Id tick(Player& p) override {
         if (!p.body.grounded) return Id::Fall;
@@ -160,6 +164,9 @@ private:
     void begin(Player& p, const FrameData* f, AnimId anim) {
         frames_ = f;
         p.attackBox().start(f);
+        // The swish leads the active frames by the startup (33 to 50 ms),
+        // about the rise time of the sample, so its peak lands on the arc.
+        p.ctx().bus.publish(PlayerMoved{PlayerMoved::Kind::Swing, p.position()});
         // Hero Knight slashes: three wind-up frames, three swing frames, one recovery frame.
         p.animator.playSynced(anim, f->startup, f->active, f->recovery, 3, 3);
         if (!air_ && std::fabs(p.intent_.moveX) > 0.1f)
@@ -178,6 +185,7 @@ public:
         p.dashTicks_ = mv::kDashTicks;
         p.body.velocity = {sign(p.facing) * mv::kDashSpeed, 0.0f};
         p.animator.play(AnimId::Dash, true);
+        p.ctx().bus.publish(PlayerMoved{PlayerMoved::Kind::Dash, p.position()});
         p.ctx().particles.smokePuff(p.position() + Vec2{-sign(p.facing) * 8.0f, -12.0f}, p.facing == Facing::Left);
     }
     Id tick(Player& p) override {

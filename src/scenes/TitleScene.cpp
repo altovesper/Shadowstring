@@ -1,5 +1,7 @@
 #include "scenes/TitleScene.hpp"
 
+#include "audio/AudioSystem.hpp"
+
 #include <cmath>
 
 #include "core/AssetCache.hpp"
@@ -44,9 +46,16 @@ void TitleScene::tick(const InputFrame& input) {
     // A slow walk through the woods behind the title.
     if (!ctx_.settings.reducedMotion) camX_ += 9.0f * tuning::kDt;
     if (backdrop_) backdrop_->tick(tuning::kDt);
+    // The camp's theme plays from the title through the slot screen into
+    // the camp itself, so the first minutes have one unbroken piece.
+    if (ctx_.audio != nullptr)
+        if (const AreaRow* camp = ctx_.content.area("area.ember_camp")) ctx_.audio->setMusic(camp->musicTrack);
     if (!leaving_) {
         fade_ = std::max(0.0f, fade_ - 1.0f / 45.0f);
-        if (input.confirmPressed && ticks_ > 20) leaving_ = true;
+        if (input.confirmPressed && ticks_ > 20) {
+            leaving_ = true;
+            uiSound(ctx_.audio, Sfx::UiConfirm);
+        }
     } else {
         fade_ = std::min(1.0f, fade_ + 1.0f / 24.0f);
         if (fade_ >= 1.0f) ctx_.scenes.replace(std::make_unique<SlotSelectScene>(ctx_, sprites_));
@@ -72,19 +81,19 @@ void TitleScene::render(float alpha) {
     // The name hangs from two crimson threads, like a puppet's crossbar.
     const char* title = "SHADOWSTRING";
     int scale = 4;
-    int tw = textWidth(title, scale);
+    int tw = spacedWidth(title, scale, 2);
     int tx = W / 2 - tw / 2;
     int ty = 78 + static_cast<int>(std::round(sway * 0.5f));
     thread(static_cast<float>(tx + 18), static_cast<float>(ty) + 2.0f, sway, rgba(palette::Crimson));
     thread(static_cast<float>(tx + tw - 18), static_cast<float>(ty) + 2.0f, sway, rgba(palette::Crimson));
     DrawRectangle(tx + 16, ty - 1, 5, 3, rgba(palette::CrimsonHi));
     DrawRectangle(tx + tw - 20, ty - 1, 5, 3, rgba(palette::CrimsonHi));
-    drawText(title, tx + 2, ty + 3, scale, rgba(palette::Ink));
-    drawText(title, tx, ty, scale, rgba(palette::Bone));
+    drawSpaced(title, tx + 2, ty + 3, scale, 2, rgba(palette::Ink));
+    drawSpaced(title, tx, ty, scale, 2, rgba(palette::Bone));
 
     const char* sub = "A Shadow-Puppet Metroidvania";
-    int sw = textWidth(sub, 1);
-    drawText(sub, W / 2 - sw / 2, ty + 46, 1, rgba(palette::Ash));
+    int sw = textWidth(sub, 1, FontRole::Body);
+    drawText(sub, W / 2 - sw / 2, ty + 48, 1, rgba(palette::Ash), FontRole::Body);
     // Control bar: a rule with a ring at each end.
     DrawRectangle(W / 2 - 70, ty + 60, 140, 1, rgba(palette::Rule));
     DrawCircleLines(W / 2 - 73, ty + 60, 2.5f, rgba(palette::Mist));

@@ -99,7 +99,15 @@ void Player::settle(TickContext& ctx) {
     dec(hurtbox.invulnerableTicks);
     dec(flashTicks);
     attackBox_.advance();
+    int frameBefore = animator.frame();
     animator.advance();
+    // Footsteps follow the run clip's contact frames, never a timer.
+    if (fsm_.current() == PlayerStateId::Run && animator.current() == AnimId::Run && animator.frame() != frameBefore &&
+        body.grounded) {
+        if (const AnimClip* c = animator.clip())
+            for (std::int8_t f : c->contactFrames)
+                if (f == animator.frame()) ctx.bus.publish(PlayerMoved{PlayerMoved::Kind::Step, position_});
+    }
     if (fsm_.current() == PlayerStateId::Dash && (++afterimageTick_ % 3) == 0) {
         if (const AnimClip* c = animator.clip())
             ctx.particles.afterimage(c->texture, animator.sourceRect(), position_, c->pivot, facing == Facing::Left);

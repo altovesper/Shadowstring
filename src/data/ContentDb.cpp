@@ -343,6 +343,7 @@ void ContentDb::addEnemyTypes(const json& doc) {
         row.spriteSet = req<std::string>(e, "sprite_set", t, row.id);
         row.maxHp = req<int>(e, "max_hp", t, row.id);
         row.contactDamage = req<int>(e, "contact_damage", t, row.id);
+        row.armored = optString(e, "hit_material") == "armor";
         row.attackId = optString(e, "attack_id");
         row.behavior = parseEnum<Behavior>(req<std::string>(e, "behavior", t, row.id), kBehaviors, t, row.id,
                                            "behavior");
@@ -384,6 +385,8 @@ void ContentDb::addBosses(const json& doc) {
         row.rewardAbilityId = optString(b, "reward_ability_id");
         row.introTicks = req<int>(b, "intro_ticks", t, row.id);
         row.shardReward = opt(b, "shard_reward", 0);
+        row.musicTrack = optString(b, "music_track");
+        row.armored = optString(b, "hit_material") == "armor";
         if (row.introTicks < 0 || row.introTicks > 300) fail(t, row.id, "intro_ticks must be 0 to 300");
         if (row.isMini && row.isFinal) fail(t, row.id, "a boss cannot be both mini and final");
         if (!bosses_.emplace(row.id, row).second) fail(t, row.id, "duplicate primary key");

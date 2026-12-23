@@ -30,6 +30,8 @@ SpriteLibrary::SpriteLibrary(AssetCache& assets) {
         AnimSet s;
         s[AnimId::Idle] = strip(assets, dir + "Idle.png", 180, 180, 10.0f, true, pivot);
         s[AnimId::Run] = strip(assets, dir + "Run.png", 180, 180, 13.0f, true, pivot);
+        // Measured from the strip: the leading foot is lowest on frames 3 and 7.
+        s[AnimId::Run].contactFrames = {3, 7};
         s[AnimId::Jump] = strip(assets, dir + "Jump.png", 180, 180, 12.0f, true, pivot);
         s[AnimId::Fall] = strip(assets, dir + "Fall.png", 180, 180, 12.0f, true, pivot);
         s[AnimId::Attack1] = strip(assets, dir + "Attack1.png", 180, 180, 30.0f, false, pivot);
