@@ -2,7 +2,10 @@
 
 The Dash animation only exists in Hero Knight 2, whose knight wears purple
 and orange. The game's hero is the Hero Knight (steel and dark red), so the
-strip is remapped color by color. Output: assets/derived/hero-dash.png.
+strip is remapped color by color. Hero Knight 2 is also drawn smaller (its
+idle figure is 39 px tall against 51 px for the Hero Knight), so each frame
+is scaled by 4/3 with nearest-neighbour sampling to match the figure
+height. Output: assets/derived/hero-dash.png (187 x 187 frames).
 
 Usage: python tools/derive_hero_dash.py  (needs Pillow)
 """
@@ -36,6 +39,9 @@ STEEL = [(51, 60, 63), (65, 78, 83), (76, 90, 95), (102, 121, 128),
          (146, 156, 160), (164, 174, 178), (201, 201, 201), (246, 244, 244)]
 
 
+FRAME_OUT = 187  # 140 * 4 / 3, rounded
+
+
 def luma(c):
     return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
 
@@ -54,6 +60,13 @@ def main():
                 continue
             nr, ng, nb = EXPLICIT.get((r, g, b)) or nearest_steel((r, g, b))
             px[x, y] = (nr, ng, nb, a)
+    # Match the Hero Knight figure height: 39 px * 4/3 = 52 px against 51 px.
+    frame, scaled = im.height, FRAME_OUT
+    out = Image.new("RGBA", (scaled * (im.width // frame), scaled), (0, 0, 0, 0))
+    for k in range(im.width // frame):
+        cell = im.crop((k * frame, 0, (k + 1) * frame, frame)).resize((scaled, scaled), Image.NEAREST)
+        out.paste(cell, (k * scaled, 0))
+    im = out
     DST.parent.mkdir(parents=True, exist_ok=True)
     im.save(DST)
     print(f"wrote {DST.relative_to(ROOT)} ({im.width}x{im.height})")

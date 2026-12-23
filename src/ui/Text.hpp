@@ -1,14 +1,32 @@
 #pragma once
 
+#include <string>
+
 #include "raylib.h"
 
 namespace ss {
 
-// Pixel text on the internal 480x270 canvas, using raylib's built-in
-// 10 px bitmap font at whole multiples so glyphs stay crisp.
-int textWidth(const char* text, int scale);
-void drawText(const char* text, int x, int y, int scale, Color color);
-void drawOutlined(const char* text, int x, int y, int scale, Color color, Color outline);
+// The three text voices from docs/ART_DIRECTION.md section 3. Every piece
+// of text names its role; the face behind a role is chosen in one place
+// (Text.cpp, `kFaces`), so Cinzel and Silkscreen drop in by adding their
+// OFL files without touching a single call site.
+enum class FontRole : unsigned char { Display, Body, Hud };
+
+// Loads the role faces whose files exist under `dataRoot`; roles without a
+// file keep raylib's built-in 10 px bitmap font. Safe to call once after
+// the window opens; call unloadFonts() before it closes.
+void loadFonts(const std::string& dataRoot);
+void unloadFonts();
+
+// `scale` is a whole multiple of the face's pixel size, so glyphs stay on
+// the 480x270 pixel grid and never blur.
+int textWidth(const char* text, int scale, FontRole role = FontRole::Hud);
+int textHeight(int scale, FontRole role = FontRole::Hud);
+void drawText(const char* text, int x, int y, int scale, Color color, FontRole role = FontRole::Hud);
+void drawOutlined(const char* text, int x, int y, int scale, Color color, Color outline, FontRole role = FontRole::Hud);
+// Letter-spaced capitals for display lines (area and boss names).
+void drawSpaced(const char* text, int x, int y, int scale, int extraSpacing, Color color, FontRole role = FontRole::Display);
+int spacedWidth(const char* text, int scale, int extraSpacing, FontRole role = FontRole::Display);
 // 1204 -> "1.204" (Indonesian grouping).
 const char* formatThousands(int value);
 

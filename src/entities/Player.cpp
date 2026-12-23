@@ -9,6 +9,7 @@
 #include "factories/AttackLibrary.hpp"
 #include "fsm/PlayerStates.hpp"
 #include "fx/Particles.hpp"
+#include "fx/SlashArc.hpp"
 #include "render/SpriteShader.hpp"
 
 namespace ss {
@@ -29,7 +30,6 @@ Player::Player(const AttackLibrary& lib, const AnimSet* anims) : Actor(Kind::Pla
     attacks.air = &lib.get("attack.player.slash_air");
     animator.setSet(anims);
     installPlayerStates(fsm_);
-    abilities_.grant(std::make_unique<Dash>());  // Lesat is unlocked for the slice
 }
 
 void Player::spawnAt(Vec2 feet, Facing f) {
@@ -190,14 +190,34 @@ void Player::draw(RenderContext& rc) const {
         }
     }
     float flash = flashTicks > 0 ? (rc.settings.reducedMotion ? 0.6f : 1.0f) : 0.0f;
+    // Moonlight rim on the lit side (the key light sits up and to the left)
+    // and a 1 px ink edge on the shadow side, so the hero's own steel and
+    // dark red stay untouched but the figure separates from the fog.
+    if (alpha > 120 && !dead()) {
+        rc.shader.apply({.mix = 1.0f, .mixColor = palette::Ink, .hideArc = true});
+        animator.draw(at + Vec2{1.0f, 0.0f}, facing, static_cast<std::uint8_t>(alpha * 0.8f));
+        animator.draw(at + Vec2{0.0f, 1.0f}, facing, static_cast<std::uint8_t>(alpha * 0.8f));
+        rc.shader.apply({.mix = 1.0f, .mixColor = palette::Rgba{0xB8, 0xC4, 0xDC, 0xFF}, .hideArc = true});
+        animator.draw(at + Vec2{-1.0f, 0.0f}, facing, static_cast<std::uint8_t>(alpha * 0.3f));
+        animator.draw(at + Vec2{0.0f, -1.0f}, facing, static_cast<std::uint8_t>(alpha * 0.4f));
+    }
     if (fsm_.current() == PlayerStateId::Heal) {
         float pulse = 0.25f + 0.2f * std::sin(static_cast<float>(healTicks_) * 0.35f);
-        rc.shader.apply({.mix = pulse, .mixColor = palette::Ember, .boneWhites = true});
+        rc.shader.apply({.mix = pulse, .mixColor = palette::Ember, .hideArc = true});
     } else {
-        rc.shader.apply({.mix = flash, .mixColor = palette::Bone, .boneWhites = true});
+        rc.shader.apply({.mix = flash, .mixColor = palette::Bone, .hideArc = true});
     }
     animator.draw(at, facing, alpha);
     rc.shader.reset();
+
+    // The blade trail, drawn over the figure.
+    if (const FrameData* f = attackBox_.frames()) {
+        const SlashArcShape& shape = f == attacks.combo ? slash_shapes::kCombo
+                                     : f == attacks.air ? slash_shapes::kAir
+                                                        : slash_shapes::kSlash;
+        float swing = static_cast<float>(attackBox_.tick() - f->startup);
+        drawSlashArc(shape, at, facing, swing, rc.settings.reducedMotion);
+    }
 }
 
 }  // namespace ss

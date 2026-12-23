@@ -41,6 +41,10 @@ public:
         return {true, health.dead()};
     }
 
+    void frozenTick() override {
+        if (flashTicks > 0) --flashTicks;
+    }
+
     Rect bounds() const override { return body.worldBox(position_); }
     Rect hurtRect() const { return hurtbox.world(position_, facing); }
     Team team() const { return hurtbox.team; }
