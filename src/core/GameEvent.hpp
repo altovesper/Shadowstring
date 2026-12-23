@@ -53,8 +53,19 @@ struct ShadeRecovered {
     Vec2 at{};
 };
 
+// The hero knelt at a fire: healed, Bara full, the area's monsters back.
+struct CampfireRested {
+    Vec2 at{};
+};
+
+struct PickupCollected {
+    int shards = 0;
+    bool charm = false;
+    Vec2 at{};
+};
+
 using GameEvent = std::variant<HitEvent, DeathEvent, EmberChanged, PlayerHealed, BossPhaseChanged, BossDefeated,
-                               AbilityGranted, ShadeRecovered>;
+                               AbilityGranted, ShadeRecovered, CampfireRested, PickupCollected>;
 
 enum class EventKind : std::uint8_t {
     Hit,
@@ -65,6 +76,8 @@ enum class EventKind : std::uint8_t {
     BossDefeated,
     AbilityGranted,
     ShadeRecovered,
+    CampfireRested,
+    PickupCollected,
     Count
 };
 

@@ -58,6 +58,7 @@ void Player::apply(const Command& cmd) {
         case Command::Kind::Attack: intent_.attackBuffer = mv::kAttackBufferTicks; break;
         case Command::Kind::Dash: intent_.dashBuffer = mv::kDashBufferTicks; break;
         case Command::Kind::Heal: intent_.healHeld = cmd.value > 0.5f; break;
+        case Command::Kind::Hover: break;  // flyers only
     }
     if (controlLock_ > 0) intent_.moveX = 0.0f;
 }
@@ -148,6 +149,31 @@ void Player::spendEmberForHeal() {
         ctx_->bus.publish(EmberChanged{ember_, -cb::kHealCost});
         ctx_->bus.publish(PlayerHealed{health.current});
         for (int i = 0; i < 10; ++i) ctx_->particles.flame(position_ + Vec2{0.0f, -20.0f}, ctx_->rng);
+    }
+}
+
+void Player::rest() {
+    health.current = health.max;
+    ember_ = emberMax_;
+    body.velocity = {};
+    fsm_.change(*this, PlayerStateId::Rest);
+}
+
+void Player::rise() {
+    if (fsm_.current() == PlayerStateId::Rest) fsm_.change(*this, PlayerStateId::Idle);
+}
+
+void Player::takeHazardDamage(TickContext& ctx) {
+    if (dead()) return;
+    health.current = std::max(0, health.current - 1);
+    flashTicks = cb::kFlashTicks;
+    body.velocity = {};
+    ctx.bus.publish(HitEvent{EntityId{}, id(), position_ + Vec2{0.0f, -12.0f}, 1, health.dead(), true, 0.45f});
+    if (health.dead()) {
+        ctx.bus.publish(DeathEvent{id(), position_, 0, true});
+        fsm_.change(*this, PlayerStateId::Dead);
+    } else {
+        fsm_.change(*this, PlayerStateId::Idle);
     }
 }
 

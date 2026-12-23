@@ -14,7 +14,7 @@ namespace ss {
 // then combat, then settle (timers, animation).
 class Entity {
 public:
-    enum class Kind : std::uint8_t { Player, Enemy, Campfire, Boss, Shade, Reward };
+    enum class Kind : std::uint8_t { Player, Enemy, Campfire, Boss, Shade, Reward, Pickup, Shop };
 
     explicit Entity(Kind kind) : kind_(kind) {}
     virtual ~Entity() = default;

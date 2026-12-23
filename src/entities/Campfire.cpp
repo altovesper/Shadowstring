@@ -13,7 +13,8 @@ void Campfire::settle(TickContext& ctx) {
     phase_ += ctx.dt;
     // About +-6% at 7 to 11 Hz, two detuned waves (docs/ART_DIRECTION.md 6.4).
     flicker_ = 1.0f + 0.035f * std::sin(phase_ * 6.28f * 7.3f) + 0.025f * std::sin(phase_ * 6.28f * 10.7f + 1.3f);
-    if (ctx.tick % 2 == 0) ctx.particles.flame(position_ + Vec2{0.0f, -4.0f}, ctx.rng);
+    if (stoked_) flicker_ *= 1.25f;
+    if (ctx.tick % (stoked_ ? 1u : 2u) == 0) ctx.particles.flame(position_ + Vec2{0.0f, -4.0f}, ctx.rng);
 }
 
 void Campfire::draw(RenderContext& rc) const {

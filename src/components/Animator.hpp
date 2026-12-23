@@ -10,7 +10,7 @@ typedef struct Texture Texture2D;
 
 namespace ss {
 
-enum class AnimId : std::uint8_t { Idle, Run, Jump, Fall, Attack1, Attack2, Dash, Hurt, Death, Count };
+enum class AnimId : std::uint8_t { Idle, Run, Jump, Fall, Attack1, Attack2, Dash, Hurt, Death, Rest, Count };
 
 // One horizontal strip sheet. `pivot` is the feet point inside a frame,
 // measured from the art when the sheet is imported.

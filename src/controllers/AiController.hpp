@@ -20,4 +20,18 @@ private:
     bool initialised_ = false;
 };
 
+// A flyer (Mata Terbang): drifts around its post, and when the hero comes
+// near it hangs above and to one side of them, then dives along a line it
+// shows with an ember flash first.
+class FlyerController final : public Controller {
+public:
+    CommandList poll(const Actor& actor, const TickContext& ctx) override;
+
+private:
+    float time_ = 0.0f;
+    float side_ = -1.0f;
+    int cooldown_ = 90;
+    bool aggro_ = false;
+};
+
 }  // namespace ss

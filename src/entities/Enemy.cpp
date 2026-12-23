@@ -31,6 +31,7 @@ Enemy::Enemy(const EnemyTypeRow& archetype, const FrameData* attack, const AnimS
 void Enemy::apply(const Command& cmd) {
     switch (cmd.kind) {
         case Command::Kind::Move: intent_.moveX = cmd.value; break;
+        case Command::Kind::Hover: intent_.moveY = cmd.value; break;
         case Command::Kind::Look: intent_.hasTarget = cmd.value > 0.5f; break;
         case Command::Kind::Attack: intent_.attack = attack_ != nullptr; break;
         default: break;
@@ -68,13 +69,36 @@ void Enemy::settle(TickContext& ctx) {
 }
 
 void Enemy::walk(float speedScale) {
+    if (flyer()) {
+        // Flyers steer on both axes with a soft, floaty acceleration.
+        float sx = intent_.moveX * archetype_.moveSpeed, sy = intent_.moveY * archetype_.moveSpeed * 0.8f;
+        body.velocity.x = approach(body.velocity.x, sx, 260.0f * ctx_->dt);
+        body.velocity.y = approach(body.velocity.y, sy, 260.0f * ctx_->dt);
+        if (std::fabs(intent_.moveX) > 0.0005f) facing = intent_.moveX > 0.0f ? Facing::Right : Facing::Left;
+        return;
+    }
     float target = intent_.moveX == 0.0f ? 0.0f : (intent_.moveX > 0.0f ? 1.0f : -1.0f) * archetype_.moveSpeed * speedScale;
     body.velocity.x = approach(body.velocity.x, target, 700.0f * ctx_->dt);
     if (std::fabs(intent_.moveX) > 0.01f) facing = intent_.moveX > 0.0f ? Facing::Right : Facing::Left;
 }
 
 void Enemy::applyGravity() {
+    if (flyer() && fsm_.current() != EnemyStateId::Dead) {
+        // Wings: no gravity, and drift settles unless the state steers.
+        if (fsm_.current() != EnemyStateId::Strike) body.velocity.y = approach(body.velocity.y, 0.0f, 320.0f * ctx_->dt);
+        return;
+    }
     body.velocity.y = std::min(body.velocity.y + tuning::move::kGravityDown * ctx_->dt, tuning::move::kMaxFall);
+}
+
+void Enemy::startDive() {
+    Vec2 from = position_ + Vec2{0.0f, -14.0f};
+    Vec2 to = ctx_ != nullptr && ctx_->player != nullptr ? ctx_->player->position() + Vec2{0.0f, -16.0f} : from + Vec2{0.0f, 40.0f};
+    Vec2 d = to - from;
+    float len = std::sqrt(d.x * d.x + d.y * d.y);
+    if (len < 1.0f) d = {0.0f, 1.0f}, len = 1.0f;
+    float speed = archetype_.moveSpeed * 3.6f;
+    body.velocity = {d.x / len * speed, d.y / len * speed};
 }
 
 void Enemy::facePlayer() {

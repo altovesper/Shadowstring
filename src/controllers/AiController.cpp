@@ -1,5 +1,6 @@
 #include "controllers/AiController.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "entities/Enemy.hpp"
@@ -69,6 +70,49 @@ CommandList AiController::poll(const Actor& actor, const TickContext& ctx) {
     }
     if (move != 0.0f) out.push({Command::Kind::Move, move});
     else if (out.size() == 0 || !aggro_) out.push({Command::Kind::Move, 0.0f});
+    out.push({Command::Kind::Look, aggro_ ? 1.0f : 0.0f});
+    return out;
+}
+
+CommandList FlyerController::poll(const Actor& actor, const TickContext& ctx) {
+    const auto& e = static_cast<const Enemy&>(actor);
+    const EnemyTypeRow& type = e.archetype();
+    CommandList out;
+    time_ += ctx.dt;
+    if (cooldown_ > 0) --cooldown_;
+    const Player* hero = ctx.player;
+    auto range = static_cast<float>(type.aggroRangePx);
+    Vec2 d{};
+    if (hero != nullptr && !hero->dead()) {
+        d = hero->position() - e.position();
+        if (!aggro_ && std::fabs(d.x) < range && std::fabs(d.y) < range * 0.8f) aggro_ = true;
+        if (aggro_ && (std::fabs(d.x) > range * 1.7f || std::fabs(d.y) > range * 1.4f)) aggro_ = false;
+    } else {
+        aggro_ = false;
+    }
+    Vec2 target;
+    if (aggro_) {
+        // Keep to the side the hero is not facing, a little over head height.
+        if (hero->facing == Facing::Right && d.x < -20.0f) side_ = -1.0f;
+        if (hero->facing == Facing::Left && d.x > 20.0f) side_ = 1.0f;
+        target = hero->position() + Vec2{side_ * 64.0f, -62.0f + std::sin(time_ * 2.6f) * 6.0f};
+        Vec2 to = hero->position() - e.position();
+        bool lined = std::fabs(to.x) < static_cast<float>(type.attackRangePx) && to.y > 24.0f && to.y < 110.0f;
+        if (lined && cooldown_ == 0) {
+            out.push({Command::Kind::Attack, 1.0f});
+            cooldown_ = 170;
+        }
+    } else {
+        float patrol = e.patrolRange();
+        target = e.home() + Vec2{std::sin(time_ * 0.7f) * patrol, -18.0f + std::sin(time_ * 1.9f) * 8.0f};
+    }
+    Vec2 to = target - e.position();
+    auto axis = [](float v, float soft) { return std::clamp(v / soft, -1.0f, 1.0f); };
+    float mx = axis(to.x, 40.0f), my = axis(to.y, 30.0f);
+    // Face the hero while hunting, the drift direction otherwise.
+    if (aggro_ && std::fabs(mx) < 0.05f) mx = d.x >= 0.0f ? 0.001f : -0.001f;
+    out.push({Command::Kind::Move, mx});
+    out.push({Command::Kind::Hover, my});
     out.push({Command::Kind::Look, aggro_ ? 1.0f : 0.0f});
     return out;
 }

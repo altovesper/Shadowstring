@@ -8,9 +8,9 @@ namespace ss {
 // What an actor is asked to do this tick. Players, AI and replays all
 // produce the same commands, so actors never read devices directly.
 struct Command {
-    enum class Kind : std::uint8_t { Move, Look, Jump, ReleaseJump, Attack, Dash, Heal };
+    enum class Kind : std::uint8_t { Move, Look, Jump, ReleaseJump, Attack, Dash, Heal, Hover };
     Kind kind = Kind::Move;
-    float value = 0.0f;  // Move/Look: axis in -1..1, Heal: 1 while held
+    float value = 0.0f;  // Move/Look/Hover: axis in -1..1, Heal: 1 while held
 };
 
 class CommandList {

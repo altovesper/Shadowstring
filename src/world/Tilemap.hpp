@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cmath>
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -18,6 +20,10 @@ class Tilemap {
 public:
     static constexpr int kTile = 16;
 
+    // What a cell is. Collision only sees Solid; the look also draws False
+    // walls as rock, and Thorn cells hurt whoever falls into them.
+    enum class Cell : std::uint8_t { Air, Solid, Thorn, False };
+
     Tilemap() = default;
     Tilemap(int width, int height, std::vector<std::uint8_t> solid);
     static Tilemap fromRows(const std::vector<std::string>& rows);
@@ -29,6 +35,15 @@ public:
 
     // Outside the grid: walls left/right and floor below are solid, the sky is open.
     bool solid(int tx, int ty) const;
+    Cell cell(int tx, int ty) const;
+    bool thorn(int tx, int ty) const { return cell(tx, ty) == Cell::Thorn; }
+    // Drawn as rock: solid tiles and false walls.
+    bool looksSolid(int tx, int ty) const;
+    // True when the box overlaps the sharp lower part of a thorn cell.
+    bool touchesThorns(const Rect& box) const;
+    bool hasFalseWalls() const { return falseCount_ > 0; }
+    // Fades false walls the hero stands inside (0 = hidden, 1 = revealed).
+    void setFalseReveal(float amount) { falseReveal_ = amount; }
     bool regionFree(const Rect& box) const;
     // Solid tiles stacked directly above (0 = this tile is a top surface).
     int depthBelowSurface(int tx, int ty) const;
@@ -44,9 +59,16 @@ public:
 
     void buildVisuals(std::uint32_t seed);
     const std::vector<Decor>& decor() const { return decor_; }
-    void draw(const Texture2D& sheet, Vec2 origin, int viewW, int viewH) const;
+    // `falseWalls`: false: everything but false walls; true: only false
+    // walls, drawn over the entities so what hides behind them stays hidden.
+    void draw(const Texture2D& sheet, Vec2 origin, int viewW, int viewH, bool falseWalls = false) const;
+    bool falseAt(Vec2 p) const {
+        return cell(static_cast<int>(std::floor(p.x / kTile)), static_cast<int>(std::floor(p.y / kTile))) == Cell::False;
+    }
+    float falseReveal() const { return falseReveal_; }
     void drawDecor(const Texture2D& sheet, Vec2 origin, bool front) const;
     void drawGrass(Vec2 origin, int viewW, int viewH, Color dark, Color light) const;
+    void drawThorns(Vec2 origin, int viewW, int viewH, Color dark, Color mid, Color tip) const;
     // Opens or closes a tile at run time (the arena gate).
     void setSolid(int tx, int ty, bool solid);
     // Rows where the left or right wall beyond the grid is open (a room link).
@@ -56,6 +78,9 @@ private:
     int width_ = 0;
     int height_ = 0;
     std::vector<std::uint8_t> solid_;
+    std::vector<std::uint8_t> cells_;   // Cell per tile
+    int falseCount_ = 0;
+    float falseReveal_ = 0.0f;
     std::vector<std::int16_t> visual_;  // tile index or -1
     std::vector<std::int16_t> cap_;
     std::vector<std::uint8_t> flip_;    // mirrored tiles, per column

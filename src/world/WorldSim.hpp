@@ -12,6 +12,7 @@
 #include "core/Input.hpp"
 #include "core/Palette.hpp"
 #include "core/Random.hpp"
+#include "data/SaveData.hpp"
 #include "factories/AttackLibrary.hpp"
 #include "factories/EntityFactory.hpp"
 #include "factories/RoomFactory.hpp"
@@ -28,6 +29,7 @@ namespace ss {
 
 class AssetCache;
 class Boss;
+class Campfire;
 class ContentDb;
 class Player;
 class PlayerController;
@@ -46,7 +48,10 @@ public:
         const SpriteLibrary* sprites = nullptr;
     };
 
-    WorldSim(Services services, const std::string& roomId);
+    // Starts in `roomId` at its campfire, or walking in through `viaLink`
+    // when given. With a save, starts at the save's campfire instead and
+    // restores abilities, bosses, Keping, the Bayang and the flags.
+    WorldSim(Services services, const std::string& roomId, const SaveData* save = nullptr, const std::string& viaLink = {});
     ~WorldSim();
     WorldSim(const WorldSim&) = delete;
     WorldSim& operator=(const WorldSim&) = delete;
@@ -89,8 +94,39 @@ public:
     const std::optional<ShadeMark>& shade() const { return shade_; }
     // Developer shortcut (--dev, F6): end the boss's current phase.
     void devEndPhase();
+    // Developer shortcut (--dev, F7): go through the room's right-hand door,
+    // for scripted browser runs that cross the whole forest.
+    void devWarpRight();
+    void devToCampfire();  // dev: stand at this room's campfire, if it has one
     SpriteShader& shader() { return shader_; }
     AssetCache* assets() const { return services_.assets; }
+
+    // Progress, for saving and for the map.
+    SaveData snapshot() const;
+    const SaveData& progress() const { return progress_; }
+    // True once after something worth saving happened (a rest, a pickup, a reward).
+    bool takeSaveRequest() {
+        bool r = saveRequested_;
+        saveRequested_ = false;
+        return r;
+    }
+    bool resting() const { return restTicks_ >= 0; }
+    int restTicks() const { return restTicks_; }
+    const std::string& lastRewardAbility() const { return lastRewardAbility_; }
+    // A short line shown over the HUD ("Disimpan · Perkemahan Bara").
+    struct Notice {
+        std::string text;
+        int ticks = -1;
+    };
+    const Notice& notice() const { return notice_; }
+    void showNotice(std::string text) { notice_ = {std::move(text), 0}; }
+    // What the hero can do right where they stand, drawn by the HUD.
+    struct Prompt {
+        std::string text;
+        Vec2 at{};
+        bool up = false;  // shows the Up glyph: press Up to act
+    };
+    const std::optional<Prompt>& prompt() const { return prompt_; }
 
 private:
     struct Transition {
@@ -106,6 +142,17 @@ private:
     void checkLinks();
     void tickArena(const InputFrame& input);
     void tickPickups();
+    void tickRest(const InputFrame& input);
+    void tickHazards(TickContext& ctx);
+    void tickInteractions(const InputFrame& input);
+    void beginRest(Campfire& fire);
+    void grantAbility(const std::string& abilityId);
+    void markVisited();
+    bool safeGround() const;
+    void drawProps(Vec2 origin) const;
+    void drawSeals(Vec2 origin) const;
+    std::string sealHint(const RoomLinkRow& link) const;
+    Rect sealRect(const RoomLinkRow& link) const;
     void setGate(bool closed);
     void drawGate(Vec2 origin) const;
     void spawnAmbientMotes();
@@ -156,6 +203,15 @@ private:
     palette::Rgba keyColor_{};
     float keyScale_ = 1.0f;
     const BackdropRow* backdropRow_ = nullptr;
+
+    SaveData progress_;
+    bool saveRequested_ = false;
+    int restTicks_ = -1;
+    int hazardTicks_ = -1;
+    float falseReveal_ = 0.0f;
+    std::string lastRewardAbility_;
+    Notice notice_;
+    std::optional<Prompt> prompt_;
 };
 
 }  // namespace ss

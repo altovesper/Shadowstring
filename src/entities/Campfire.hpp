@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include "entities/Entity.hpp"
 
 namespace ss {
@@ -9,7 +11,11 @@ namespace ss {
 // is the fire, as the art direction asks.
 class Campfire final : public Entity {
 public:
-    explicit Campfire(Vec2 feet) : Entity(Kind::Campfire) { teleport(feet); }
+    Campfire(Vec2 feet, std::string spawnId) : Entity(Kind::Campfire), spawnId_(std::move(spawnId)) { teleport(feet); }
+    const std::string& spawnId() const { return spawnId_; }
+    // Brighter and taller while the hero rests by it.
+    void setStoked(bool on) { stoked_ = on; }
+    bool stoked() const { return stoked_; }
 
     void settle(TickContext& ctx) override;
     void draw(RenderContext& rc) const override;
@@ -19,6 +25,8 @@ public:
 private:
     float flicker_ = 1.0f;
     float phase_ = 0.0f;
+    std::string spawnId_;
+    bool stoked_ = false;
 };
 
 }  // namespace ss
