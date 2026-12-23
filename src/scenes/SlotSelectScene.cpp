@@ -171,26 +171,28 @@ void SlotSelectScene::drawSlot(int index, int x, int y, int w, bool on, float sw
     const SaveData& d = *r.data;
     std::string place = placeOf(ctx_.content, d.lastCampfireId);
     drawOutlined(place.c_str(), x, y + 12, 1, ink(on ? palette::Bone : palette::Ash), ink(palette::Ink), FontRole::Body);
-    // Right column: completion.
+    // Right column: date and completion on the label row, Keping under them,
+    // so the body line on the left keeps the full width.
     std::string pct = TextFormat("%d%%", d.completionPct);
     int pw = textWidth(pct.c_str(), 1);
     drawOutlined(pct.c_str(), x + w - pw, y + 1, 1, ink(palette::Ash), ink(palette::Ink));
+    std::string date = formatDate(d.savedAt);
+    int dw = textWidth(date.c_str(), 1);
+    drawOutlined(date.c_str(), x + w - pw - 12 - dw, y + 1, 1, ink(palette::Mist), ink(palette::Ink));
     // Keping, with the coin drawn as a small square diamond.
-    int cx = x + w - 52, cy = y + 16;
+    std::string shards = formatThousands(d.shards);
+    int sw = textWidth(shards.c_str(), 1);
+    int cx = x + w - sw - 7, cy = y + 16;
     DrawRectangle(cx, cy - 2, 3, 3, ink(palette::Coin));
     DrawRectangle(cx + 1, cy - 3, 1, 5, ink(palette::Coin));
-    std::string shards = formatThousands(d.shards);
     drawOutlined(shards.c_str(), cx + 7, y + 12, 1, ink(palette::Bone), ink(palette::Ink));
-    // Powers held, then time and date.
+    // Powers held and time played.
     std::string powers;
     for (const SaveFlag& f : d.flags)
         if (f.kind == FlagKind::Ability)
             if (const AbilityRow* a = ctx_.content.ability(f.contentId)) powers += (powers.empty() ? "" : ", ") + a->nameId;
     std::string line = formatPlayTime(d.playTimeMs) + " · " + (powers.empty() ? std::string("belum ada kemampuan") : powers);
     drawOutlined(line.c_str(), x, y + 25, 1, ink(palette::Mist), ink(palette::Ink), FontRole::Body);
-    std::string date = formatDate(d.savedAt);
-    int dw = textWidth(date.c_str(), 1);
-    drawOutlined(date.c_str(), x + w - dw, y + 25, 1, ink(palette::Mist), ink(palette::Ink));
     if (r.status == SaveSystem::Status::FromBackup)
         drawOutlined(r.message.c_str(), x, y + 36, 1, ink(palette::Ember), ink(palette::Ink), FontRole::Body);
 }
