@@ -2,31 +2,63 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shadowstring</title>
 <style>
   html, body { margin: 0; height: 100%; background: #0b0e1a; overflow: hidden; }
-  body { display: flex; align-items: center; justify-content: center; }
-  canvas#canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; outline: none; }
-  #status { position: fixed; left: 0; right: 0; bottom: 18%; text-align: center; color: #a8a296;
-            font: 12px/1.4 ui-monospace, "IBM Plex Mono", Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
-  #status[hidden] { display: none; }
+  body { display: flex; align-items: center; justify-content: center; -webkit-user-select: none; user-select: none; }
+  canvas#canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; outline: none; touch-action: none; }
+  .mono { font: 11px/1.4 ui-monospace, "IBM Plex Mono", Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; }
+  #status { position: fixed; left: 0; right: 0; bottom: 18%; text-align: center; color: #a8a296; }
+  #status[hidden], #play[hidden], #touch[hidden] { display: none; }
   #bar { width: 160px; height: 1px; margin: 10px auto 0; background: #2a3150; }
   #bar > i { display: block; height: 1px; width: 0; background: #f0a04b; }
+
+  /* Click to play: a lit kelir (shadow-puppet screen) in an ink frame. */
+  #play { position: fixed; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; cursor: pointer;
+          background: rgba(11, 14, 26, .72); }
+  #play .kelir { position: relative; width: min(300px, 70vw); aspect-ratio: 300 / 132; border: 3px solid #0b0e1a;
+                 outline: 1px solid rgba(168, 157, 136, .6); outline-offset: 1px;
+                 background: radial-gradient(ellipse at 50% 60%, #f6dcae 0%, #e0b878 38%, #9c6a3c 78%, #5c3a2a 100%);
+                 display: flex; align-items: center; justify-content: center; }
+  #play .kelir::before { content: ""; position: absolute; left: 50%; top: 0; width: 1px; height: 38%; background: #b8332e; }
+  #play .kelir::after { content: ""; position: absolute; left: calc(50% - 3px); top: 38%; width: 5px; height: 5px;
+                        border: 1px solid #b8332e; transform: rotate(45deg); }
+  #play span { position: absolute; left: 0; right: 0; bottom: 0; padding: 7px 0; text-align: center;
+               background: #0b0e1a; color: #f0a04b; font-size: 12px; }
+
+  /* Touch controls: sharp-cornered ink plates with a bone hairline, one
+     set of words, shown only on touch screens. */
+  #touch { position: fixed; inset: 0; pointer-events: none; }
+  #touch button { position: absolute; pointer-events: auto; touch-action: none; margin: 0; padding: 0;
+                  width: 52px; height: 52px; border-radius: 2px; border: 1px solid rgba(230, 220, 198, .45);
+                  background: rgba(11, 14, 26, .5); color: #e6dcc6; -webkit-tap-highlight-color: transparent; }
+  #touch button.on { border-color: #f0a04b; color: #f0a04b; background: rgba(122, 50, 26, .45); }
+  #touch button b { display: block; font-size: 15px; line-height: 1; margin-bottom: 3px; font-weight: 400; }
+  #touch button i { font-style: normal; font-size: 8px; letter-spacing: .12em; }
+  #touch .small { width: 46px; height: 26px; }
 </style>
 </head>
 <body>
 <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
-<div id="status">Memuat Shadowstring<div id="bar"><i></i></div></div>
+<div id="status" class="mono">Memuat Shadowstring<div id="bar"><i></i></div></div>
+<div id="play" hidden><div class="kelir"><span class="mono">Klik untuk bermain</span></div></div>
+<div id="touch" hidden></div>
 <script>
   var statusEl = document.getElementById('status');
   var barEl = document.querySelector('#bar > i');
+  var playEl = document.getElementById('play');
+  var touchEl = document.getElementById('touch');
   var params = new URLSearchParams(location.search);
+  var embed = params.get('embed') === '1';
+  var isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
   var args = [];
   if (params.has('world')) args.push('--world');
   if (params.has('debug')) args.push('--debug');
   if (params.has('dev')) args.push('--dev');
+  if (embed) args.push('--embed');
   if (/^room\.[a-z0-9_]+$/.test(params.get('room') || '')) args.push('--room', params.get('room'));
+  var ready = false;
   var Module = {
     canvas: document.getElementById('canvas'),
     arguments: args,
@@ -37,12 +69,87 @@
       if (m) barEl.style.width = (100 * parseFloat(m[1]) / parseFloat(m[3])) + '%';
       if (!text) statusEl.hidden = true;
     },
-    onRuntimeInitialized: function () { statusEl.hidden = true; Module.canvas.focus(); }
+    onRuntimeInitialized: function () {
+      ready = true;
+      statusEl.hidden = true;
+      if (embed) showPlay(isTouch ? 'Ketuk untuk bermain' : 'Klik untuk bermain'); else Module.canvas.focus();
+    }
   };
+
+  // Embed: nothing reaches the game until the player clicks the kelir, and
+  // leaving the page pauses it and puts the kelir back.
+  function showPlay(text) {
+    playEl.querySelector('span').textContent = text;
+    playEl.hidden = false;
+  }
+  playEl.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    playEl.hidden = true;
+    Module.canvas.focus();
+  });
+  ['keydown', 'keyup'].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      if (!playEl.hidden) {
+        if (type === 'keydown' && (e.key === 'Enter' || e.key === ' ')) { playEl.hidden = true; Module.canvas.focus(); }
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+  });
+  function pauseFromPage() {
+    if (!embed || !ready) return;
+    if (Module._ss_pause) Module._ss_pause();
+    showPlay(isTouch ? 'Ketuk untuk lanjut' : 'Klik untuk lanjut');
+  }
+  window.addEventListener('blur', pauseFromPage);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pauseFromPage(); });
+
   window.addEventListener('keydown', function (e) {
-    if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) >= 0) e.preventDefault();
+    if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].indexOf(e.key) >= 0) e.preventDefault();
   });
   window.addEventListener('pointerdown', function () { Module.canvas.focus(); });
+
+  // Touch: on-screen buttons on touch devices only, sent to the game by id
+  // (src/core/Input.hpp, TouchButton).
+  if (isTouch) {
+    var buttons = [
+      { id: 0, glyph: '\u25C0', label: '', pos: 'left:18px;bottom:44px' },
+      { id: 1, glyph: '\u25B6', label: '', pos: 'left:128px;bottom:44px' },
+      { id: 2, glyph: '\u25B2', label: '', pos: 'left:73px;bottom:99px' },
+      { id: 3, glyph: '\u25BC', label: '', pos: 'left:73px;bottom:16px', small: false },
+      { id: 4, glyph: 'A', label: 'Lompat', pos: 'right:18px;bottom:30px' },
+      { id: 5, glyph: 'X', label: 'Tebas', pos: 'right:80px;bottom:62px' },
+      { id: 6, glyph: 'R', label: 'Lesat', pos: 'right:18px;bottom:92px' },
+      { id: 7, glyph: 'B', label: 'Pulih', pos: 'right:142px;bottom:30px' },
+      { id: 8, glyph: '', label: 'Jeda', pos: 'right:12px;top:12px', small: true },
+      { id: 9, glyph: '', label: 'Peta', pos: 'right:12px;top:46px', small: true }
+    ];
+    buttons.forEach(function (b) {
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.setAttribute('aria-label', b.label || ['Kiri', 'Kanan', 'Atas', 'Bawah'][b.id]);
+      el.style.cssText = b.pos;
+      if (b.small) el.className = 'small';
+      el.innerHTML = (b.glyph ? '<b>' + b.glyph + '</b>' : '') + (b.label ? '<i class="mono">' + b.label + '</i>' : '');
+      var pointers = 0;
+      function set(down) {
+        el.classList.toggle('on', down);
+        if (Module._ss_touch) Module._ss_touch(b.id, down ? 1 : 0);
+      }
+      el.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        try { el.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+        if (pointers++ === 0) set(true);
+      });
+      function up(e) { if (pointers > 0 && --pointers === 0) set(false); }
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+      el.addEventListener('lostpointercapture', function () { if (pointers > 0) { pointers = 0; set(false); } });
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      touchEl.appendChild(el);
+    });
+    touchEl.hidden = false;
+  }
 </script>
 {{{ SCRIPT }}}
 </body>

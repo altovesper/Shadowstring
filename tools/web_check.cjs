@@ -48,8 +48,12 @@ async function tap(page, key, ms = 60) {
   const consoleAtLoad = messages.slice();
   await page.screenshot({ path: path.join(outDir, 'engine-title.png') });
 
+  // The fight below is laid out for the gate room before the arena
+  // (room.wood_05); the title leads to the slot screen and the camp, which
+  // tools/web_save_check.cjs covers.
+  await page.goto(url + (url.includes('?') ? '&' : '?') + 'room=room.wood_05', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__shadowstats && window.__shadowstats.frames > 60, null, { timeout: 60000 });
   await page.locator('canvas').click();
-  await tap(page, 'Enter');
   await sleep(4200);
   await page.screenshot({ path: path.join(outDir, 'engine-world.png') });
 

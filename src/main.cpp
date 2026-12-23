@@ -4,7 +4,20 @@
 #include <string>
 
 #include "core/Game.hpp"
+#include "core/Input.hpp"
 #include "raylib.h"
+
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/emscripten.h>
+
+// Called by the page: on-screen touch buttons and focus loss in embed mode.
+extern "C" {
+EMSCRIPTEN_KEEPALIVE void ss_touch(int button, int down) {
+    ss::setTouchButton(static_cast<ss::TouchButton>(button), down != 0);
+}
+EMSCRIPTEN_KEEPALIVE void ss_pause() { ss::requestPauseFromPage(); }
+}
+#endif
 
 namespace {
 
@@ -26,6 +39,7 @@ int main(int argc, char** argv) {
         else if (std::strcmp(argv[i], "--world") == 0) options.startInWorld = true;
         else if (std::strcmp(argv[i], "--debug") == 0) options.debugOverlay = true;
         else if (std::strcmp(argv[i], "--dev") == 0) options.devTools = true;
+        else if (std::strcmp(argv[i], "--embed") == 0) options.embed = true;
         else if (std::strcmp(argv[i], "--room") == 0 && i + 1 < argc) {
             options.startRoom = argv[++i];
             options.startInWorld = true;
