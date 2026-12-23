@@ -210,3 +210,21 @@ Packs under CC0 need no credit; they are listed below anyway.
 - Folder: `assets/weapons/fantasy-weapons-set/`
 - Files kept (10, 14.8 KiB): `PNG/1.png`, `PNG/10.png`, `PNG/2.png`, `PNG/3.png`, `PNG/4.png`, `PNG/5.png`, `PNG/6.png`, `PNG/7.png`, `PNG/8.png`, `PNG/9.png`
 - Note: The PSD sources and the two PDFs in the archive were left out.
+
+## Derived
+
+Files we made from the packs above. Each keeps the source pack's license.
+
+### Hero dash, recoloured
+
+- Source: Hero Knight 2 by LuizMelo, `assets/hero/hero-knight-2/Sprites/Dash.png` (CC0 1.0)
+- File: `assets/derived/hero-dash.png` (4 frames, 140 x 140)
+- Change: the purple and orange of Hero Knight 2 are mapped onto the Hero Knight palette (steel greys, dark red scarf) so the dash matches the rest of the hero's animations. Made by `tools/derive_hero_dash.py`.
+- License: CC0 1.0 Universal
+
+### Built at load time
+
+Not stored as files, listed so every pixel on screen has a source:
+- Foreground silhouette of Hutan Kelam: the lower band of Val_DeMar's `dark_forest_5.png` (CC0), scaled 2x, warm pixels removed, blurred and tinted (`src/world/Backdrop.cpp`).
+- Mist band, moonlight shafts and light glow: generated in code (`proceduralTexture` in `src/world/Backdrop.cpp`).
+- Campfire logs and flame particles: drawn in code (`src/entities/Campfire.cpp`, `src/fx/Particles.cpp`).

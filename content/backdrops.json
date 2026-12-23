@@ -1,0 +1,21 @@
+{
+  "backdrops": [
+    {
+      "id": "backdrop.gloomwood",
+      "area_id": "area.gloomwood",
+      "fog_color": "#626981",
+      "fog_density": 0.35,
+      "light_flicker": 0.0,
+      "parallax_layers": [
+        { "id": "layer.gloomwood.sky",     "z_order": 0, "texture": "assets/backgrounds/dark-forest/dark_forest_1.png", "depth_x": 0.02, "offset_y": -40 },
+        { "id": "layer.gloomwood.far",     "z_order": 1, "texture": "assets/backgrounds/dark-forest/dark_forest_2.png", "depth_x": 0.12, "offset_y": -40 },
+        { "id": "layer.gloomwood.mid",     "z_order": 2, "texture": "assets/backgrounds/dark-forest/dark_forest_3.png", "depth_x": 0.28, "offset_y": -40 },
+        { "id": "layer.gloomwood.mist",    "z_order": 3, "texture": "procedural:mist", "depth_x": 0.36, "offset_y": 150, "drift_x": 5.0, "tint": "#8C93A6A0" },
+        { "id": "layer.gloomwood.near",    "z_order": 4, "texture": "assets/backgrounds/dark-forest/dark_forest_4.png", "depth_x": 0.48, "offset_y": -40 },
+        { "id": "layer.gloomwood.closest", "z_order": 5, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 0.72, "offset_y": -40 },
+        { "id": "layer.gloomwood.front",   "z_order": 6, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 1.35, "depth_y": 0.1,
+          "offset_y": 222, "src_y": 300, "scale": 2, "blur": true, "tint": "#1A2038" }
+      ]
+    }
+  ]
+}

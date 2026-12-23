@@ -1,0 +1,17 @@
+{
+  "areas": [
+    {
+      "id": "area.gloomwood",
+      "name_id": "Hutan Kelam",
+      "name_en": "Gloomwood",
+      "sort_order": 1,
+      "is_hub": false,
+      "music_track": "",
+      "palette_lut": "lut/gloomwood",
+      "palette": ["#0A0E14", "#0E142F", "#1F2845", "#363B53", "#3F4557", "#525C70", "#626981", "#8C93A6"],
+      "fog_color": "#626981",
+      "fog_opacity": 0.35
+    }
+  ],
+  "room_files": ["rooms/wood_01.json"]
+}
