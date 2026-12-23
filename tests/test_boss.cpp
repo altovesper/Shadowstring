@@ -243,7 +243,7 @@ TEST_CASE("the forest's right edge leads through a fade into the arena, and back
         w.sim->tick(in);
     }
     w.step({}, 20);
-    CHECK(w.sim->roomId() == "room.wood_01");
+    CHECK(w.sim->roomId() == "room.wood_05");
     CHECK(w.hero().position().x > 1500.0f);
 }
 

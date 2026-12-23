@@ -23,11 +23,12 @@ json smallRoom() {
 
 TEST_CASE("the shipped content loads and passes validation") {
     const ContentDb& db = test::content();
-    const RoomData* room = db.room("room.wood_01");
+    const RoomData* room = db.room("room.wood_05");
     REQUIRE(room != nullptr);
     CHECK(room->row.widthTiles == 96);
     CHECK(room->tiles.size() == 24u);
-    CHECK(room->spawns.size() == 6u);  // two campfires: the start and the one before the arena
+    CHECK(room->spawns.size() == 5u);  // four monsters and the campfire before the arena
+    CHECK(db.rooms().size() == 8u);    // camp_01-02, wood_01-05, wood_arena (docs/FLOW.md)
     const BackdropRow* bd = db.backdrop("backdrop.gloomwood");
     REQUIRE(bd != nullptr);
     CHECK(bd->layers.size() >= 6u);
@@ -65,7 +66,7 @@ TEST_CASE("bad rooms are rejected with the table and row named") {
     SUBCASE("spawn inside a wall") {
         json doc = smallRoom();
         doc["entity_spawns"].push_back({{"id", "s1"}, {"kind", "campfire"}, {"x", 24}, {"y", 40}});
-        CHECK_THROWS_WITH_AS(parseRoom(doc), doctest::Contains("inside a solid tile"), ContentError);
+        CHECK_THROWS_WITH_AS(parseRoom(doc), doctest::Contains("inside a solid or thorn tile"), ContentError);
     }
     SUBCASE("unknown enum value") {
         json doc = smallRoom();

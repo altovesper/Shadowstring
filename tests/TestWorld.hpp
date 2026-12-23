@@ -22,8 +22,14 @@ struct World {
     Settings settings;
     std::unique_ptr<WorldSim> sim;
 
-    explicit World(const std::string& room = "room.wood_01") {
-        sim = std::make_unique<WorldSim>(WorldSim::Services{content(), settings}, room);
+    // By default the last forest room before the arena, walked into from
+    // its left door: a long flat floor (y 304) with goblins and mushrooms.
+    explicit World(const std::string& room = "room.wood_05", const std::string& via = "") {
+        std::string link = via.empty() && room == "room.wood_05" ? std::string("link.wood_05.left") : via;
+        sim = std::make_unique<WorldSim>(WorldSim::Services{content(), settings}, room, nullptr, link);
+    }
+    World(const std::string& room, const SaveData& save) {
+        sim = std::make_unique<WorldSim>(WorldSim::Services{content(), settings}, room, &save);
     }
 
     Player& hero() { return sim->player(); }
