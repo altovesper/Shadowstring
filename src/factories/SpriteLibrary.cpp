@@ -1,0 +1,62 @@
+#include "factories/SpriteLibrary.hpp"
+
+#include "core/AssetCache.hpp"
+#include "raylib.h"
+
+namespace ss {
+namespace {
+
+AnimClip strip(AssetCache& assets, const std::string& path, int frameW, int frameH, float fps, bool loop, Vec2 pivot) {
+    AnimClip c;
+    c.texture = assets.texture(path);
+    c.frameW = frameW;
+    c.frameH = frameH;
+    c.frameCount = c.texture != nullptr && c.texture->width > 0 ? c.texture->width / frameW : 0;
+    c.ticksPerFrame = std::max(1, static_cast<int>(120.0f / fps + 0.5f));
+    c.loop = loop;
+    c.pivot = pivot;
+    return c;
+}
+
+}  // namespace
+
+SpriteLibrary::SpriteLibrary(AssetCache& assets) {
+    {
+        // Hero Knight (LuizMelo, CC0): 180 x 180 frames, feet at (93, 114).
+        const std::string dir = "assets/hero/hero-knight/Sprites/";
+        const Vec2 pivot{93.0f, 114.0f};
+        AnimSet s;
+        s[AnimId::Idle] = strip(assets, dir + "Idle.png", 180, 180, 10.0f, true, pivot);
+        s[AnimId::Run] = strip(assets, dir + "Run.png", 180, 180, 13.0f, true, pivot);
+        s[AnimId::Jump] = strip(assets, dir + "Jump.png", 180, 180, 12.0f, true, pivot);
+        s[AnimId::Fall] = strip(assets, dir + "Fall.png", 180, 180, 12.0f, true, pivot);
+        s[AnimId::Attack1] = strip(assets, dir + "Attack1.png", 180, 180, 30.0f, false, pivot);
+        s[AnimId::Attack2] = strip(assets, dir + "Attack2.png", 180, 180, 30.0f, false, pivot);
+        s[AnimId::Hurt] = strip(assets, dir + "Take Hit.png", 180, 180, 14.0f, false, pivot);
+        s[AnimId::Death] = strip(assets, dir + "Death.png", 180, 180, 10.0f, false, pivot);
+        // Dash comes from Hero Knight 2, recoloured to the Hero Knight palette
+        // (tools/derive_hero_dash.py): 140 x 140 frames, feet at (66, 77).
+        s[AnimId::Dash] = strip(assets, "assets/derived/hero-dash.png", 140, 140, 30.0f, true, {66.0f, 77.0f});
+        sets_["hero"] = s;
+    }
+    const std::string monsters = "assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/";
+    for (const auto& [key, folder] : {std::pair{"luizmelo.goblin", "Goblin"}, std::pair{"luizmelo.mushroom", "Mushroom"}}) {
+        // Monsters Creatures Fantasy (LuizMelo, CC0): 150 x 150 frames, feet at (75, 101).
+        const std::string dir = monsters + folder + "/";
+        const Vec2 pivot{75.0f, 101.0f};
+        AnimSet s;
+        s[AnimId::Idle] = strip(assets, dir + "Idle.png", 150, 150, 8.0f, true, pivot);
+        s[AnimId::Run] = strip(assets, dir + "Run.png", 150, 150, 12.0f, true, pivot);
+        s[AnimId::Attack1] = strip(assets, dir + "Attack.png", 150, 150, 12.0f, false, pivot);
+        s[AnimId::Hurt] = strip(assets, dir + "Take Hit.png", 150, 150, 18.0f, false, pivot);
+        s[AnimId::Death] = strip(assets, dir + "Death.png", 150, 150, 9.0f, false, pivot);
+        sets_[key] = s;
+    }
+}
+
+const AnimSet* SpriteLibrary::find(const std::string& key) const {
+    auto it = sets_.find(key);
+    return it == sets_.end() ? nullptr : &it->second;
+}
+
+}  // namespace ss
