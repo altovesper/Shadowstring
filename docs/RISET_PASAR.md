@@ -30,7 +30,7 @@ Catatan build web raylib: memakai `-s USE_GLFW=3 -s ASYNCIFY` dan `--preload-fil
 
 | Nama | Hasil cek | Status |
 |---|---|---|
-| Shadowstring | Ada game **Shadow Strings** (dua kata; RPG 2.5D, dark fantasy, eksplorasi metroidvania, hybrisgames) ([vgdb](https://www.vgdb.co/games/shadow-strings)) | **Dipilih** pemilik proyek 22 Des 2026. Pembeda: satu kata, subjudul tetap, dunia wayang kulit |
+| Shadowstring | Ada game **Shadow Strings** (dua kata; RPG 2.5D, dark fantasy, eksplorasi metroidvania, hybrisgames) ([vgdb](https://www.vgdb.co/games/shadow-strings)) | **Dipilih** pemilik proyek 22 Des 2026. Pembeda awal: satu kata, subjudul tetap, dunia wayang kulit. Sejak 23 Des 2026 temanya juga dark fantasy, jadi pembeda tinggal penulisan satu kata, subjudul, kait Sang Dalang dan benang bayang, serta bingkai cerita siluet (lihat bagian 6) |
 | Unstrung | Tidak ditemukan game dengan judul ini | Tidak dipakai |
 | Wickless | Ada *Wickless: the void* di Steam | Ditolak |
 
@@ -41,3 +41,11 @@ Logo dan judul selalu menulis **Shadowstring** sebagai satu kata, diikuti subjud
 - Iframe demo yang bisa langsung dimainkan.
 - Klip 20 detik: lompat, sabet, kena pukul, menyalakan pelita.
 - Bagian teknis di README: loop waktu tetap, tabrakan swept AABB, data LDtk → biner, ukuran build web, hasil uji.
+
+## 6. Perubahan tema (23 Des 2026)
+
+Validasi aset 23 Des 2026 menemukan bahwa tidak ada aset wayang kulit beranimasi berlisensi terbuka: yang ada hanya pindaian referensi (pelat KITLV/Soelardi 1919, CC BY 4.0) tanpa animasi jalan, lompat, atau jatuh. Sebaliknya, paket dark fantasy gratis tersedia lengkap: karakter LuizMelo (CC0), hutan 5 lapis Val_DeMar (CC0), dan Gothicvania ansimuz (salinan CC0 di OpenGameArt). Skor perbandingan: wayang 10 sampai 12 dari 25, dark fantasy 19 sampai 20 dari 25. Pemilik proyek memilih dark fantasy; keputusannya dicatat di `AGENTS.md`.
+
+Yang dipertahankan dari wayang: nama, Sang Dalang, benang bayang, dan bingkai cerita berupa siluet di layar bercahaya dengan pelat KITLV sebagai dekor (dengan atribusi).
+
+**Risiko yang perlu diingat.** Paket LuizMelo dan Gothicvania sering dipakai di game jam, dan game *Shadow Strings* (hybrisgames) juga dark fantasy. Pembedanya harus datang dari rasa main (hit-stop, kamera, partikel), shader palet yang menyatukan semua paket, motif benang yang konsisten, dan penulisan nama yang selalu satu kata dengan subjudul. UI dan nama tidak boleh meniru Castlevania, dan tata letak demo Gothicvania tidak dipakai.
