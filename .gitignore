@@ -10,3 +10,6 @@ CMakeUserPresets.json
 *.wasm
 *.data
 .env
+
+# Web build copied in by CI or by hand; see site/README.md
+/site/play/
