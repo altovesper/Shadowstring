@@ -1,0 +1,28 @@
+{
+  "abilities": [
+    {
+      "id": "ability.dash",
+      "name_id": "Lesat",
+      "name_en": "Dash",
+      "class_key": "dash",
+      "sort_order": 1,
+      "hint_id": "Tekan K atau Shift untuk melesat menembus serangan."
+    },
+    {
+      "id": "ability.double_jump",
+      "name_id": "Lompat Ganda",
+      "name_en": "Double Jump",
+      "class_key": "double_jump",
+      "sort_order": 2,
+      "hint_id": "Tekan lompat sekali lagi di udara."
+    },
+    {
+      "id": "ability.wall_cling",
+      "name_id": "Cengkeram",
+      "name_en": "Wall Cling",
+      "class_key": "wall_cling",
+      "sort_order": 3,
+      "hint_id": "Tahan arah ke dinding untuk menempel, lalu lompat."
+    }
+  ]
+}

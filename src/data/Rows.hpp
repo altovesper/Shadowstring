@@ -18,7 +18,8 @@ struct Color8 {
     constexpr bool operator==(const Color8&) const = default;
 };
 
-enum class SpawnKind : std::uint8_t { Enemy, Boss, Pickup, Campfire, Hazard };
+// `shop` added 23 Dec 2026: the unattended stall in the hub.
+enum class SpawnKind : std::uint8_t { Enemy, Boss, Pickup, Campfire, Hazard, Shop };
 enum class RespawnRule : std::uint8_t { OnRest, Never, OnEnter };
 enum class Behavior : std::uint8_t { Patrol, Chase, Flyer, Ambush, Turret };
 enum class Telegraph : std::uint8_t { None, Flash, ShadowGrow, FloorGlow, Sound };
@@ -93,6 +94,30 @@ struct RoomLinkRow {
     std::string requiredAbilityId;
     int requiredBosses = 0;
     bool oneWay = false;
+    // Added 23 Dec 2026: the far side is a planned room not built in this
+    // slice. The exit is drawn shut with its requirement and never opens.
+    bool sealed = false;
+};
+
+// ERD `abilities`: the three powers, in the order the world grants them.
+struct AbilityRow {
+    std::string id;
+    std::string nameId;
+    std::string nameEn;
+    std::string classKey;   // AbilityFactory key: dash, double_jump, wall_cling
+    int sortOrder = 0;
+    std::string hintId;     // one line on the reward card
+};
+
+// Added 23 Dec 2026 (ERD `pickups`): a cache of Keping or a Jimat lying in a room.
+enum class PickupKind : std::uint8_t { Shards, Charm };
+
+struct PickupRow {
+    std::string id;
+    PickupKind kind = PickupKind::Shards;
+    int amount = 0;          // Keping for a cache
+    std::string nameId;      // shown when taken
+    std::string nameEn;
 };
 
 struct SpawnRow {
@@ -197,12 +222,24 @@ struct BossAttackRow {
     int maxRepeat = 2;
 };
 
+// Set dressing drawn in code (tents, lanterns, signposts). Not an ERD
+// table: props have no behaviour and nothing refers to them.
+struct PropRow {
+    std::string kind;
+    float x = 0.0f;
+    float y = 0.0f;
+    bool flip = false;
+};
+
 // A room as authored: its row, the collision grid and what is placed in it.
 struct RoomData {
     RoomRow row;
-    std::vector<std::string> tiles;  // one string per tile row, '#' solid, '.' air
+    // One string per tile row: '#' solid, '.' air, '^' thorns (air that
+    // hurts), 'F' a false wall (drawn solid, walked through).
+    std::vector<std::string> tiles;
     std::vector<RoomLinkRow> links;
     std::vector<SpawnRow> spawns;
+    std::vector<PropRow> props;
 };
 
 }  // namespace ss

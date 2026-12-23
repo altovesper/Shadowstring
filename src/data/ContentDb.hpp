@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -28,6 +29,8 @@ public:
     void addEnemyTypes(const nlohmann::json& doc);
     void addRoom(const nlohmann::json& doc);
     void addBosses(const nlohmann::json& doc);
+    void addPickups(const nlohmann::json& doc);
+    void addAbilities(const nlohmann::json& doc);
 
     // Integrity rules from docs/ERD.md 4.1 that apply to the tables loaded
     // here (R1 keys, R2 two-way links, R5 spawns, R6 campfire near every
@@ -40,6 +43,13 @@ public:
     const EnemyTypeRow* enemyType(const std::string& id) const;
     const RoomData* room(const std::string& id) const;
     const BossRow* boss(const std::string& id) const;
+    const PickupRow* pickup(const std::string& id) const;
+    const AbilityRow* ability(const std::string& id) const;
+    const std::map<std::string, AbilityRow>& abilities() const { return abilities_; }
+    const std::map<std::string, AreaRow>& areas() const { return areas_; }
+    const std::map<std::string, PickupRow>& pickups() const { return pickups_; }
+    const std::map<std::string, BackdropRow>& backdrops() const { return backdrops_; }
+    const std::set<std::string>& plannedRooms() const { return plannedRooms_; }
     std::vector<const PhaseRow*> phasesOf(const std::string& bossId) const;  // by phase_index
     std::vector<const BossAttackRow*> attacksOf(const std::string& phaseId) const;
     const std::map<std::string, BossRow>& bosses() const { return bosses_; }
@@ -58,6 +68,9 @@ private:
     std::map<std::string, BossRow> bosses_;
     std::map<std::string, PhaseRow> phases_;
     std::map<std::string, BossAttackRow> bossAttacks_;
+    std::map<std::string, PickupRow> pickups_;
+    std::map<std::string, AbilityRow> abilities_;
+    std::set<std::string> plannedRooms_;
 };
 
 // Exposed for tests: parse one room document without touching the db.
