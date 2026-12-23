@@ -39,6 +39,16 @@ assets/backgrounds/dark-forest/dark_forest_3.png
 assets/backgrounds/dark-forest/dark_forest_4.png
 assets/backgrounds/dark-forest/dark_forest_5.png
 assets/tiles/gothicvania-swamp/Evironment/tileset.png
+assets/tiles/gothicvania-church/ENVIRONMENT/tileset.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/statue.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-1.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-2.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-3.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-4.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/tree-1.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/tree-2.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/tree-3.png
+assets/tiles/gothicvania-church/ENVIRONMENT/column.png
 assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Goblin/Idle.png
 assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Goblin/Run.png
 assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Goblin/Attack.png

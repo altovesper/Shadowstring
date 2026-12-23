@@ -115,7 +115,64 @@ int Tilemap::depthBelowSurface(int tx, int ty) const {
     return d;
 }
 
+bool Tilemap::ledgeCell(int tx, int ty) const {
+    if (tx < 0 || tx >= width_ || ty < 0 || ty >= height_ || ledgeMask_.empty()) return false;
+    return ledgeMask_[static_cast<std::size_t>(ty * width_ + tx)] != 0;
+}
+
+void Tilemap::findLedges() {
+    // Flood each solid block; a block that never touches the grid's edge and
+    // is at most two tiles thick in every column is a floating ledge.
+    auto n = static_cast<std::size_t>(width_ * height_);
+    ledgeMask_.assign(n, 0);
+    ledges_.clear();
+    std::vector<int> label(n, -1);
+    std::vector<int> stack;
+    int next = 0;
+    for (int sy = 0; sy < height_; ++sy) {
+        for (int sx = 0; sx < width_; ++sx) {
+            auto si = static_cast<std::size_t>(sy * width_ + sx);
+            if (cells_[si] != static_cast<std::uint8_t>(Cell::Solid) || label[si] >= 0) continue;
+            std::vector<int> cells;
+            bool edge = false;
+            stack.assign(1, static_cast<int>(si));
+            label[si] = next;
+            while (!stack.empty()) {
+                int i = stack.back();
+                stack.pop_back();
+                cells.push_back(i);
+                int x = i % width_, y = i / width_;
+                if (x == 0 || y == 0 || x == width_ - 1 || y == height_ - 1) edge = true;
+                const int nx[4] = {x - 1, x + 1, x, x};
+                const int ny[4] = {y, y, y - 1, y + 1};
+                for (int k = 0; k < 4; ++k) {
+                    if (nx[k] < 0 || ny[k] < 0 || nx[k] >= width_ || ny[k] >= height_) continue;
+                    auto j = static_cast<std::size_t>(ny[k] * width_ + nx[k]);
+                    if (label[j] >= 0 || cells_[j] != static_cast<std::uint8_t>(Cell::Solid)) continue;
+                    label[j] = next;
+                    stack.push_back(static_cast<int>(j));
+                }
+            }
+            ++next;
+            if (edge) continue;
+            int minX = width_, maxX = -1, minY = height_, maxY = -1;
+            for (int i : cells) {
+                minX = std::min(minX, i % width_);
+                maxX = std::max(maxX, i % width_);
+                minY = std::min(minY, i / width_);
+                maxY = std::max(maxY, i / width_);
+            }
+            // Only flat, thin, rectangular blocks: anything shaped stays earth.
+            int rows = maxY - minY + 1;
+            if (rows > 2 || static_cast<int>(cells.size()) != rows * (maxX - minX + 1)) continue;
+            for (int i : cells) ledgeMask_[static_cast<std::size_t>(i)] = 1;
+            ledges_.push_back({minX, maxX, minY, rows});
+        }
+    }
+}
+
 void Tilemap::buildVisuals(std::uint32_t seed) {
+    findLedges();
     auto n = static_cast<std::size_t>(width_ * height_);
     visual_.assign(n, -1);
     cap_.assign(n, -1);
@@ -154,6 +211,7 @@ void Tilemap::buildVisuals(std::uint32_t seed) {
     for (int y = 0; y < height_; ++y) {
         for (int x = 0; x < width_; ++x) {
             auto i = static_cast<std::size_t>(y * width_ + x);
+            if (ledgeMask_[i]) continue;  // drawn by drawLedges
             if (looksSolid(x, y)) {
                 int d = depth[i];
                 // Break the five-tile rhythm of the sheet: every column picks
@@ -173,8 +231,8 @@ void Tilemap::buildVisuals(std::uint32_t seed) {
             }
             if (cell(x, y) == Cell::Thorn) continue;  // thorns are drawn by drawThorns
             // Air next to ground: rounded edge pieces from the sheet's side columns.
-            bool rightSolid = x + 1 < width_ && looksSolid(x + 1, y);
-            bool leftSolid = x - 1 >= 0 && looksSolid(x - 1, y);
+            bool rightSolid = x + 1 < width_ && looksSolid(x + 1, y) && !ledgeCell(x + 1, y);
+            bool leftSolid = x - 1 >= 0 && looksSolid(x - 1, y) && !ledgeCell(x - 1, y);
             if (rightSolid) {
                 int d = std::min(depthBelowSurface(x + 1, y), 3);
                 cap_[i] = static_cast<std::int16_t>(kLeftCap + d * kRowStep);
@@ -189,7 +247,8 @@ void Tilemap::buildVisuals(std::uint32_t seed) {
     // read as undergrowth, never as dark shapes in front of the action.
     for (int y = 1; y < height_; ++y) {
         for (int x = 1; x + 2 < width_; ++x) {
-            bool surface = solid(x, y) && cell(x, y - 1) == Cell::Air && solid(x + 1, y) && cell(x + 1, y - 1) == Cell::Air;
+            bool surface = solid(x, y) && cell(x, y - 1) == Cell::Air && solid(x + 1, y) && cell(x + 1, y - 1) == Cell::Air &&
+                           !ledgeCell(x, y) && !ledgeCell(x + 1, y);
             if (!surface) continue;
             std::uint32_t h = hash2(x, y, seed ^ 0xC0FFEEu);
             float px = static_cast<float>(x * kTile);
@@ -213,11 +272,15 @@ void Tilemap::drawGrass(Vec2 origin, int viewW, int viewH, Color dark, Color lig
     for (int y = y0; y <= y1; ++y) {
         for (int x = x0; x <= x1; ++x) {
             if (!looksSolid(x, y) || looksSolid(x, y - 1) || thorn(x, y - 1)) continue;
+            bool ledge = ledgeCell(x, y);
             int top = y * kTile + 1 - static_cast<int>(origin.y);
             int left = x * kTile - static_cast<int>(origin.x);
             for (int b = 0; b < kTile; b += 2) {
                 std::uint32_t h = hash2(x * kTile + b, y, 0xB1ADEu);
                 int len = static_cast<int>(h % 5u);  // 0 to 4 px
+                // Stone shelves carry only a little moss, mostly at the ends.
+                if (ledge && (h % 3u) != 0) continue;
+                if (ledge) len = std::min(len, 2);
                 if (len == 0) continue;
                 int bx = left + b + static_cast<int>((h >> 3) & 1u);
                 DrawRectangle(bx, top - len, 1, len, (h & 64u) ? light : dark);
@@ -260,6 +323,96 @@ void Tilemap::drawThorns(Vec2 origin, int viewW, int viewH, Color dark, Color mi
     }
 }
 
+void Tilemap::drawLedges(const Texture2D& stone, Vec2 origin, int viewW, int viewH) const {
+    // Gothicvania Church floor pieces: three 48 px slabs whose top 22 px
+    // are cut stone. Each ledge strings them along its width, ends trimmed
+    // to a bevel so the shelf reads as one piece with a clear top edge.
+    constexpr int kSlabX[3] = {0, 64, 128};
+    constexpr int kSlabY = 168;
+    constexpr int kSlabH = 22;
+    for (const Ledge& l : ledges_) {
+        float left = static_cast<float>(l.x0 * kTile) - origin.x;
+        float right = static_cast<float>((l.x1 + 1) * kTile) - origin.x;
+        float top = static_cast<float>(l.y * kTile - 2) - origin.y;
+        if (right < -8.0f || left > static_cast<float>(viewW) + 8.0f || top > static_cast<float>(viewH) || top + 40.0f < 0.0f) continue;
+        int piece = static_cast<int>(hash2(l.x0, l.y, 0x51ABu) % 3u);
+        for (float x = left; x < right; x += 48.0f) {
+            float w = std::min(48.0f, right - x);
+            Rectangle src{static_cast<float>(kSlabX[piece]), static_cast<float>(kSlabY), w, static_cast<float>(kSlabH)};
+            DrawTextureRec(stone, src, {x, top}, WHITE);
+            piece = (piece + 1) % 3;
+        }
+    }
+}
+
+void Tilemap::drawGroundDetail(Vec2 origin, int viewW, int viewH, Color stone, Color stoneHi, Color root) const {
+    int x0 = std::max(0, static_cast<int>(std::floor(origin.x / kTile)) - 1);
+    int y0 = std::max(1, static_cast<int>(std::floor(origin.y / kTile)) - 1);
+    int x1 = std::min(width_ - 1, x0 + viewW / kTile + 3);
+    int y1 = std::min(height_ - 1, y0 + viewH / kTile + 3);
+    for (int y = y0; y <= y1; ++y) {
+        for (int x = x0; x <= x1; ++x) {
+            if (!looksSolid(x, y) || ledgeCell(x, y) || cell(x, y) == Cell::False) continue;
+            int left = x * kTile - static_cast<int>(origin.x);
+            if (looksSolid(x, y - 1) || thorn(x, y - 1)) continue;
+            std::uint32_t h = hash2(x, y, 0x5701Eu);
+            int surface = y * kTile + 2 - static_cast<int>(origin.y);
+            if (h % 7u == 0) {
+                // A half-buried stone, 4 to 7 px, lit on its upper left.
+                int sx = left + 2 + static_cast<int>((h >> 5) % 10u);
+                int w = 4 + static_cast<int>((h >> 9) % 4u);
+                int sy = surface + 3 + static_cast<int>((h >> 12) % 4u);
+                DrawRectangle(sx, sy, w, 3, stone);
+                DrawRectangle(sx + 1, sy - 1, w - 2, 1, stone);
+                DrawRectangle(sx + 1, sy - 1, std::max(1, w / 2), 1, stoneHi);
+            } else if (h % 5u == 0) {
+                // A root crossing the seam between two tiles, so the grid
+                // stops reading as a grid.
+                int rx = left + 8 + static_cast<int>((h >> 7) % 12u);
+                int len = 8 + static_cast<int>((h >> 11) % 12u);
+                int lean = (h & 0x10000u) ? 1 : -1;
+                for (int k = 0; k < len; ++k) DrawRectangle(rx + (k * lean) / 3, surface + 4 + k / 2, 1, 1, root);
+            }
+        }
+    }
+}
+
+void Tilemap::drawLedgeShade(Vec2 origin, int viewW, int viewH, Color shadow, Color root) const {
+    // Under each shelf: a band of shadow that thins out downward (dithered,
+    // so it stays on the pixel grid), chipped ends, and a few roots hanging
+    // through from the soil above.
+    for (const Ledge& l : ledges_) {
+        int left = l.x0 * kTile - static_cast<int>(origin.x);
+        int right = (l.x1 + 1) * kTile - static_cast<int>(origin.x);
+        int base = l.y * kTile - 2 + 20 - static_cast<int>(origin.y);
+        if (right < -8 || left > viewW + 8 || base - 24 > viewH || base + 20 < 0) continue;
+        // A hanging mass of soil and roots under the stone, deepest in the
+        // middle and thinning to the ends, its lower edge broken up per
+        // column so it never reads as a ruled box.
+        int span = right - left;
+        int deepest = l.rows == 1 ? 7 : 12;
+        for (int x = left + 1; x < right - 1; ++x) {
+            float u = static_cast<float>(x - left) / static_cast<float>(std::max(1, span));
+            float taper = 1.0f - std::pow(std::fabs(u * 2.0f - 1.0f), 2.2f);
+            std::uint32_t h = hash2(x + static_cast<int>(origin.x), l.y, 0xD1EEu);
+            int d = static_cast<int>(static_cast<float>(deepest) * taper) - static_cast<int>(h % 3u);
+            if (d <= 0) continue;
+            DrawRectangle(x, base, 1, d, shadow);
+        }
+        // Roots: one every 10 to 20 px, 4 to 16 px long, swaying not at all.
+        int x = left + 6;
+        std::uint32_t h = hash2(l.x0, l.y, 0x2007u);
+        while (x < right - 6) {
+            h = h * 1664525u + 1013904223u;
+            int len = 4 + static_cast<int>((h >> 8) % 13u);
+            int lean = (h & 1u) ? 1 : -1;
+            for (int k = 0; k < len; ++k) DrawPixel(x + ((k * lean) / 6), base + k, root);
+            if (len > 9) DrawPixel(x + ((len * lean) / 6) - lean, base + len - 3, root);
+            x += 10 + static_cast<int>((h >> 16) % 11u);
+        }
+    }
+}
+
 void Tilemap::draw(const Texture2D& sheet, Vec2 origin, int viewW, int viewH, bool falseWalls) const {
     int x0 = std::max(0, static_cast<int>(std::floor(origin.x / kTile)) - 1);
     int y0 = std::max(0, static_cast<int>(std::floor(origin.y / kTile)) - 1);
@@ -274,6 +427,7 @@ void Tilemap::draw(const Texture2D& sheet, Vec2 origin, int viewW, int viewH, bo
             auto i = static_cast<std::size_t>(y * width_ + x);
             Vector2 at{static_cast<float>(x * kTile) - origin.x, static_cast<float>(y * kTile - kArtLift) - origin.y};
             if ((cells_[i] == static_cast<std::uint8_t>(Cell::False)) != falseWalls) continue;
+            if (ledgeMask_.size() == visual_.size() && ledgeMask_[i]) continue;
             if (visual_[i] >= 0) {
                 Rectangle r = src(visual_[i]);
                 if (flip_[i]) r.width = -r.width;

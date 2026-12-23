@@ -81,6 +81,9 @@ struct RoomRow {
     int keyLightY = 0;
     Color8 keyLightColor{};
     int keyLightRadius = 1;
+    // Multiplied over the painted backdrop, so rooms that share one
+    // backdrop each get their own cast (white leaves it as painted).
+    Color8 backdropTint{255, 255, 255, 255};
 };
 
 struct RoomLinkRow {
@@ -237,6 +240,13 @@ struct PropRow {
     bool flip = false;
 };
 
+// While the hero's feet are inside `zone`, the camera eases by `look`:
+// framing authored per room (a pit shown before the jump), not guessed.
+struct CameraHintRow {
+    Rect zone;
+    Vec2 look;
+};
+
 // A room as authored: its row, the collision grid and what is placed in it.
 struct RoomData {
     RoomRow row;
@@ -246,6 +256,7 @@ struct RoomData {
     std::vector<RoomLinkRow> links;
     std::vector<SpawnRow> spawns;
     std::vector<PropRow> props;
+    std::vector<CameraHintRow> cameraHints;
 };
 
 }  // namespace ss

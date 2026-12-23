@@ -12,7 +12,9 @@ class Player;
 class CameraRig {
 public:
     void reset(Vec2 feet, const Rect& bounds);
-    void tick(const Player& hero, const Rect& bounds, float dt);
+    // `hint`: the authored look offset for where the hero stands (eased).
+    void tick(const Player& hero, const Rect& bounds, float dt, Vec2 hint = {});
+    Vec2 hint() const { return hint_; }
     void addTrauma(float amount);
 
     Vec2 view(float alpha) const { return lerp(previous_, position_, alpha); }  // top-left, unrounded
@@ -29,6 +31,7 @@ private:
     Vec2 focus_{};
     float look_ = 0.0f;
     float lookDown_ = 0.0f;
+    Vec2 hint_{};
     int fastFallTicks_ = 0;
     float trauma_ = 0.0f;
     float time_ = 0.0f;

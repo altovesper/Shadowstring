@@ -1,5 +1,5 @@
 {
-  "room": {"id": "room.wood_01", "area_id": "area.gloomwood", "backdrop_id": "backdrop.gloomwood", "ldtk_iid": "", "width_tiles": 64, "height_tiles": 24, "map_x": 48, "map_y": -3, "is_arena": false, "is_dark": false, "key_light_x": 110, "key_light_y": 10, "key_light_color": "#C8D0E0", "key_light_radius": 240},
+  "room": {"id": "room.wood_01", "area_id": "area.gloomwood", "backdrop_id": "backdrop.gloomwood", "ldtk_iid": "", "width_tiles": 64, "height_tiles": 24, "map_x": 48, "map_y": -3, "is_arena": false, "is_dark": false, "key_light_x": 110, "key_light_y": 10, "key_light_color": "#C8D4EC", "backdrop_tint": "#D6DCEE", "key_light_radius": 240},
   "tiles": [
     "#..............................................................#",
     "#..............................................................#",
@@ -36,6 +36,10 @@
     {"id": "spawn.wood_01.cache", "kind": "pickup", "pickup_id": "pickup.wood_01.cache", "x": 744, "y": 304, "respawn": "never"}
   ],
   "props": [
-    {"kind": "signpost", "x": 64, "y": 304, "flip": true}
+    {"kind": "signpost", "x": 64, "y": 304, "flip": true},
+    {"kind": "grave_2", "x": 262, "y": 304},
+    {"kind": "statue", "x": 300, "y": 304},
+    {"kind": "grave_4", "x": 336, "y": 304, "flip": true},
+    {"kind": "grave_1", "x": 540, "y": 304}
   ]
 }

@@ -36,11 +36,12 @@ Vec2 CameraRig::clampToRoom(Vec2 topLeft, const Rect& bounds) const {
 void CameraRig::reset(Vec2 feet, const Rect& bounds) {
     focus_ = {feet.x, feet.y - kFocusAboveFeet};
     look_ = lookDown_ = 0.0f;
+    hint_ = {};
     fastFallTicks_ = 0;
     position_ = previous_ = clampToRoom({focus_.x - kViewW * 0.5f, focus_.y - kViewH * 0.5f + kScreenBias}, bounds);
 }
 
-void CameraRig::tick(const Player& hero, const Rect& bounds, float dt) {
+void CameraRig::tick(const Player& hero, const Rect& bounds, float dt, Vec2 hint) {
     previous_ = position_;
     Vec2 p = hero.position();
     p.y -= kFocusAboveFeet;
@@ -61,7 +62,10 @@ void CameraRig::tick(const Player& hero, const Rect& bounds, float dt) {
     float downTarget = fastFallTicks_ >= cam::kFallLookTicks ? cam::kFallLook : 0.0f;
     lookDown_ = lerp(lookDown_, downTarget, smoothFactor(dt, 0.10f));
 
-    Vec2 desired{focus_.x + look_ - kViewW * 0.5f, focus_.y + lookDown_ - kViewH * 0.5f + kScreenBias};
+    // Authored framing eases in and out over about a quarter second.
+    hint_ = lerp(hint_, hint, smoothFactor(dt, 0.18f));
+
+    Vec2 desired{focus_.x + look_ + hint_.x - kViewW * 0.5f, focus_.y + lookDown_ + hint_.y - kViewH * 0.5f + kScreenBias};
     desired = clampToRoom(desired, bounds);
     position_.x = desired.x;
     position_.y = lerp(position_.y, desired.y, smoothFactor(dt, 0.07f));

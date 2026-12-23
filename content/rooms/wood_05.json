@@ -1,5 +1,5 @@
 {
-  "room": {"id": "room.wood_05", "area_id": "area.gloomwood", "backdrop_id": "backdrop.gloomwood", "ldtk_iid": "", "width_tiles": 96, "height_tiles": 24, "map_x": 288, "map_y": -10, "is_arena": false, "is_dark": false, "key_light_x": 110, "key_light_y": 10, "key_light_color": "#C8D0E0", "key_light_radius": 240},
+  "room": {"id": "room.wood_05", "area_id": "area.gloomwood", "backdrop_id": "backdrop.gloomwood", "ldtk_iid": "", "width_tiles": 96, "height_tiles": 24, "map_x": 288, "map_y": -10, "is_arena": false, "is_dark": false, "key_light_x": 110, "key_light_y": 10, "key_light_color": "#E0C0B8", "backdrop_tint": "#E2CACA", "key_light_radius": 240},
   "tiles": [
     "#..............................................................................................#",
     "#..............................................................................................#",
@@ -36,5 +36,10 @@
     {"id": "spawn.wood_05.goblin_b", "kind": "enemy", "enemy_type_id": "enemy.goblin", "x": 1000, "y": 304, "facing": "right", "patrol_px": 56},
     {"id": "spawn.wood_05.mushroom_b", "kind": "enemy", "enemy_type_id": "enemy.mushroom", "x": 1150, "y": 304, "facing": "left", "patrol_px": 48},
     {"id": "spawn.wood_05.campfire", "kind": "campfire", "x": 1300, "y": 256, "respawn": "never"}
+  ],
+  "props": [
+    {"kind": "dead_tree", "x": 260, "y": 304},
+    {"kind": "cage", "x": 980, "y": 96},
+    {"kind": "dead_tree", "x": 1400, "y": 256, "flip": true}
   ]
 }

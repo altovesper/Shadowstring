@@ -1,5 +1,5 @@
 {
-  "room": {"id": "room.wood_03", "area_id": "area.gloomwood", "backdrop_id": "backdrop.gloomwood", "ldtk_iid": "", "width_tiles": 64, "height_tiles": 24, "map_x": 160, "map_y": -10, "is_arena": false, "is_dark": false, "key_light_x": 130, "key_light_y": 10, "key_light_color": "#C8D0E0", "key_light_radius": 240},
+  "room": {"id": "room.wood_03", "area_id": "area.gloomwood", "backdrop_id": "backdrop.gloomwood", "ldtk_iid": "", "width_tiles": 64, "height_tiles": 24, "map_x": 160, "map_y": -10, "is_arena": false, "is_dark": false, "key_light_x": 130, "key_light_y": 10, "key_light_color": "#C8BCE0", "backdrop_tint": "#CEC4DE", "key_light_radius": 240},
   "tiles": [
     "#..............................................................#",
     "#..............................................................#",
@@ -35,6 +35,11 @@
     {"id": "spawn.wood_03.eye", "kind": "enemy", "enemy_type_id": "enemy.flying_eye", "x": 552, "y": 128, "facing": "left", "patrol_px": 72}
   ],
   "props": [
+    {"kind": "fallen_tree", "x": 930, "y": 240},
     {"kind": "signpost", "x": 848, "y": 240, "flip": true}
+  ],
+  "camera_hints": [
+    {"x": 0, "y": 96, "w": 176, "h": 80, "look_y": 72},
+    {"x": 176, "y": 96, "w": 624, "h": 224, "look_y": 36}
   ]
 }

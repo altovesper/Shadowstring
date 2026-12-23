@@ -31,6 +31,7 @@ struct Rect {
     constexpr bool overlaps(const Rect& o) const {
         return x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h;
     }
+    constexpr bool contains(Vec2 p) const { return p.x >= x && p.x < x + w && p.y >= y && p.y < y + h; }
     constexpr bool operator==(const Rect&) const = default;
 };
 
