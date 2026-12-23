@@ -27,7 +27,7 @@ TEST_CASE("the shipped content loads and passes validation") {
     REQUIRE(room != nullptr);
     CHECK(room->row.widthTiles == 96);
     CHECK(room->tiles.size() == 24u);
-    CHECK(room->spawns.size() == 5u);
+    CHECK(room->spawns.size() == 6u);  // two campfires: the start and the one before the arena
     const BackdropRow* bd = db.backdrop("backdrop.gloomwood");
     REQUIRE(bd != nullptr);
     CHECK(bd->layers.size() >= 6u);

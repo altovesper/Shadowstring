@@ -5,6 +5,7 @@ add_executable(shadow_tests
   test_player_timing.cpp
   test_combat.cpp
   test_content.cpp
+  test_boss.cpp
 )
 target_link_libraries(shadow_tests PRIVATE shadow_core doctest::doctest)
 target_compile_definitions(shadow_tests PRIVATE SHADOW_CONTENT_DIR="${CMAKE_SOURCE_DIR}/content/")
