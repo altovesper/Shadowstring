@@ -371,6 +371,7 @@ Nilai bawaan semua area (`docs/ART_DIRECTION.md` bagian 7): langit 0,02; siluet 
 | `required_ability_id` | string null | FK → `abilities.id` | kemampuan untuk melewati |
 | `required_bosses` | int | | jumlah bos yang harus sudah kalah, 0 sampai 3 (Gerbang Menara: 3) |
 | `one_way` | bool | | tautan satu arah (jalan pintas yang dibuka dari satu sisi) |
+| `sealed` | bool | | jalan ke ruang yang belum ada di build ini (`areas.planned_rooms`); digambar tertutup dengan petunjuk syaratnya, tanpa pasangan dan tanpa R2 |
 
 **`entity_spawns`**: penempatan apa pun di ruang. Dibuat di LDtk; dimuat sebagai turunan `Entity` lewat `EntityFactory`.
 
@@ -577,6 +578,17 @@ Isi: Langkah Kabut (`dash_iframes`, 12 tick, 2 slot), Bilah Panjang (`slash_reac
 | `shake_scale`, `music_volume`, `sfx_volume` | float | | 0 sampai 1 |
 | `touch_side` | enum | | `left`, `right` |
 | `key_bindings` | string | | daftar pasangan aksi dan tombol yang sudah diserialisasi |
+
+### 3.3 Catatan irisan hub dan Hutan Kelam (23 Des 2026)
+
+Yang sudah dibaca game dari `content/` dan berbeda dari rancangan di atas:
+
+- **`rooms.props`**: dekor hub yang digambar kode (`tent`, `bench`, `signpost`, `lantern`), kolom `kind`, `x`, `y`, `flip`. Bukan entitas: tidak punya tabrakan dan tidak disimpan.
+- **Tile ruang**: `.` udara, `#` padat, `^` duri (bahaya; pahlawan terluka dan kembali ke pijakan aman terakhir), `F` dinding palsu (padat di mata, tembus saat dilewati; menyembunyikan rahasia).
+- **`entity_spawns.kind`** menambah `pickup` (FK `pickup_id`) dan `shop` (lapak Peta, tanpa NPC).
+- **`pickups`** saat ini: dua `shard_cache` (25 dan 45 Keping) dan satu `charm` (Jimat Lidah Bara di tebing `room.wood_02`). Diambil sekali, dicatat sebagai `save_flags` `pickup_taken`.
+- **`abilities`** berisi ketiga kemampuan dengan `hint_id` (teks kartu hadiah). Baru Lesat yang diberikan bos; dua lainnya hanya menjadi syarat jalan tertutup.
+- **Berkas simpanan** (`src/data/SaveCodec.cpp`): `SSAV`, versi u16, cadangan u16, panjang isi u32, isi, CRC32 isi. Versi 2. Slot di `slot_N.sav` dengan cadangan `slot_N.bak` yang hanya ditimpa bila berkas lama masih utuh. Desktop di `%APPDATA%/Shadowstring` (Linux: `~/.local/share/shadowstring`), web di `/saves` (IDBFS) dengan `FS.syncfs` setelah setiap simpan. Migrasi v1 → v2 dan pemulihan dari cadangan diuji di `tests/test_save.cpp`.
 
 ## 4. Aturan integritas
 
