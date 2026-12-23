@@ -101,6 +101,7 @@ void InputMapper::poll() {
     dashPressed_ = dashPressed_ || dash;
     confirmPressed_ = confirmPressed_ || confirm;
     backPressed_ = backPressed_ || back;
+    devPressed_ = devPressed_ || IsKeyPressed(KEY_F6);
 }
 
 InputFrame InputMapper::sample() {
@@ -111,7 +112,8 @@ InputFrame InputMapper::sample() {
     f.dashPressed = dashPressed_;
     f.confirmPressed = confirmPressed_;
     f.backPressed = backPressed_;
-    jumpPressed_ = jumpReleased_ = attackPressed_ = dashPressed_ = confirmPressed_ = backPressed_ = false;
+    f.devPressed = devPressed_;
+    jumpPressed_ = jumpReleased_ = attackPressed_ = dashPressed_ = confirmPressed_ = backPressed_ = devPressed_ = false;
     return f;
 }
 

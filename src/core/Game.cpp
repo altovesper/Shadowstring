@@ -13,6 +13,7 @@
 #include "scenes/TitleScene.hpp"
 #include "scenes/WorldScene.hpp"
 #include "ui/DebugOverlay.hpp"
+#include "ui/Text.hpp"
 
 #if defined(__EMSCRIPTEN__)
 #include <emscripten/emscripten.h>
@@ -51,11 +52,18 @@ Game::Game(GameOptions options) : options_(std::move(options)) {
 #endif
     settings_.reducedMotion = systemPrefersReducedMotion();
     settings_.debugOverlay = options_.debugOverlay;
+    settings_.devTools = options_.devTools;
+    if (!options_.startRoom.empty()) settings_.startRoom = options_.startRoom;
+    if (!options_.inputScript.empty()) {
+        script_ = std::make_unique<ScriptedInput>(ScriptedInput::fromFile(options_.inputScript));
+        options_.startInWorld = true;
+    }
 
     assets_ = std::make_unique<AssetCache>(options_.dataRoot);
     content_ = std::make_unique<ContentDb>(ContentDb::loadFromDirectory(options_.dataRoot + "content/"));
     content_->validate();
     sprites_ = std::make_unique<SpriteLibrary>(*assets_);
+    loadFonts(options_.dataRoot);
     scenes_ = std::make_unique<SceneStack>();
     target_ = std::make_unique<RenderTarget>(LoadRenderTexture(kViewW, kViewH));
     SetTextureFilter(target_->get().texture, TEXTURE_FILTER_POINT);
@@ -83,10 +91,12 @@ Game::~Game() {
     sprites_.reset();
     target_.reset();
     assets_.reset();
+    unloadFonts();
     CloseWindow();
 }
 
 bool Game::shouldClose() const {
+    if (script_ && script_->quitDue(scriptTick_)) return true;
     return WindowShouldClose() || (options_.maxFrames > 0 && frames_ >= options_.maxFrames) || scenes_->empty();
 }
 
@@ -112,9 +122,10 @@ void Game::frame() {
 #endif
 
     double tickStart = GetTime();
-    int steps = clock_.advance(GetFrameTime());
+    // A script runs at a fixed 60 fps so its captures are repeatable.
+    int steps = clock_.advance(script_ ? 1.0 / 60.0 : GetFrameTime());
     for (int i = 0; i < steps; ++i) {
-        InputFrame in = input_.sample();
+        InputFrame in = script_ ? script_->sample(scriptTick_++) : input_.sample();
         scenes_->tick(in);
         scenes_->applyPending();
         if (scenes_->empty()) return;
@@ -132,6 +143,8 @@ void Game::frame() {
     drawPost(vp);
     scenes_->renderScreen(vp);
     if (options_.captureFrame > 0 && frames_ == options_.captureFrame) TakeScreenshot(options_.captureFile.c_str());
+    if (script_)
+        for (const std::string& shot : script_->shotsDue(scriptTick_)) TakeScreenshot(shot.c_str());
     EndDrawing();
     double renderEnd = GetTime();
 

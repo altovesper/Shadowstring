@@ -25,6 +25,8 @@
   var args = [];
   if (params.has('world')) args.push('--world');
   if (params.has('debug')) args.push('--debug');
+  if (params.has('dev')) args.push('--dev');
+  if (/^room\.[a-z0-9_]+$/.test(params.get('room') || '')) args.push('--room', params.get('room'));
   var Module = {
     canvas: document.getElementById('canvas'),
     arguments: args,

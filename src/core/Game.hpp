@@ -7,6 +7,7 @@
 #include "core/Input.hpp"
 #include "core/ResourceHandles.hpp"
 #include "core/Scene.hpp"
+#include "core/ScriptedInput.hpp"
 #include "core/Settings.hpp"
 
 namespace ss {
@@ -23,6 +24,9 @@ struct GameOptions {
     bool debugOverlay = false;
     int captureFrame = 0;        // save a screenshot on this frame (desktop tooling)
     std::string captureFile;
+    std::string inputScript;     // play a ScriptedInput file at a fixed 60 fps
+    std::string startRoom;       // --room: start the world in this room
+    bool devTools = false;
 };
 
 // Owns the window, the 480x270 target and every long-lived service, and
@@ -53,6 +57,8 @@ private:
     const Shader* post_ = nullptr;
     int locPostHurt_ = -1, locPostFade_ = -1, locPostRes_ = -1, locPostVignette_ = -1;
     InputMapper input_;
+    std::unique_ptr<ScriptedInput> script_;
+    int scriptTick_ = 0;
     FixedClock clock_;
     int frames_ = 0;
     double frameMsSum_ = 0.0;

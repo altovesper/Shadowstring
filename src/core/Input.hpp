@@ -18,6 +18,7 @@ struct InputFrame {
     bool healHeld = false;
     bool confirmPressed = false;
     bool backPressed = false;
+    bool devPressed = false;  // F6 with --dev: developer shortcut, never in normal play
 };
 
 enum class InputDevice : std::uint8_t { Keyboard, Gamepad };
@@ -36,6 +37,7 @@ private:
     bool dashPressed_ = false;
     bool confirmPressed_ = false;
     bool backPressed_ = false;
+    bool devPressed_ = false;
     bool prevGamepadDash_ = false;
     InputDevice lastDevice_ = InputDevice::Keyboard;
 };
