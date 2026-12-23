@@ -7,6 +7,8 @@
 #include "core/SceneStack.hpp"
 #include "core/Tuning.hpp"
 #include "data/ContentDb.hpp"
+#include "data/SaveSystem.hpp"
+#include "scenes/SlotSelectScene.hpp"
 #include "factories/SpriteLibrary.hpp"
 #include "raylib.h"
 #include "rlgl.h"
@@ -27,6 +29,26 @@ namespace {
 constexpr int kViewW = tuning::kViewW;
 constexpr int kViewH = tuning::kViewH;
 
+bool gPausePending = false;
+
+void mountSaves() {
+#if defined(__EMSCRIPTEN__)
+    // Saves live in /saves, backed by IndexedDB. The first sync pulls the
+    // stored slots in; the slot screen waits for it (SaveStorage::ready).
+    EM_ASM({
+        try {
+            FS.mkdir('/saves');
+            FS.mount(IDBFS, {}, '/saves');
+            Module.ssSavesMounted = true;
+            FS.syncfs(true, function (err) { Module.ssSavesReady = true; Module.ssSaveError = err ? String(err) : ""; });
+        } catch (e) {
+            Module.ssSavesReady = true;
+            Module.ssSaveError = String(e);
+        }
+    });
+#endif
+}
+
 bool systemPrefersReducedMotion() {
 #if defined(__EMSCRIPTEN__)
     return EM_ASM_INT({ return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0; }) != 0;
@@ -36,6 +58,8 @@ bool systemPrefersReducedMotion() {
 }
 
 }  // namespace
+
+void requestPauseFromPage() { gPausePending = true; }
 
 Game::Game(GameOptions options) : options_(std::move(options)) {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
@@ -65,6 +89,9 @@ Game::Game(GameOptions options) : options_(std::move(options)) {
     sprites_ = std::make_unique<SpriteLibrary>(*assets_);
     loadFonts(options_.dataRoot);
     scenes_ = std::make_unique<SceneStack>();
+    mountSaves();
+    saves_ = std::make_unique<SaveSystem>(makePlatformStorage());
+    session_.embed = options_.embed;
     target_ = std::make_unique<RenderTarget>(LoadRenderTexture(kViewW, kViewH));
     SetTextureFilter(target_->get().texture, TEXTURE_FILTER_POINT);
 
@@ -76,7 +103,7 @@ Game::Game(GameOptions options) : options_(std::move(options)) {
         locPostVignette_ = GetShaderLocation(*post_, "vignette");
     }
 
-    SceneContext ctx{*assets_, *content_, settings_, *scenes_};
+    SceneContext ctx{*assets_, *content_, settings_, *scenes_, *saves_, session_};
     if (options_.startInWorld) {
         scenes_->push(std::make_unique<WorldScene>(ctx, *sprites_));
     } else {
@@ -104,17 +131,29 @@ Viewport Game::computeViewport() const {
     Viewport vp;
     vp.screenW = GetScreenWidth();
     vp.screenH = GetScreenHeight();
-    // Whole-number scale keeps every art pixel the same size; the rest is letterbox.
-    int scale = std::max(1, std::min(vp.screenW / kViewW, vp.screenH / kViewH));
-    vp.scale = static_cast<float>(scale);
-    vp.x = std::floor(static_cast<float>(vp.screenW - kViewW * scale) * 0.5f);
-    vp.y = std::floor(static_cast<float>(vp.screenH - kViewH * scale) * 0.5f);
+    // Whole-number scale keeps every art pixel the same size; the rest is
+    // letterbox. On small screens (phones, embeds) that would waste too much
+    // of the screen, so the view fills it instead and a few pixels double.
+    float fit = std::min(static_cast<float>(vp.screenW) / kViewW, static_cast<float>(vp.screenH) / kViewH);
+    int whole = std::max(1, static_cast<int>(fit));
+    vp.scale = static_cast<float>(whole) < fit * 0.8f ? fit : static_cast<float>(whole);
+    vp.x = std::floor((static_cast<float>(vp.screenW) - kViewW * vp.scale) * 0.5f);
+    vp.y = std::floor((static_cast<float>(vp.screenH) - kViewH * vp.scale) * 0.5f);
     return vp;
 }
 
 void Game::frame() {
     double frameStart = GetTime();
     input_.poll();
+    if (!settingsLoaded_ && saves_->ready()) {
+        // Stored settings win over the defaults, once storage is readable.
+        settingsLoaded_ = true;
+        if (auto data = saves_->storage().read(kSettingsFile)) decodeSettings(*data, settings_);
+    }
+    if (gPausePending) {
+        gPausePending = false;
+        session_.pauseRequested = true;
+    }
     if (IsKeyPressed(KEY_F1)) settings_.debugOverlay = !settings_.debugOverlay;
     if (IsKeyPressed(KEY_F2)) settings_.reducedMotion = !settings_.reducedMotion;
 #if !defined(__EMSCRIPTEN__)
@@ -130,6 +169,7 @@ void Game::frame() {
         scenes_->applyPending();
         if (scenes_->empty()) return;
     }
+    session_.pauseRequested = false;  // only the world acts on it, in this frame
     double tickEnd = GetTime();
 
     float alpha = clock_.alpha();

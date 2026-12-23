@@ -13,6 +13,7 @@
 namespace ss {
 
 class AssetCache;
+class SaveSystem;
 class ContentDb;
 class SceneStack;
 class SpriteLibrary;
@@ -27,7 +28,11 @@ struct GameOptions {
     std::string inputScript;     // play a ScriptedInput file at a fixed 60 fps
     std::string startRoom;       // --room: start the world in this room
     bool devTools = false;
+    bool embed = false;          // ?embed=1: the page shows click-to-play and pauses on blur
 };
+
+// The page asks the game to pause (embed mode, focus lost).
+void requestPauseFromPage();
 
 // Owns the window, the 480x270 target and every long-lived service, and
 // runs the frame: poll input, advance the fixed clock, tick, render, upscale.
@@ -53,6 +58,9 @@ private:
     std::unique_ptr<ContentDb> content_;
     std::unique_ptr<SpriteLibrary> sprites_;
     std::unique_ptr<SceneStack> scenes_;
+    std::unique_ptr<SaveSystem> saves_;
+    Session session_;
+    bool settingsLoaded_ = false;
     std::unique_ptr<RenderTarget> target_;
     const Shader* post_ = nullptr;
     int locPostHurt_ = -1, locPostFade_ = -1, locPostRes_ = -1, locPostVignette_ = -1;
