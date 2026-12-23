@@ -224,7 +224,6 @@ bool WorldSim::inputLocked() const {
 
 void WorldSim::tick(const InputFrame& rawInput) {
     ++tick_;
-    TickContext ctx = makeContext();
     float dt = tuning::kDt;
 
     // While a card, an intro or a door fade holds the screen, the hero
@@ -268,6 +267,9 @@ void WorldSim::tick(const InputFrame& rawInput) {
     if (notice_.ticks >= 0 && ++notice_.ticks > kNoticeTicks) notice_.ticks = -1;
     tickArena(rawInput);
     tickRest(rawInput);
+    // Built after the rest step: resting rebuilds the room, and the context
+    // holds a reference to the room's tiles.
+    TickContext ctx = makeContext();
 
     // 2. Hit-stop freezes the world; camera, shake and particles keep moving.
     //    The boss's defeat then plays at 0.4x for a moment.
