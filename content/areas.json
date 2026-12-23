@@ -13,5 +13,5 @@
       "fog_opacity": 0.35
     }
   ],
-  "room_files": ["rooms/wood_01.json"]
+  "room_files": ["rooms/wood_01.json", "rooms/wood_arena.json"]
 }

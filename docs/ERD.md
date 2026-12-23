@@ -176,6 +176,8 @@ erDiagram
         string id PK "boss.hexer"
         string name_id
         string name_en
+        string title_id
+        string title_en
         string arena_room_id FK, UK
         string sprite_set
         int max_hp
@@ -194,6 +196,8 @@ erDiagram
         int stagger_ticks
         float speed_scale
         string music_layer
+        string key_light_color
+        float key_light_scale
     }
     boss_attacks {
         string id PK
@@ -458,6 +462,8 @@ Isi: `boss.hexer` (Sang Penenung), `boss.ember_worm` (Cacing Bara, mini), `boss.
 | `stagger_ticks` | int | | waktu limbung saat benang putus, 30 sampai 120 |
 | `speed_scale` | float | | 1,0 sampai 1,4 |
 | `music_layer` | string | | lapis musik yang dinyalakan |
+| `key_light_color` | string | | `#RRGGBB`, cahaya kunci arena selama fase ini |
+| `key_light_scale` | float | | kekuatan cahaya kunci, 1,0 = seperti ruang |
 
 **`boss_attacks`**: serangan yang bisa dipilih dalam satu fase. Data bingkainya diambil dari `attacks` lewat `attack_id`; tabel ini menambah aturan pemilihan dan jendela hukuman.
 

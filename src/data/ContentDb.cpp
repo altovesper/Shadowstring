@@ -1,12 +1,15 @@
 #include "data/ContentDb.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <set>
 #include <sstream>
 
 #include <nlohmann/json.hpp>
+
+#include "data/BossRules.hpp"
 
 namespace ss {
 namespace {
@@ -194,6 +197,7 @@ ContentDb ContentDb::loadFromDirectory(const std::string& root) {
     db.addEnemyTypes(readJsonFile(root + "enemy_types.json"));
     for (const json& roomFile : readJsonFile(root + "areas.json").value("room_files", json::array()))
         db.addRoom(readJsonFile(root + roomFile.get<std::string>()));
+    db.addBosses(readJsonFile(root + "bosses.json"));
     db.validate();
     return db;
 }
@@ -317,6 +321,64 @@ void ContentDb::addRoom(const json& doc) {
     if (!rooms_.emplace(id, std::move(room)).second) fail("rooms", id, "duplicate primary key");
 }
 
+void ContentDb::addBosses(const json& doc) {
+    for (const json& b : doc.value("bosses", json::array())) {
+        BossRow row;
+        const std::string t = "bosses";
+        row.id = req<std::string>(b, "id", t, "?");
+        row.nameId = req<std::string>(b, "name_id", t, row.id);
+        row.nameEn = req<std::string>(b, "name_en", t, row.id);
+        row.titleId = optString(b, "title_id");
+        row.titleEn = optString(b, "title_en");
+        row.arenaRoomId = req<std::string>(b, "arena_room_id", t, row.id);
+        row.spriteSet = req<std::string>(b, "sprite_set", t, row.id);
+        row.maxHp = req<int>(b, "max_hp", t, row.id);
+        row.isMini = opt(b, "is_mini", false);
+        row.isFinal = opt(b, "is_final", false);
+        row.rewardAbilityId = optString(b, "reward_ability_id");
+        row.introTicks = req<int>(b, "intro_ticks", t, row.id);
+        row.shardReward = opt(b, "shard_reward", 0);
+        if (row.introTicks < 0 || row.introTicks > 300) fail(t, row.id, "intro_ticks must be 0 to 300");
+        if (row.isMini && row.isFinal) fail(t, row.id, "a boss cannot be both mini and final");
+        if (!bosses_.emplace(row.id, row).second) fail(t, row.id, "duplicate primary key");
+    }
+    for (const json& p : doc.value("boss_phases", json::array())) {
+        PhaseRow row;
+        const std::string t = "boss_phases";
+        row.id = req<std::string>(p, "id", t, "?");
+        row.bossId = req<std::string>(p, "boss_id", t, row.id);
+        row.phaseIndex = req<int>(p, "phase_index", t, row.id);
+        row.hpThresholdPct = req<int>(p, "hp_threshold_pct", t, row.id);
+        row.backdropId = optString(p, "backdrop_id");
+        row.staggerTicks = req<int>(p, "stagger_ticks", t, row.id);
+        row.speedScale = req<float>(p, "speed_scale", t, row.id);
+        row.musicLayer = optString(p, "music_layer");
+        row.keyLightColor = parseColor(opt<std::string>(p, "key_light_color", "#C8D0E0"));
+        row.keyLightScale = opt(p, "key_light_scale", 1.0f);
+        if (row.staggerTicks < 30 || row.staggerTicks > 120) fail(t, row.id, "stagger_ticks must be 30 to 120");
+        if (row.speedScale < 1.0f || row.speedScale > 1.4f) fail(t, row.id, "speed_scale must be 1.0 to 1.4");
+        if (!phases_.emplace(row.id, row).second) fail(t, row.id, "duplicate primary key");
+    }
+    for (const json& a : doc.value("boss_attacks", json::array())) {
+        BossAttackRow row;
+        const std::string t = "boss_attacks";
+        row.id = req<std::string>(a, "id", t, "?");
+        row.phaseId = req<std::string>(a, "phase_id", t, row.id);
+        row.attackId = req<std::string>(a, "attack_id", t, row.id);
+        row.weight = req<int>(a, "weight", t, row.id);
+        row.minRangePx = req<int>(a, "min_range_px", t, row.id);
+        row.maxRangePx = req<int>(a, "max_range_px", t, row.id);
+        row.cooldownTicks = req<int>(a, "cooldown_ticks", t, row.id);
+        row.punishTicks = req<int>(a, "punish_ticks", t, row.id);
+        row.maxRepeat = req<int>(a, "max_repeat", t, row.id);
+        if (row.weight < 1) fail(t, row.id, "weight must be at least 1");
+        if (row.minRangePx >= row.maxRangePx) fail(t, row.id, "min_range_px must be below max_range_px");
+        if (row.maxRepeat < 1 || row.maxRepeat > 2) fail(t, row.id, "max_repeat must be 1 or 2");
+        if (row.cooldownTicks < 0 || row.punishTicks < 0) fail(t, row.id, "cooldown and punish ticks cannot be negative");
+        if (!bossAttacks_.emplace(row.id, row).second) fail(t, row.id, "duplicate primary key");
+    }
+}
+
 void ContentDb::validate() const {
     // R7: frame data windows.
     for (const auto& [id, a] : attacks_) {
@@ -366,8 +428,99 @@ void ContentDb::validate() const {
                 fail("entity_spawns", s.id, "enemy_type_id '" + s.enemyTypeId + "' does not exist");
             if (s.kind == SpawnKind::Boss && !r.row.isArena)
                 fail("entity_spawns", s.id, "a boss can only spawn in an arena room");
+            if (s.kind == SpawnKind::Boss && !bosses_.contains(s.bossId))
+                fail("entity_spawns", s.id, "boss_id '" + s.bossId + "' does not exist");
+        }
+        // R2: every link has a partner that points back, on the opposite edge, with the same span.
+        for (const RoomLinkRow& l : r.links) {
+            const RoomData* target = room(l.targetRoomId);
+            if (target == nullptr || l.targetRoomId == id)
+                fail("room_links", l.id, "target_room_id '" + l.targetRoomId + "' is missing or the same room");
+            if (l.spanFrom >= l.spanTo) fail("room_links", l.id, "span_from must be below span_to");
+            const RoomLinkRow* back = nullptr;
+            for (const RoomLinkRow& t : target->links)
+                if (t.id == l.targetLinkId) back = &t;
+            if (back == nullptr) fail("room_links", l.id, "target_link_id '" + l.targetLinkId + "' does not exist");
+            if (l.oneWay) continue;
+            auto opposite = [](LinkEdge e) {
+                switch (e) {
+                    case LinkEdge::Left: return LinkEdge::Right;
+                    case LinkEdge::Right: return LinkEdge::Left;
+                    case LinkEdge::Top: return LinkEdge::Bottom;
+                    case LinkEdge::Bottom: return LinkEdge::Top;
+                    case LinkEdge::Door: return LinkEdge::Door;
+                }
+                return LinkEdge::Door;
+            };
+            if (back->targetLinkId != l.id || back->edge != opposite(l.edge) ||
+                back->spanTo - back->spanFrom != l.spanTo - l.spanFrom)
+                fail("room_links", l.id, "partner link must point back, sit on the opposite edge and span as many tiles");
         }
     }
+
+    // R8, R9: boss phases and the fairness of every attack.
+    for (const auto& [id, b] : bosses_) {
+        const RoomData* arena = room(b.arenaRoomId);
+        if (arena == nullptr || !arena->row.isArena) fail("bosses", id, "arena_room_id must name an arena room");
+        std::vector<const PhaseRow*> ps = phasesOf(id);
+        std::size_t want = b.isMini ? 2u : 3u;
+        if (ps.size() != want) fail("boss_phases", id, "needs " + std::to_string(want) + " phases");
+        int lastPct = 101;
+        for (std::size_t i = 0; i < ps.size(); ++i) {
+            const PhaseRow& p = *ps[i];
+            if (p.phaseIndex != static_cast<int>(i) + 1) fail("boss_phases", p.id, "phase_index must count up from 1");
+            if (i == 0 && p.hpThresholdPct != 100) fail("boss_phases", p.id, "phase 1 starts at hp_threshold_pct 100");
+            if (p.hpThresholdPct >= lastPct) fail("boss_phases", p.id, "hp_threshold_pct must fall from phase to phase");
+            lastPct = p.hpThresholdPct;
+            if (!p.backdropId.empty() && !backdrops_.contains(p.backdropId))
+                fail("boss_phases", p.id, "backdrop_id '" + p.backdropId + "' does not exist");
+            std::vector<const BossAttackRow*> uses = attacksOf(p.id);
+            if (uses.size() < 2) fail("boss_attacks", p.id, "every phase needs at least 2 attacks");
+            for (const BossAttackRow* u : uses) {
+                const AttackRow* a = attack(u->attackId);
+                if (a == nullptr) fail("boss_attacks", u->id, "attack_id '" + u->attackId + "' does not exist");
+                if (std::string why = boss_rules::check(p, *u, *a); !why.empty()) fail("boss_attacks", u->id, why);
+            }
+        }
+        // R6: a campfire in a room linked straight to the arena, at most
+        // 1500 px (10 s at 150 px/s) from the link, so a retry is short.
+        bool near = false;
+        for (const RoomLinkRow& l : arena->links) {
+            const RoomData* side = room(l.targetRoomId);
+            if (side == nullptr) continue;
+            for (const RoomLinkRow& back : side->links) {
+                if (back.id != l.targetLinkId) continue;
+                float lx = back.edge == LinkEdge::Right ? static_cast<float>(side->row.widthTiles * 16) : 0.0f;
+                for (const SpawnRow& sp : side->spawns)
+                    if (sp.kind == SpawnKind::Campfire && std::abs(sp.x - lx) <= 1500.0f) near = true;
+            }
+        }
+        if (!near) fail("bosses", id, "no campfire within 1500 px of a link into the arena (rule R6)");
+    }
+    for (const auto& [id, p] : phases_)
+        if (!bosses_.contains(p.bossId)) fail("boss_phases", id, "boss_id '" + p.bossId + "' does not exist");
+    for (const auto& [id, a] : bossAttacks_)
+        if (!phases_.contains(a.phaseId)) fail("boss_attacks", id, "phase_id '" + a.phaseId + "' does not exist");
+}
+
+const BossRow* ContentDb::boss(const std::string& id) const {
+    auto it = bosses_.find(id);
+    return it == bosses_.end() ? nullptr : &it->second;
+}
+
+std::vector<const PhaseRow*> ContentDb::phasesOf(const std::string& bossId) const {
+    std::vector<const PhaseRow*> out;
+    for (const auto& [id, p] : phases_)
+        if (p.bossId == bossId) out.push_back(&p);
+    std::sort(out.begin(), out.end(), [](const PhaseRow* a, const PhaseRow* b) { return a->phaseIndex < b->phaseIndex; });
+    return out;
+}
+
+std::vector<const BossAttackRow*> ContentDb::attacksOf(const std::string& phaseId) const {
+    std::vector<const BossAttackRow*> out;
+    for (const auto& [id, a] : bossAttacks_)
+        if (a.phaseId == phaseId) out.push_back(&a);
+    return out;
 }
 
 const AreaRow* ContentDb::area(const std::string& id) const {

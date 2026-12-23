@@ -27,9 +27,11 @@ public:
     void addAttacks(const nlohmann::json& doc);
     void addEnemyTypes(const nlohmann::json& doc);
     void addRoom(const nlohmann::json& doc);
+    void addBosses(const nlohmann::json& doc);
 
     // Integrity rules from docs/ERD.md 4.1 that apply to the tables loaded
-    // here (R1 keys, R5 spawns, R7 attacks, R10 parallax, R13 room size).
+    // here (R1 keys, R2 two-way links, R5 spawns, R6 campfire near every
+    // arena, R7 attacks, R8 boss fairness, R9 phases, R10 parallax, R13 size).
     void validate() const;
 
     const AreaRow* area(const std::string& id) const;
@@ -37,6 +39,13 @@ public:
     const AttackRow* attack(const std::string& id) const;
     const EnemyTypeRow* enemyType(const std::string& id) const;
     const RoomData* room(const std::string& id) const;
+    const BossRow* boss(const std::string& id) const;
+    std::vector<const PhaseRow*> phasesOf(const std::string& bossId) const;  // by phase_index
+    std::vector<const BossAttackRow*> attacksOf(const std::string& phaseId) const;
+    const std::map<std::string, BossRow>& bosses() const { return bosses_; }
+    const std::map<std::string, PhaseRow>& phases() const { return phases_; }
+    const std::map<std::string, BossAttackRow>& bossAttacks() const { return bossAttacks_; }
+    const std::map<std::string, RoomData>& rooms() const { return rooms_; }
     const std::map<std::string, AttackRow>& attacks() const { return attacks_; }
     const std::map<std::string, EnemyTypeRow>& enemyTypes() const { return enemyTypes_; }
 
@@ -46,6 +55,9 @@ private:
     std::map<std::string, AttackRow> attacks_;
     std::map<std::string, EnemyTypeRow> enemyTypes_;
     std::map<std::string, RoomData> rooms_;
+    std::map<std::string, BossRow> bosses_;
+    std::map<std::string, PhaseRow> phases_;
+    std::map<std::string, BossAttackRow> bossAttacks_;
 };
 
 // Exposed for tests: parse one room document without touching the db.

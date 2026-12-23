@@ -1,0 +1,158 @@
+{
+  "bosses": [
+    {
+      "id": "boss.hexer",
+      "name_id": "Sang Penenung",
+      "name_en": "The Hexer",
+      "title_id": "Penenun benang pertama",
+      "title_en": "Weaver of the first string",
+      "arena_room_id": "room.wood_arena",
+      "sprite_set": "luizmelo.evil_wizard_2",
+      "max_hp": 30,
+      "is_mini": false,
+      "is_final": false,
+      "reward_ability_id": "ability.dash",
+      "intro_ticks": 300,
+      "shard_reward": 60
+    }
+  ],
+  "boss_phases": [
+    {
+      "id": "phase.hexer.1",
+      "boss_id": "boss.hexer",
+      "phase_index": 1,
+      "hp_threshold_pct": 100,
+      "backdrop_id": "backdrop.hexer_1",
+      "stagger_ticks": 60,
+      "speed_scale": 1.0,
+      "music_layer": "",
+      "key_light_color": "#C8D0E0",
+      "key_light_scale": 1.0
+    },
+    {
+      "id": "phase.hexer.2",
+      "boss_id": "boss.hexer",
+      "phase_index": 2,
+      "hp_threshold_pct": 66,
+      "backdrop_id": "backdrop.hexer_2",
+      "stagger_ticks": 60,
+      "speed_scale": 1.15,
+      "music_layer": "",
+      "key_light_color": "#9AA6C4",
+      "key_light_scale": 0.75
+    },
+    {
+      "id": "phase.hexer.3",
+      "boss_id": "boss.hexer",
+      "phase_index": 3,
+      "hp_threshold_pct": 33,
+      "backdrop_id": "backdrop.hexer_3",
+      "stagger_ticks": 60,
+      "speed_scale": 1.3,
+      "music_layer": "",
+      "key_light_color": "#E0574F",
+      "key_light_scale": 0.9
+    }
+  ],
+  "boss_attacks": [
+    {
+      "id": "boss_attack.hexer.1.sweep",
+      "phase_id": "phase.hexer.1",
+      "attack_id": "attack.hexer.sweep",
+      "weight": 3,
+      "min_range_px": 0,
+      "max_range_px": 120,
+      "cooldown_ticks": 0,
+      "punish_ticks": 12,
+      "max_repeat": 2
+    },
+    {
+      "id": "boss_attack.hexer.1.blink",
+      "phase_id": "phase.hexer.1",
+      "attack_id": "attack.hexer.blink",
+      "weight": 2,
+      "min_range_px": 60,
+      "max_range_px": 9999,
+      "cooldown_ticks": 150,
+      "punish_ticks": 0,
+      "max_repeat": 1
+    },
+    {
+      "id": "boss_attack.hexer.2.sweep",
+      "phase_id": "phase.hexer.2",
+      "attack_id": "attack.hexer.sweep",
+      "weight": 3,
+      "min_range_px": 0,
+      "max_range_px": 110,
+      "cooldown_ticks": 0,
+      "punish_ticks": 10,
+      "max_repeat": 2
+    },
+    {
+      "id": "boss_attack.hexer.2.blink",
+      "phase_id": "phase.hexer.2",
+      "attack_id": "attack.hexer.blink",
+      "weight": 2,
+      "min_range_px": 0,
+      "max_range_px": 9999,
+      "cooldown_ticks": 140,
+      "punish_ticks": 0,
+      "max_repeat": 1
+    },
+    {
+      "id": "boss_attack.hexer.2.volley",
+      "phase_id": "phase.hexer.2",
+      "attack_id": "attack.hexer.volley",
+      "weight": 3,
+      "min_range_px": 90,
+      "max_range_px": 9999,
+      "cooldown_ticks": 100,
+      "punish_ticks": 6,
+      "max_repeat": 1
+    },
+    {
+      "id": "boss_attack.hexer.3.sweep",
+      "phase_id": "phase.hexer.3",
+      "attack_id": "attack.hexer.sweep",
+      "weight": 2,
+      "min_range_px": 0,
+      "max_range_px": 110,
+      "cooldown_ticks": 0,
+      "punish_ticks": 8,
+      "max_repeat": 2
+    },
+    {
+      "id": "boss_attack.hexer.3.blink",
+      "phase_id": "phase.hexer.3",
+      "attack_id": "attack.hexer.blink",
+      "weight": 2,
+      "min_range_px": 0,
+      "max_range_px": 9999,
+      "cooldown_ticks": 120,
+      "punish_ticks": 0,
+      "max_repeat": 1
+    },
+    {
+      "id": "boss_attack.hexer.3.volley",
+      "phase_id": "phase.hexer.3",
+      "attack_id": "attack.hexer.volley",
+      "weight": 2,
+      "min_range_px": 90,
+      "max_range_px": 9999,
+      "cooldown_ticks": 110,
+      "punish_ticks": 6,
+      "max_repeat": 1
+    },
+    {
+      "id": "boss_attack.hexer.3.thorn_ring",
+      "phase_id": "phase.hexer.3",
+      "attack_id": "attack.hexer.thorn_ring",
+      "weight": 3,
+      "min_range_px": 0,
+      "max_range_px": 9999,
+      "cooldown_ticks": 200,
+      "punish_ticks": 0,
+      "max_repeat": 1
+    }
+  ]
+}

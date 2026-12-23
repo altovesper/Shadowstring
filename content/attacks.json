@@ -31,6 +31,36 @@
       "damage": 1, "knockback_x": 0, "knockback_y": 0, "hit_stop_ticks": 10, "shake_trauma": 0.35,
       "telegraph": "flash",
       "attack_hitboxes": [ { "from_tick": 36, "to_tick": 42, "box": [-6, -30, 40, 30] } ]
+    },
+    {
+      "id": "attack.hexer.sweep",
+      "startup_ticks": 48, "active_ticks": 12, "recovery_ticks": 42,
+      "damage": 1, "knockback_x": 0, "knockback_y": 0, "hit_stop_ticks": 10, "shake_trauma": 0.40,
+      "telegraph": "shadow_grow",
+      "attack_hitboxes": [ { "from_tick": 48, "to_tick": 54, "box": [6, -84, 60, 80] },
+                           { "from_tick": 52, "to_tick": 60, "box": [20, -60, 82, 58] } ]
+    },
+    {
+      "id": "attack.hexer.blink",
+      "startup_ticks": 40, "active_ticks": 8, "recovery_ticks": 36,
+      "damage": 1, "knockback_x": 0, "knockback_y": 0, "hit_stop_ticks": 10, "shake_trauma": 0.30,
+      "telegraph": "flash",
+      "attack_hitboxes": [ { "from_tick": 40, "to_tick": 48, "box": [-30, -44, 60, 44] } ]
+    },
+    {
+      "id": "attack.hexer.volley",
+      "startup_ticks": 40, "active_ticks": 24, "recovery_ticks": 40,
+      "damage": 1, "knockback_x": 0, "knockback_y": 0, "hit_stop_ticks": 10, "shake_trauma": 0.30,
+      "telegraph": "flash",
+      "projectile_sprite": "assets/bosses/evil-wizard-3/Sprites/Projectile/Moving.png",
+      "attack_hitboxes": []
+    },
+    {
+      "id": "attack.hexer.thorn_ring",
+      "startup_ticks": 60, "active_ticks": 24, "recovery_ticks": 36,
+      "damage": 1, "knockback_x": 0, "knockback_y": 0, "hit_stop_ticks": 10, "shake_trauma": 0.50,
+      "telegraph": "floor_glow",
+      "attack_hitboxes": []
     }
   ]
 }

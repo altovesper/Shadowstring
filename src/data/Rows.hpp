@@ -154,6 +154,49 @@ struct AttackRow {
     std::vector<HitboxRow> hitboxes;
 };
 
+// Boss tables (docs/ERD.md 3.1: bosses, boss_phases, boss_attacks).
+struct BossRow {
+    std::string id;
+    std::string nameId;
+    std::string nameEn;
+    std::string titleId;   // one line under the name on the intro card
+    std::string titleEn;
+    std::string arenaRoomId;
+    std::string spriteSet;
+    int maxHp = 1;
+    bool isMini = false;
+    bool isFinal = false;
+    std::string rewardAbilityId;
+    int introTicks = 0;
+    int shardReward = 0;
+};
+
+struct PhaseRow {
+    std::string id;
+    std::string bossId;
+    int phaseIndex = 1;
+    int hpThresholdPct = 100;
+    std::string backdropId;
+    int staggerTicks = 60;
+    float speedScale = 1.0f;
+    std::string musicLayer;
+    // Added 23 Dec 2026: the key light each phase sets (colour and strength).
+    Color8 keyLightColor{0xC8, 0xD0, 0xE0, 0xFF};
+    float keyLightScale = 1.0f;
+};
+
+struct BossAttackRow {
+    std::string id;
+    std::string phaseId;
+    std::string attackId;
+    int weight = 1;
+    int minRangePx = 0;
+    int maxRangePx = 9999;
+    int cooldownTicks = 0;
+    int punishTicks = 0;
+    int maxRepeat = 2;
+};
+
 // A room as authored: its row, the collision grid and what is placed in it.
 struct RoomData {
     RoomRow row;
