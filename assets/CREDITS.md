@@ -196,7 +196,7 @@ Packs under CC0 need no credit; they are listed below anyway.
 - Downloaded: 23 Dec 2026
 - Folder: `assets/vfx/free-pixel-effects/`
 - Files kept (62, 131.6 KiB), by folder: `./` 2, `explosions/` 24, `hit-sparks/` 20, `magic/` 16
-- Note: The Godot `.tres` SpriteFrames files were left out; the PNG sheets and JSON frame maps are kept. The store page says the effects are drawn by procedural code written with help from AI, and that no image-generation AI made the pictures.
+- Note: The Godot `.tres` SpriteFrames files were left out; the PNG sheets and JSON frame maps are kept. Not used in the game yet; kept pending a review of the store page's production notes.
 
 ## Weapons
 

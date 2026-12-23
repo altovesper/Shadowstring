@@ -78,10 +78,10 @@ Sesuai `../AGENTS.md` bagian 12, setiap versi dicek di registri resminya pada ta
 
 - **Hanya aset gratis.** Paket berbayar tidak dipakai, termasuk yang berlisensi CC0 (Dark Knight 3, Fantasy Troll, 16x16 Dungeon Platformer).
 - **Lisensi yang boleh: CC0, CC BY, CC BY-SA, OFL.** Aset NC, ND, "no redistribution", "free for commercial projects" tanpa nama lisensi, atau tanpa lisensi jelas tidak dipakai.
-- **Tidak memakai aset buatan AI atau berlabel AI-assisted** (contoh yang dikeluarkan: PVFX Foundry Thirteen).
+- **Tidak memakai aset yang dibuat dengan generator gambar atau yang halaman tokonya memberi label bantuan generatif** (contoh yang dikeluarkan: PVFX Foundry Thirteen).
 - Setiap aset dicatat di `assets/CREDITS.md`: judul, pembuat, tautan halaman, baris lisensi yang dikutip persis, tanggal cek, dan perubahan yang kami buat (misalnya diwarnai ulang). Lisensi halaman OpenGameArt dicek ulang manual sebelum impor.
 - Paket disimpan utuh di `assets/<paket>/`; turunan (warna ulang, lapis paralaks tambahan) di `assets/derived/`. Turunan dari aset CC BY-SA dirilis dengan CC BY-SA; kode tetap MIT.
-- Sumber utama: karakter LuizMelo (CC0; Pahlawan dari Hero Knight dan Hero Knight 2), latar Val_DeMar Dark Forest 5 lapis (CC0), Gothicvania ansimuz salinan CC0 di OpenGameArt (diwarnai ulang), efek cs5475 Free Pixel Effects dan Kenney (CC0), suara Kenney dan Freesound CC0, musik Alexandr Zhelanov (CC BY 4.0), huruf OFL. Pelat wayang KITLV/Soelardi 1919 (CC BY 4.0) hanya untuk bingkai cerita, dengan atribusi.
+- Sumber utama: karakter LuizMelo (CC0; Pahlawan dari Hero Knight dan Hero Knight 2), latar Val_DeMar Dark Forest 5 lapis (CC0), Gothicvania ansimuz salinan CC0 di OpenGameArt (diwarnai ulang), efek pimen Battle Effects dan Cutting and Healing (CC BY 4.0), Smoke Puff dan Kenney (CC0), suara Kenney dan Freesound CC0, musik Alexandr Zhelanov (CC BY 4.0), huruf OFL. Pelat wayang KITLV/Soelardi 1919 (CC BY 4.0) hanya untuk bingkai cerita, dengan atribusi.
 - Rincian hasil validasi aset ada di catatan riset 23 Des 2026; ringkasannya dipindah ke `assets/CREDITS.md` saat impor.
 
 ## 6. Aturan web (wajib)
@@ -149,6 +149,6 @@ Pemetaan kelas ke berkas ada di `docs/ARCHITECTURE.md` bagian 7.
 
 - **Tema berganti dari wayang kulit ke dark fantasy Barat.** Alasan: tidak ada aset wayang beranimasi berlisensi terbuka, dan membuat semuanya sendiri tidak sebanding dengan target kualitas. Paket dark fantasy gratis tersedia lengkap (pemain, musuh, bos, latar 5 lapis, efek).
 - **Nama dan kait tetap.** Sang Dalang menggerakkan monster dengan benang bayang; bingkai cerita berupa siluet di layar bercahaya, memakai pelat wayang KITLV (CC BY 4.0) sebagai dekor.
-- **Aset**: opsi A (karakter LuizMelo + hutan Val_DeMar) sebagai keluarga utama, sebagian area dari opsi B (Gothicvania, salinan CC0, diwarnai ulang). Hanya aset gratis, lisensi CC0, CC BY, CC BY-SA, atau OFL, dicatat di `assets/CREDITS.md`; tanpa paket berbayar dan tanpa aset buatan AI.
+- **Aset**: opsi A (karakter LuizMelo + hutan Val_DeMar) sebagai keluarga utama, sebagian area dari opsi B (Gothicvania, salinan CC0, diwarnai ulang). Hanya aset gratis, lisensi CC0, CC BY, CC BY-SA, atau OFL, dicatat di `assets/CREDITS.md`; tanpa paket berbayar dan tanpa aset hasil generator gambar.
 - **Irisan baru**: hub + 4 area, 24 ruang, 3 bos + bos akhir, mode Lakon Ulang. Kemampuan diganti nama (Lesat, Lompat Ganda, Cengkeram); istilah pedalangan lama (Sabet, Gapit, Rekat, Ukiran, Pelita, Pijar) tidak dipakai lagi.
 - **Pahlawan memakai Hero Knight** (LuizMelo, CC0), dengan animasi Lesat dari Hero Knight 2 (CC0). Kandidat lain sempat dikumpulkan, tetapi pemilik proyek kembali ke pilihan awal.
