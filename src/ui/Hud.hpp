@@ -19,6 +19,11 @@ public:
     void draw(const WorldSim& world, const Settings& settings) const;
 
 private:
+    void drawBossBar(const WorldSim& world) const;
+
+public:
+
+private:
     std::vector<Subscription> subscriptions_;
     int emberFlash_ = 0;
     int emberFlashIndex_ = -1;
@@ -28,6 +33,10 @@ private:
     int idleTicks_ = 0;
     float opacity_ = 1.0f;
     int shardsShown_ = 0;
+    float bossBar_ = 0.0f;       // fade of the boss bar
+    float bossTrail_ = 1.0f;     // the lost share drains after a beat
+    int bossTrailHold_ = 0;
+    float lastBossHp_ = 1.0f;
 };
 
 }  // namespace ss

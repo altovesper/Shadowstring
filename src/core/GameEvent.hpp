@@ -34,9 +34,39 @@ struct PlayerHealed {
     int hp = 0;
 };
 
-using GameEvent = std::variant<HitEvent, DeathEvent, EmberChanged, PlayerHealed>;
+// A shadow string snapped: the boss enters `phase` (1-based).
+struct BossPhaseChanged {
+    int phase = 1;
+    Vec2 at{};
+};
 
-enum class EventKind : std::uint8_t { Hit, Death, EmberChanged, PlayerHealed, Count };
+struct BossDefeated {
+    Vec2 at{};
+};
+
+struct AbilityGranted {
+    std::uint8_t ability = 0;  // AbilityId
+};
+
+struct ShadeRecovered {
+    int shards = 0;
+    Vec2 at{};
+};
+
+using GameEvent = std::variant<HitEvent, DeathEvent, EmberChanged, PlayerHealed, BossPhaseChanged, BossDefeated,
+                               AbilityGranted, ShadeRecovered>;
+
+enum class EventKind : std::uint8_t {
+    Hit,
+    Death,
+    EmberChanged,
+    PlayerHealed,
+    BossPhaseChanged,
+    BossDefeated,
+    AbilityGranted,
+    ShadeRecovered,
+    Count
+};
 
 constexpr EventKind kindOf(const GameEvent& e) { return static_cast<EventKind>(e.index()); }
 

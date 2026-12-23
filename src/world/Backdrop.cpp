@@ -110,6 +110,35 @@ const Texture2D* layerTexture(const ParallaxLayerRow& row, AssetCache& assets) {
     return assets.adopt(derivedKey(row), img);
 }
 
+// The kelir: a shadow-puppet screen lit from behind by one lamp. Four
+// stops from docs/ART_DIRECTION.md 2.3 (lamp, ember, ember-deep, #26110C).
+Image makeKelir(int w, int h) {
+    Image img = GenImageColor(w, h, BLANK);
+    auto* px = static_cast<Color*>(img.data);
+    const Color stops[4] = {{0xFF, 0xD9, 0xA0, 255}, {0xF0, 0xA0, 0x4B, 255}, {0x7A, 0x32, 0x1A, 255}, {0x26, 0x11, 0x0C, 255}};
+    const float at[4] = {0.0f, 0.28f, 0.66f, 1.0f};
+    float cx = static_cast<float>(w) * 0.5f, cy = static_cast<float>(h) * 0.42f;
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            float dx = (static_cast<float>(x) - cx) / (static_cast<float>(w) * 0.62f);
+            float dy = (static_cast<float>(y) - cy) / (static_cast<float>(h) * 0.80f);
+            float d = std::min(1.0f, std::sqrt(dx * dx + dy * dy));
+            // Ordered 4x4 dither keeps the gradient on the pixel grid without banding.
+            static constexpr int kBayer[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+            d = std::clamp(d + (static_cast<float>(kBayer[(y & 3) * 4 + (x & 3)]) / 16.0f - 0.5f) * 0.05f, 0.0f, 1.0f);
+            int k = d < at[1] ? 0 : d < at[2] ? 1 : 2;
+            float t = (d - at[k]) / (at[k + 1] - at[k]);
+            const Color& a = stops[k];
+            const Color& b = stops[k + 1];
+            auto mixc = [t](unsigned char u, unsigned char v) {
+                return static_cast<unsigned char>(static_cast<float>(u) + (static_cast<float>(v) - static_cast<float>(u)) * t);
+            };
+            px[y * w + x] = Color{mixc(a.r, b.r), mixc(a.g, b.g), mixc(a.b, b.b), 255};
+        }
+    }
+    return img;
+}
+
 }  // namespace
 
 const Texture2D* proceduralTexture(AssetCache& assets, const std::string& key) {
@@ -118,6 +147,7 @@ const Texture2D* proceduralTexture(AssetCache& assets, const std::string& key) {
     if (key == "procedural:mist") return assets.adopt(cacheKey, makeMist(512, 96));
     if (key == "procedural:glow") return assets.adopt(cacheKey, makeGlow(128));
     if (key == "procedural:shafts") return assets.adopt(cacheKey, makeShafts(320, 270));
+    if (key == "procedural:kelir") return assets.adopt(cacheKey, makeKelir(300, 132));
     TraceLog(LOG_WARNING, "Unknown procedural texture %s", key.c_str());
     return assets.adopt(cacheKey, GenImageColor(1, 1, BLANK));
 }
