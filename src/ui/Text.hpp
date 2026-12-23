@@ -13,10 +13,13 @@ namespace ss {
 enum class FontRole : unsigned char { Display, Body, Hud };
 
 // Loads the role faces whose files exist under `dataRoot`; roles without a
-// file keep raylib's built-in 10 px bitmap font. Safe to call once after
+// file keep raylib's built-in 10 px bitmap font.
+// Roles: Display = Cinzel (titles, area and boss names), Body = IM Fell
+// English (sentences), Hud = Silkscreen (HUD, labels, menus, key hints). Safe to call once after
 // the window opens; call unloadFonts() before it closes.
 void loadFonts(const std::string& dataRoot);
 void unloadFonts();
+bool fontsLoaded();
 
 // `scale` is a whole multiple of the face's pixel size, so glyphs stay on
 // the 480x270 pixel grid and never blur.

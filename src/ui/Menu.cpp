@@ -39,7 +39,7 @@ int drawMenuList(const std::vector<MenuItem>& items, int selected, int x, int y,
         bool on = static_cast<int>(i) == selected;
         Color text = !it.enabled ? ink(palette::Rule, alpha) : on ? ink(palette::Bone, alpha) : ink(palette::Ash, alpha * 0.85f);
         if (on) drawSelectionThread(x - 9, ry + 4, sway, ink(palette::Ember, alpha));
-        drawOutlined(it.label.c_str(), x, ry, 1, text, ink(palette::Ink, alpha), FontRole::Body);
+        drawOutlined(it.label.c_str(), x, ry, 1, text, ink(palette::Ink, alpha), FontRole::Hud);
         if (!it.value.empty()) {
             int vw = textWidth(it.value.c_str(), 1, FontRole::Hud);
             drawOutlined(it.value.c_str(), x + width - vw, ry, 1, on ? ink(palette::Ember, alpha) : ink(palette::Mist, alpha),
