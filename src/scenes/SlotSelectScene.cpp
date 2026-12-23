@@ -1,6 +1,7 @@
 #include "scenes/SlotSelectScene.hpp"
 
 #include "audio/AudioSystem.hpp"
+#include "entities/Campfire.hpp"
 
 #include <cmath>
 #include <ctime>
@@ -87,6 +88,9 @@ void SlotSelectScene::tick(const InputFrame& input) {
     if (!ctx_.settings.reducedMotion) camX_ += 6.0f * tuning::kDt;
     if (backdrop_) backdrop_->tick(tuning::kDt);
     if (!loaded_) refresh();
+    // Fed at the in-game rate once the fire has been drawn once.
+    if (firePos_.y > 0.0f && ticks_ % 2 == 0) fire_.flame(firePos_ + Vec2{0.0f, -4.0f}, fireRng_);
+    fire_.tick(tuning::kDt);
     if (ctx_.audio != nullptr)
         if (const AreaRow* camp = ctx_.content.area("area.ember_camp")) ctx_.audio->setMusic(camp->musicTrack);
 
@@ -160,7 +164,7 @@ void SlotSelectScene::drawSlot(int index, int x, int y, int w, bool on, float sw
     }
     if (r.status == SaveSystem::Status::Corrupt) {
         drawOutlined("Tidak bisa dibaca", x, y + 13, 1, ink(palette::Ember), ink(palette::Ink), FontRole::Body);
-        drawOutlined("Tekan Delete atau Y untuk mengosongkan slot ini", x, y + 26, 1, ink(palette::Mist), ink(palette::Ink),
+        drawOutlined(byDevice("Tekan Delete atau Y untuk mengosongkan slot ini", "Ketuk Pulih untuk mengosongkan slot ini"), x, y + 26, 1, ink(palette::Mist), ink(palette::Ink),
                      FontRole::Body);
         return;
     }
@@ -191,7 +195,7 @@ void SlotSelectScene::drawSlot(int index, int x, int y, int w, bool on, float sw
         drawOutlined(r.message.c_str(), x, y + 36, 1, ink(palette::Ember), ink(palette::Ink), FontRole::Body);
 }
 
-void SlotSelectScene::drawRestingHero(int x, int y) {
+void SlotSelectScene::drawRestingHero(int x, int y, float alpha) {
     // The hero kneeling by a small fire, the same pose as resting in game.
     const AnimSet* hero = sprites_.find("hero");
     AssetCache& assets = ctx_.assets;
@@ -216,15 +220,16 @@ void SlotSelectScene::drawRestingHero(int x, int y) {
             shader_.end();
         }
     }
-    // Stones, logs and a flame drawn in code like the in-game fire.
+    // The in-game fire: the same logs and the same flame particles.
     int fx = x + 26;
-    DrawRectangle(fx - 11, y - 3, 22, 3, ink(palette::Night2));
-    DrawRectangle(fx - 8, y - 6, 16, 2, ink(palette::EmberDeep));
-    float h = 7.0f + (ctx_.settings.reducedMotion ? 0.0f : 2.0f * std::sin(static_cast<float>(ticks_) * 0.3f));
-    DrawTriangle({static_cast<float>(fx), static_cast<float>(y) - 6.0f - h}, {static_cast<float>(fx - 5), static_cast<float>(y - 6)},
-                 {static_cast<float>(fx + 5), static_cast<float>(y - 6)}, ink(palette::Ember));
-    DrawTriangle({static_cast<float>(fx), static_cast<float>(y) - 6.0f - h * 0.55f}, {static_cast<float>(fx - 2), static_cast<float>(y - 6)},
-                 {static_cast<float>(fx + 2), static_cast<float>(y - 6)}, ink(palette::Lamp));
+    firePos_ = {static_cast<float>(fx), static_cast<float>(y)};
+    Campfire::drawLogs(fx, y);
+    shader_.begin();
+    fire_.draw({0.0f, 0.0f}, alpha, shader_, false);
+    BeginBlendMode(BLEND_ADDITIVE);
+    fire_.draw({0.0f, 0.0f}, alpha, shader_, true);
+    EndBlendMode();
+    shader_.end();
     DrawRectangle(x - 60, y, 140, 1, ink(palette::Ink, 0.8f));
 }
 
@@ -239,7 +244,7 @@ void SlotSelectScene::render(float alpha) {
     // The left column sits on a calm, darker band.
     DrawRectangleGradientH(0, 0, W, H, ink(palette::Ink, 0.92f), ink(palette::Ink, 0.35f));
     DrawRectangleGradientV(0, H - 90, W, 90, ink(palette::Ink, 0.0f), ink(palette::Ink, 0.8f));
-    drawRestingHero(392, 224);
+    drawRestingHero(392, 224, alpha);
 
     const int x = 40;
     drawSpaced("PILIH CATATAN", x, 26, 2, 2, ink(palette::Bone));
@@ -275,10 +280,10 @@ void SlotSelectScene::render(float alpha) {
         drawOutlined(erase, x + 98, ky, 1, ink(deleteChoice_ == 1 ? palette::Ember : palette::Mist), ink(palette::Ink), FontRole::Body);
         int mark = deleteChoice_ == 0 ? x + 10 : x + 90;
         DrawCircleLines(mark, ky + 4, 2.5f, ink(palette::Ember));
-        drawHints("J pilih   K batal");
+        drawHints(byDevice("J pilih   K batal", "Ketuk Lompat pilih   Lesat batal"));
         return;
     }
-    drawHints("J buka   Delete hapus   K kembali");
+    drawHints(byDevice("J buka   Delete hapus   K kembali", "Ketuk Lompat buka   Pulih hapus   Lesat kembali"));
 }
 
 }  // namespace ss

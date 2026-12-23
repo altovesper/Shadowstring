@@ -13,6 +13,7 @@
 #include "data/SaveSystem.hpp"
 #include "entities/Player.hpp"
 #include "raylib.h"
+#include "ui/Menu.hpp"
 #include "ui/Text.hpp"
 #include "world/WorldSim.hpp"
 
@@ -131,13 +132,13 @@ void PauseScene::render(float) {
                            : selected_ == 0 ? "Mematikan kilatan, ayunan dan guncangan layar."
                                             : "";
         drawOutlined(note, x, 82 + 6 * 18 + 10, 1, ink(palette::Mist), ink(palette::Ink), FontRole::Body);
-        drawHints("Kiri Kanan ubah   K kembali");
+        drawHints(byDevice("Kiri Kanan ubah   K kembali", "Ketuk kiri kanan ubah   Lesat kembali"));
     } else if (page_ == Page::ConfirmQuit) {
         const char* note = ctx_.session.slot > 0 ? "Perjalanan disimpan di perapian terakhir." : "Mode uji: tidak ada yang disimpan.";
         drawOutlined(note, x, 82 + 2 * 18 + 10, 1, ink(palette::Mist), ink(palette::Ink), FontRole::Body);
-        drawHints("J pilih   K kembali");
+        drawHints(byDevice("J pilih   K kembali", "Ketuk Lompat pilih   Lesat kembali"));
     } else {
-        drawHints("J pilih   Esc lanjut");
+        drawHints(byDevice("J pilih   Esc lanjut", "Ketuk Lompat pilih   Jeda lanjut"));
     }
 }
 
@@ -192,10 +193,30 @@ void MapScene::render(float) {
         bool visited = p.has(FlagKind::RoomVisited, id);
         bool current = id == sim_.roomId();
         const AreaRow* area = db.area(room.row.areaId);
-        Color fill = ink(palette::Night2, visited ? 1.0f : 0.5f);
-        if (area != nullptr && area->isHub) fill = Color{0x3C, 0x26, 0x22, static_cast<unsigned char>(visited ? 255 : 120)};
-        DrawRectangleRec(r, fill);
-        DrawRectangleLinesEx(r, 1.0f, current ? ink(palette::Bone) : ink(palette::Mist, visited ? 0.9f : 0.4f));
+        // Open air in moonlit grey for the forest, ember brown for the camp;
+        // rooms only bought on a map stay fainter until walked.
+        Color fill = ink(palette::Mist, visited ? 0.42f : 0.2f);
+        if (area != nullptr && area->isHub) fill = Color{0x8A, 0x52, 0x34, static_cast<unsigned char>(visited ? 200 : 90)};
+        // The room's own shape: its open air filled row by row from the
+        // tile grid, so pillars, pits and ledges show at map scale.
+        DrawRectangleRec(r, ink(palette::Ink, 0.6f));
+        for (std::size_t ty = 0; ty < room.tiles.size(); ++ty) {
+            const std::string& line = room.tiles[ty];
+            std::size_t tx = 0;
+            while (tx < line.size()) {
+                if (line[tx] == '#') {
+                    ++tx;
+                    continue;
+                }
+                std::size_t end = tx;
+                while (end < line.size() && line[end] != '#') ++end;
+                float x0 = std::round(r.x + static_cast<float>(tx) * s), x1 = std::round(r.x + static_cast<float>(end) * s);
+                float y0 = std::round(r.y + static_cast<float>(ty) * s), y1 = std::round(r.y + static_cast<float>(ty + 1) * s);
+                if (x1 > x0 && y1 > y0) DrawRectangleRec({x0, y0, x1 - x0, y1 - y0}, fill);
+                tx = end;
+            }
+        }
+        DrawRectangleLinesEx(r, 1.0f, current ? ink(palette::Bone) : ink(palette::Mist, visited ? 0.55f : 0.25f));
         // Doors: short bright ticks across the edge where a link opens.
         for (const RoomLinkRow& l : room.links) {
             float a = static_cast<float>(l.spanFrom) * s, b = static_cast<float>(l.spanTo) * s;
@@ -267,7 +288,7 @@ void MapScene::render(float) {
     });
     entry("Jalan tertutup", [&](int x, int y) { DrawRectangle(x - 2, y, 7, 2, ink(palette::Crimson)); });
     entry("Bayang", [&](int x, int y) { DrawRectangle(x, y - 3, 3, 4, ink(palette::Mist)); });
-    drawHints("Tab tutup peta");
+    drawHints(byDevice("Tab tutup peta", "Ketuk Peta untuk menutup"));
 }
 
 }  // namespace ss

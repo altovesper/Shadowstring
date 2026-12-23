@@ -37,6 +37,14 @@
   #touch button b { display: block; font-size: 15px; line-height: 1; margin-bottom: 3px; font-weight: 400; }
   #touch button i { font-style: normal; font-size: 8px; letter-spacing: .12em; }
   #touch .small { width: 46px; height: 26px; }
+  /* Where the screen is wider than the game, the controls sit in the side
+     margins and cover nothing. Otherwise they shrink and fade so the play
+     area shows through. */
+  #touch.compact button { width: 44px; height: 44px; background: rgba(11, 14, 26, .28); border-color: rgba(230, 220, 198, .3);
+                          color: rgba(230, 220, 198, .8); }
+  #touch.compact button.on { background: rgba(122, 50, 26, .4); }
+  #touch.compact button b { font-size: 13px; }
+  #touch.compact .small { width: 42px; height: 24px; }
 </style>
 </head>
 <body>
@@ -52,6 +60,7 @@
   var params = new URLSearchParams(location.search);
   var embed = params.get('embed') === '1';
   var isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+  var safe = { l: 'env(safe-area-inset-left, 0px)', r: 'env(safe-area-inset-right, 0px)', b: 'env(safe-area-inset-bottom, 0px)', t: 'env(safe-area-inset-top, 0px)' };
   var args = [];
   if (params.has('world')) args.push('--world');
   if (params.has('debug')) args.push('--debug');
@@ -60,6 +69,7 @@
   if (/^room\.[a-z0-9_]+$/.test(params.get('room') || '')) args.push('--room', params.get('room'));
   var ready = false;
   var Module = {
+    ssIsTouch: isTouch,
     canvas: document.getElementById('canvas'),
     arguments: args,
     print: function () {},
@@ -122,24 +132,28 @@
   // Touch: on-screen buttons on touch devices only, sent to the game by id
   // (src/core/Input.hpp, TouchButton).
   if (isTouch) {
+    // Positions are offsets inside two clusters: the pad (from its bottom
+    // left) and the actions (from their bottom right). layout() moves the
+    // clusters into the side margins when there is room for them.
     var buttons = [
-      { id: 0, glyph: '\u25C0', label: '', pos: 'left:18px;bottom:44px' },
-      { id: 1, glyph: '\u25B6', label: '', pos: 'left:128px;bottom:44px' },
-      { id: 2, glyph: '\u25B2', label: '', pos: 'left:73px;bottom:99px' },
-      { id: 3, glyph: '\u25BC', label: '', pos: 'left:73px;bottom:16px', small: false },
-      { id: 4, glyph: 'A', label: 'Lompat', pos: 'right:18px;bottom:30px' },
-      { id: 5, glyph: 'X', label: 'Tebas', pos: 'right:80px;bottom:62px' },
-      { id: 6, glyph: 'R', label: 'Lesat', pos: 'right:18px;bottom:92px' },
-      { id: 7, glyph: 'B', label: 'Pulih', pos: 'right:142px;bottom:30px' },
-      { id: 8, glyph: '', label: 'Jeda', pos: 'right:12px;top:12px', small: true },
-      { id: 9, glyph: '', label: 'Peta', pos: 'right:12px;top:46px', small: true }
+      { id: 0, glyph: '\u25C0', label: '', side: 'l', x: 0, y: 28 },
+      { id: 1, glyph: '\u25B6', label: '', side: 'l', x: 110, y: 28 },
+      { id: 2, glyph: '\u25B2', label: '', side: 'l', x: 55, y: 83 },
+      { id: 3, glyph: '\u25BC', label: '', side: 'l', x: 55, y: 0 },
+      { id: 4, glyph: 'A', label: 'Lompat', side: 'r', x: 0, y: 14 },
+      { id: 5, glyph: 'X', label: 'Tebas', side: 'r', x: 62, y: 46 },
+      { id: 6, glyph: 'R', label: 'Lesat', side: 'r', x: 0, y: 76 },
+      { id: 7, glyph: 'B', label: 'Pulih', side: 'r', x: 124, y: 14 },
+      { id: 8, glyph: '', label: 'Jeda', side: 't', x: 0, y: 0, small: true },
+      { id: 9, glyph: '', label: 'Peta', side: 't', x: 0, y: 34, small: true }
     ];
+    var els = [];
     buttons.forEach(function (b) {
       var el = document.createElement('button');
       el.type = 'button';
       el.setAttribute('aria-label', b.label || ['Kiri', 'Kanan', 'Atas', 'Bawah'][b.id]);
-      el.style.cssText = b.pos;
       if (b.small) el.className = 'small';
+      els.push({ el: el, b: b });
       el.innerHTML = (b.glyph ? '<b>' + b.glyph + '</b>' : '') + (b.label ? '<i class="mono">' + b.label + '</i>' : '');
       var pointers = 0;
       function set(down) {
@@ -158,6 +172,38 @@
       el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       touchEl.appendChild(el);
     });
+    // The game's drawn area in CSS pixels, the way src/core/Game.cpp
+    // scales it: whole steps when they fill at least 80 percent.
+    function layout() {
+      var vw = window.innerWidth, vh = window.innerHeight, dpr = window.devicePixelRatio || 1;
+      var fit = Math.min(vw * dpr / 480, vh * dpr / 270), whole = Math.max(1, Math.floor(fit));
+      var scale = whole < fit * 0.8 ? fit : whole;
+      var gameW = 480 * scale / dpr, gameH = 270 * scale / dpr;
+      var side = (vw - gameW) / 2, below = (vh - gameH) / 2;
+      var roomy = side >= 172;
+      touchEl.classList.toggle('compact', !roomy);
+      // In a margin the cluster is centred in it; otherwise it hugs the corner.
+      var padX = roomy ? Math.max(12, (side - 162) / 2) : 14;
+      var actX = roomy ? Math.max(12, (side - 176) / 2) : 14;
+      var baseY = roomy ? Math.max(18, below + 18) : 12;
+      els.forEach(function (o) {
+        var b = o.b, st = o.el.style;
+        st.left = st.right = st.top = st.bottom = '';
+        if (b.side === 'l') {
+          st.left = 'calc(' + safe.l + ' + ' + (padX + b.x * (roomy ? 1 : 0.86)) + 'px)';
+          st.bottom = 'calc(' + safe.b + ' + ' + (baseY + b.y * (roomy ? 1 : 0.86)) + 'px)';
+        } else if (b.side === 'r') {
+          st.right = 'calc(' + safe.r + ' + ' + (actX + b.x * (roomy ? 1 : 0.86)) + 'px)';
+          st.bottom = 'calc(' + safe.b + ' + ' + (baseY + b.y * (roomy ? 1 : 0.86)) + 'px)';
+        } else {
+          st.right = 'calc(' + safe.r + ' + ' + (roomy ? Math.max(12, (side - 46) / 2) : 10) + 'px)';
+          st.top = 'calc(' + safe.t + ' + ' + (10 + b.y) + 'px)';
+        }
+      });
+    }
+    layout();
+    window.addEventListener('resize', layout);
+    window.addEventListener('orientationchange', layout);
     touchEl.hidden = false;
   }
 </script>

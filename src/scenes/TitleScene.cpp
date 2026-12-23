@@ -12,6 +12,7 @@
 #include "data/ContentDb.hpp"
 #include "raylib.h"
 #include "scenes/SlotSelectScene.hpp"
+#include "ui/Menu.hpp"
 #include "ui/Text.hpp"
 
 namespace ss {
@@ -100,7 +101,7 @@ void TitleScene::render(float alpha) {
     DrawCircleLines(W / 2 + 73, ty + 60, 2.5f, rgba(palette::Mist));
 
     float blink = ctx_.settings.reducedMotion ? 1.0f : 0.55f + 0.45f * std::sin(t * 3.2f);
-    const char* prompt = "Tekan Enter atau A untuk mulai";
+    const char* prompt = byDevice("Tekan Enter atau A untuk mulai", "Ketuk Lompat untuk mulai");
     int pw = textWidth(prompt, 1);
     drawOutlined(prompt, W / 2 - pw / 2, 196, 1, rgba(palette::Ember, blink), rgba(palette::Ink));
 

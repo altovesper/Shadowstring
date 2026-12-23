@@ -21,6 +21,8 @@
 #include "scenes/PauseScene.hpp"
 #include "scenes/TitleScene.hpp"
 #include "ui/DebugOverlay.hpp"
+#include "core/Input.hpp"
+#include "ui/Menu.hpp"
 #include "ui/Text.hpp"
 
 #ifdef __EMSCRIPTEN__
@@ -145,7 +147,8 @@ void WorldScene::render(float alpha) {
     // Area name on arrival in Cinzel capitals: holds, then fades.
     constexpr int kIn = 40, kHold = 200, kOut = 70;
     int t = areaTitleTicks_;
-    if (t < kIn + kHold + kOut && !sim_->room().row().isArena) {
+    // Hidden under the pause menu and the map, which carry their own titles.
+    if (t < kIn + kHold + kOut && !sim_->room().row().isArena && ctx_.scenes.top() == this) {
         float a = t < kIn ? static_cast<float>(t) / kIn : t < kIn + kHold ? 1.0f : 1.0f - static_cast<float>(t - kIn - kHold) / kOut;
         const AreaRow* area = ctx_.content.area(sim_->room().row().areaId);
         std::string caps = upper(area != nullptr ? area->nameId : std::string());
@@ -266,7 +269,7 @@ void WorldScene::drawRewardCard() {
     drawOutlined(body, 240 - bw / 2, ny + textHeight(2, FontRole::Display) + 8, 1, rgba(palette::Ash, a), rgba(palette::Ink, a),
                  FontRole::Body);
     if (t > 90) {
-        const char* go = "J  lanjut";
+        const char* go = byDevice("J  lanjut", "Ketuk Lompat  lanjut");
         int gw = textWidth(go, 1);
         drawOutlined(go, 480 - 12 - gw, 270 - 16, 1, rgba(palette::Mist, a), rgba(palette::Ink, a));
     }
@@ -281,9 +284,16 @@ void WorldScene::drawPrompt() {
     int cx = static_cast<int>(std::round(prompt->at.x - cam.x));
     int cy = static_cast<int>(std::round(prompt->at.y - cam.y));
     const std::string& text = prompt->text;
-    int w = textWidth(text.c_str(), 1, FontRole::Body) + (prompt->up ? 14 : 0);
+    // On touch screens the keycap is the on-screen Up button: "Ketuk [^] Istirahat".
+    const char* tap = prompt->up && touchUi() ? "Ketuk" : "";
+    int tapW = *tap != 0 ? textWidth(tap, 1, FontRole::Body) + 4 : 0;
+    int w = tapW + textWidth(text.c_str(), 1, FontRole::Body) + (prompt->up ? 14 : 0);
     int x = std::clamp(cx - w / 2, 6, 480 - 6 - w);
     int y = std::clamp(cy, 22, 230);
+    if (tapW > 0) {
+        drawOutlined(tap, x, y, 1, rgba(palette::Ash, 1.0f), rgba(palette::Ink, 1.0f), FontRole::Body);
+        x += tapW;
+    }
     if (prompt->up) {
         // The Up key as a small sharp-cornered keycap with a triangle.
         DrawRectangle(x - 1, y - 2, 11, 11, rgba(palette::Ink, 0.85f));

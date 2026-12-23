@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "core/Tuning.hpp"
+#include "core/Input.hpp"
 #include "ui/Text.hpp"
 
 namespace ss {
@@ -48,6 +49,8 @@ int drawMenuList(const std::vector<MenuItem>& items, int selected, int x, int y,
     }
     return static_cast<int>(items.size()) * kRow;
 }
+
+const char* byDevice(const char* keys, const char* touch) { return touchUi() ? touch : keys; }
 
 void drawHints(const char* text, float alpha) {
     int w = textWidth(text, 1);
