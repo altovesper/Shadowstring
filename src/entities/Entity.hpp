@@ -14,7 +14,7 @@ namespace ss {
 // then combat, then settle (timers, animation).
 class Entity {
 public:
-    enum class Kind : std::uint8_t { Player, Enemy, Campfire };
+    enum class Kind : std::uint8_t { Player, Enemy, Campfire, Boss, Shade, Reward };
 
     explicit Entity(Kind kind) : kind_(kind) {}
     virtual ~Entity() = default;
@@ -30,6 +30,9 @@ public:
     virtual void act(TickContext&) {}
     virtual void move(TickContext&) {}
     virtual void settle(TickContext&) {}
+    // Called instead of the phases above while hit-stop freezes the world:
+    // only presentation timers (the hit flash) keep running.
+    virtual void frozenTick() {}
     virtual void draw(RenderContext& rc) const = 0;
     virtual Rect bounds() const = 0;
 

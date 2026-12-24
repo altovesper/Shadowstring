@@ -3,7 +3,8 @@
 //  - usePalette: map luminance onto the area's 8-step LUT, keeping red
 //    accents (eyes, blood, crimson thread) in their own colour.
 //  - mixAmount/mixColor: flat colour on top (hit flash, depth fog, silhouette).
-//  - boneWhites: pure white slash arcs become bone #E6DCC6.
+//  - hideArc: drop the pure white slash crescent baked into the Hero Knight
+//    sheets; the game draws its own thin arc in code (fx/SlashArc).
 varying vec2 fragTexCoord;
 varying vec4 fragColor;
 
@@ -13,7 +14,7 @@ uniform sampler2D lut;
 uniform float usePalette;
 uniform float mixAmount;
 uniform vec3 mixColor;
-uniform float boneWhites;
+uniform float hideArc;
 uniform float paletteGain;
 uniform float maxLevel;
 
@@ -21,6 +22,7 @@ void main() {
     vec4 texel = texture2D(texture0, fragTexCoord);
     vec4 c = texel * fragColor * colDiffuse;
     if (c.a <= 0.003) discard;
+    if (hideArc > 0.5 && min(texel.r, min(texel.g, texel.b)) > 0.995) discard;
     vec3 rgb = c.rgb;
 
     if (usePalette > 0.5) {
@@ -30,10 +32,6 @@ void main() {
             float level = clamp(floor(lum * paletteGain * 8.0), 0.0, maxLevel);
             rgb = texture2D(lut, vec2((level + 0.5) / 8.0, 0.5)).rgb;
         }
-    }
-    if (boneWhites > 0.5) {
-        float minC = min(rgb.r, min(rgb.g, rgb.b));
-        if (minC > 0.86) rgb = vec3(0.902, 0.863, 0.776);
     }
     rgb = mix(rgb, mixColor, clamp(mixAmount, 0.0, 1.0));
     gl_FragColor = vec4(rgb, c.a);

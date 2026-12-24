@@ -1,10 +1,18 @@
 #include "scenes/WorldScene.hpp"
 
+#include <algorithm>
+#include <cctype>
+#include <string>
+
 #include "core/Palette.hpp"
 #include "core/SceneStack.hpp"
 #include "core/Settings.hpp"
 #include "data/ContentDb.hpp"
+#include "entities/Boss.hpp"
 #include "entities/Player.hpp"
+#include "factories/SpriteLibrary.hpp"
+#include "render/SpriteShader.hpp"
+#include "world/Backdrop.hpp"
 #include "raylib.h"
 #include "scenes/TitleScene.hpp"
 #include "ui/DebugOverlay.hpp"
@@ -13,7 +21,7 @@
 namespace ss {
 
 WorldScene::WorldScene(SceneContext ctx, const SpriteLibrary& sprites) : Scene(ctx), sprites_(sprites) {
-    sim_ = std::make_unique<WorldSim>(WorldSim::Services{ctx.content, ctx.settings, &ctx.assets, &sprites}, "room.wood_01");
+    sim_ = std::make_unique<WorldSim>(WorldSim::Services{ctx.content, ctx.settings, &ctx.assets, &sprites}, ctx.settings.startRoom);
     hud_ = std::make_unique<Hud>(sim_->bus());
 }
 
@@ -22,6 +30,7 @@ void WorldScene::tick(const InputFrame& input) {
         ctx_.scenes.replace(std::make_unique<TitleScene>(ctx_, sprites_));
         return;
     }
+    if (input.devPressed && ctx_.settings.devTools) sim_->devEndPhase();
     sim_->tick(input);
     hud_->tick(*sim_);
     ++areaTitleTicks_;
@@ -31,11 +40,13 @@ void WorldScene::render(float alpha) {
     lastAlpha_ = alpha;
     sim_->render(alpha);
     hud_->draw(*sim_, ctx_.settings);
+    drawBossIntro();
+    drawRewardCard();
 
     // Area name on arrival: holds, then fades (Cinzel later; pixel font for now).
     constexpr int kIn = 40, kHold = 200, kOut = 70;
     int t = areaTitleTicks_;
-    if (t < kIn + kHold + kOut) {
+    if (t < kIn + kHold + kOut && !sim_->room().row().isArena) {
         float a = t < kIn ? static_cast<float>(t) / kIn : t < kIn + kHold ? 1.0f : 1.0f - static_cast<float>(t - kIn - kHold) / kOut;
         const AreaRow* area = ctx_.content.area(sim_->room().row().areaId);
         const char* name = area != nullptr ? area->nameId.c_str() : "";
@@ -55,6 +66,119 @@ void WorldScene::render(float alpha) {
         int sw = textWidth(sub, 1);
         drawOutlined(sub, 240 - sw / 2, y + 32, 1, Color{palette::Ash.r, palette::Ash.g, palette::Ash.b, ac},
                      Color{palette::Ink.r, palette::Ink.g, palette::Ink.b, ac});
+    }
+}
+
+namespace {
+
+Color rgba(palette::Rgba c, float a) {
+    return Color{c.r, c.g, c.b, static_cast<unsigned char>(std::clamp(a, 0.0f, 1.0f) * 255.0f)};
+}
+
+std::string upper(const std::string& s) {
+    std::string out;
+    for (char c : s) out += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    return out;
+}
+
+}  // namespace
+
+// The kelir: a lit screen with a puppet's shadow cast on it, the frame the
+// game uses for its big moments (boss names, new abilities).
+void WorldScene::drawKelir(int x, int y, float alpha, const AnimClip* figure, int frame, bool flip, int strings) {
+    AssetCache* assets = sim_->assets();
+    if (assets == nullptr) return;
+    const Texture2D* kelir = proceduralTexture(*assets, "procedural:kelir");
+    int w = kelir->width, h = kelir->height;
+    // The wooden frame: ink with a bone hairline inside.
+    DrawRectangle(x - 3, y - 3, w + 6, h + 6, rgba(palette::Ink, alpha));
+    DrawTexture(*kelir, x, y, Color{255, 255, 255, static_cast<unsigned char>(alpha * 255.0f)});
+    DrawRectangleLines(x - 2, y - 2, w + 4, h + 4, rgba(palette::BoneShade, alpha * 0.6f));
+    if (figure == nullptr || figure->texture == nullptr) return;
+    // The puppet's shadow, feet on the bottom rail, and the rods (here, the
+    // crimson strings) that hold it.
+    Vec2 feet{static_cast<float>(x + w / 2), static_cast<float>(y + h - 6)};
+    Rectangle src{static_cast<float>(frame * figure->frameW), 0.0f, static_cast<float>(flip ? -figure->frameW : figure->frameW),
+                  static_cast<float>(figure->frameH)};
+    float pivotX = flip ? static_cast<float>(figure->frameW) - figure->pivot.x : figure->pivot.x;
+    Rectangle dst{feet.x - pivotX, feet.y - figure->pivot.y, static_cast<float>(figure->frameW), static_cast<float>(figure->frameH)};
+    SpriteShader& shader = sim_->shader();
+    shader.begin();
+    shader.apply({.mix = 1.0f, .mixColor = palette::withAlpha(palette::Ink, 255)});
+    // A soft second shadow, the way a puppet held off the screen blurs.
+    DrawTexturePro(*figure->texture, src, {dst.x + 3.0f, dst.y, dst.width, dst.height}, {0, 0}, 0.0f,
+                   Color{255, 255, 255, static_cast<unsigned char>(alpha * 70.0f)});
+    DrawTexturePro(*figure->texture, src, dst, {0, 0}, 0.0f, Color{255, 255, 255, static_cast<unsigned char>(alpha * 245.0f)});
+    shader.reset();
+    shader.end();
+    for (int i = 0; i < strings; ++i) {
+        float hx = feet.x + static_cast<float>(i - 1) * 13.0f;
+        float hy = feet.y - 70.0f - static_cast<float>(i == 1 ? 18 : 0);
+        DrawLineV({hx + static_cast<float>(i - 1) * 6.0f, static_cast<float>(y)}, {hx, hy}, rgba(palette::Crimson, alpha * 0.9f));
+    }
+}
+
+void WorldScene::drawBossIntro() {
+    const Boss* boss = sim_->boss();
+    if (boss == nullptr || !boss->inIntro()) return;
+    // Letterbox bars while the puppet is lowered, then the name card.
+    int t = boss->stateTicks();
+    int len = boss->introTicks();
+    float bars = std::min({1.0f, static_cast<float>(t) / 20.0f, static_cast<float>(len - t) / 20.0f});
+    int barH = static_cast<int>(std::round(std::clamp(bars, 0.0f, 1.0f) * 18.0f));
+    DrawRectangle(0, 0, 480, barH, rgba(palette::Ink, 1.0f));
+    DrawRectangle(0, 270 - barH, 480, barH, rgba(palette::Ink, 1.0f));
+    t -= boss->lowerTicks() + 10;
+    len -= boss->lowerTicks() + 10;
+    if (t < 0) return;
+    float a = std::min({1.0f, static_cast<float>(t) / 24.0f, static_cast<float>(len - t) / 30.0f});
+    a = std::clamp(a, 0.0f, 1.0f);
+    DrawRectangle(0, barH, 480, 270 - 2 * barH, rgba(palette::Ink, a * 0.6f));
+    const AnimSet* set = sprites_.find(boss->row().spriteSet);
+    const AnimClip* idle = set != nullptr ? &(*set)[AnimId::Idle] : nullptr;
+    int frame = idle != nullptr && idle->frameCount > 0 ? (t / 15) % idle->frameCount : 0;
+    // The card slides up a few pixels as it appears.
+    int lift = static_cast<int>((1.0f - a) * 6.0f);
+    int kx = 90, ky = 34 + lift;
+    drawKelir(kx, ky, a, idle, frame, true, 3);
+    std::string name = upper(boss->row().nameId);
+    int ny = ky + 132 + 14;
+    int nw = spacedWidth(name.c_str(), 2, 3);
+    drawSpaced(name.c_str(), 240 - nw / 2 + 1, ny + 1, 2, 3, rgba(palette::Ink, a));
+    drawSpaced(name.c_str(), 240 - nw / 2, ny, 2, 3, rgba(palette::Bone, a));
+    int ry = ny + textHeight(2, FontRole::Display) + 6;
+    DrawRectangle(240 - 60, ry, 120, 1, rgba(palette::Ash, a * 0.7f));
+    const std::string& title = boss->row().titleId;
+    int tw = textWidth(title.c_str(), 1, FontRole::Body);
+    drawOutlined(title.c_str(), 240 - tw / 2, ry + 6, 1, rgba(palette::Ash, a), rgba(palette::Ink, a), FontRole::Body);
+}
+
+void WorldScene::drawRewardCard() {
+    int t = sim_->rewardCardTicks();
+    if (t < 0) return;
+    float a = std::clamp(static_cast<float>(t) / 24.0f, 0.0f, 1.0f);
+    DrawRectangle(0, 0, 480, 270, rgba(palette::Ink, a * 0.55f));
+    const AnimSet* hero = sprites_.find("hero");
+    const AnimClip* dash = hero != nullptr ? &(*hero)[AnimId::Dash] : nullptr;
+    int frame = dash != nullptr && dash->frameCount > 0 ? (t / 6) % dash->frameCount : 0;
+    int kx = 90, ky = 30;
+    drawKelir(kx, ky, a, dash, frame, false, 0);
+    const char* eyebrow = "KEMAMPUAN BARU";
+    int ew = spacedWidth(eyebrow, 1, 1, FontRole::Hud);
+    drawSpaced(eyebrow, 240 - ew / 2, ky + 132 + 10, 1, 1, rgba(palette::Ember, a), FontRole::Hud);
+    const char* name = "LESAT";
+    int nw = spacedWidth(name, 2, 4);
+    int ny = ky + 132 + 24;
+    drawSpaced(name, 240 - nw / 2 + 1, ny + 1, 2, 4, rgba(palette::Ink, a));
+    drawSpaced(name, 240 - nw / 2, ny, 2, 4, rgba(palette::Bone, a));
+    const char* body = "Tekan K atau Shift untuk melesat menembus serangan.";
+    int bw = textWidth(body, 1, FontRole::Body);
+    drawOutlined(body, 240 - bw / 2, ny + textHeight(2, FontRole::Display) + 8, 1, rgba(palette::Ash, a), rgba(palette::Ink, a),
+                 FontRole::Body);
+    if (t > 90) {
+        const char* go = "J  lanjut";
+        int gw = textWidth(go, 1);
+        drawOutlined(go, 480 - 12 - gw, 270 - 16, 1, rgba(palette::Mist, a), rgba(palette::Ink, a));
     }
 }
 

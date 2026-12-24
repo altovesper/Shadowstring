@@ -46,12 +46,17 @@ inline constexpr float kHurtKnockX = 260.0f;
 inline constexpr float kHurtKnockY = 200.0f;
 inline constexpr int kHurtLockTicks = 18;
 inline constexpr int kInvulnTicks = 120;
-inline constexpr int kFlashTicks = 4;
+// Counted through hit-stop too, so the white flash lasts 2 to 3 drawn frames.
+inline constexpr int kFlashTicks = 5;
 inline constexpr int kKnockDecayTicks = 10;
 inline constexpr int kPlayerMaxHp = 5;
 inline constexpr int kEmberMax = 9;
 inline constexpr int kHealTicks = 90;
 inline constexpr int kHealCost = 3;
+// Striking a boss (docs/FONDASI.md 7.4): a light stop, it does not flinch.
+inline constexpr int kBossHitStop = 4;
+inline constexpr float kBossHitTrauma = 0.08f;
+inline constexpr int kBossEmberPerHit = 1;
 }  // namespace combat
 
 namespace camera {

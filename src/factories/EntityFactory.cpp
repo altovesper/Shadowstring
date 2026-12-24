@@ -2,6 +2,8 @@
 
 #include "controllers/AiController.hpp"
 #include "data/ContentDb.hpp"
+#include "data/BossRules.hpp"
+#include "entities/Boss.hpp"
 #include "entities/Campfire.hpp"
 #include "entities/Enemy.hpp"
 #include "factories/AttackLibrary.hpp"
@@ -21,6 +23,28 @@ EntityFactory::EntityFactory(const ContentDb& db, const AttackLibrary& attacks, 
     });
     registerKind(SpawnKind::Campfire, [](const SpawnRow& row) -> std::unique_ptr<Entity> {
         return std::make_unique<Campfire>(Vec2{row.x, row.y});
+    });
+    registerKind(SpawnKind::Boss, [&db, &attacks, sprites](const SpawnRow& row) -> std::unique_ptr<Entity> {
+        const BossRow* boss = db.boss(row.bossId);
+        if (boss == nullptr) throw ContentError("entity_spawns row '" + row.id + "': unknown boss");
+        std::vector<BossPhase> phases;
+        for (const PhaseRow* p : db.phasesOf(boss->id)) {
+            BossPhase phase{p, {}};
+            for (const BossAttackRow* use : db.attacksOf(p->id)) {
+                BossAttackDef def;
+                def.use = use;
+                def.frames = &attacks.get(use->attackId);
+                def.move = bossMoveFor(use->attackId);
+                def.startup = boss_rules::scaledStartup(def.frames->startup, p->speedScale);
+                def.recover = def.frames->recovery + use->punishTicks;
+                phase.attacks.push_back(def);
+            }
+            phases.push_back(std::move(phase));
+        }
+        const AnimSet* anims = sprites != nullptr ? sprites->find(boss->spriteSet) : nullptr;
+        auto b = std::make_unique<Boss>(*boss, std::move(phases), anims, row);
+        if (sprites != nullptr) b->setBoltSheet(sprites->texture("luizmelo.evil_wizard_3.bolt"));
+        return b;
     });
 }
 

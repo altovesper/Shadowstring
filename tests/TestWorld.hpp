@@ -3,6 +3,7 @@
 // A headless world for tests: real content, real simulation, no window.
 
 #include <memory>
+#include <string>
 
 #include "core/Input.hpp"
 #include "core/Settings.hpp"
@@ -21,7 +22,9 @@ struct World {
     Settings settings;
     std::unique_ptr<WorldSim> sim;
 
-    World() { sim = std::make_unique<WorldSim>(WorldSim::Services{content(), settings}, "room.wood_01"); }
+    explicit World(const std::string& room = "room.wood_01") {
+        sim = std::make_unique<WorldSim>(WorldSim::Services{content(), settings}, room);
+    }
 
     Player& hero() { return sim->player(); }
 

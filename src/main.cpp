@@ -25,6 +25,11 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) options.maxFrames = std::atoi(argv[++i]);
         else if (std::strcmp(argv[i], "--world") == 0) options.startInWorld = true;
         else if (std::strcmp(argv[i], "--debug") == 0) options.debugOverlay = true;
+        else if (std::strcmp(argv[i], "--dev") == 0) options.devTools = true;
+        else if (std::strcmp(argv[i], "--room") == 0 && i + 1 < argc) {
+            options.startRoom = argv[++i];
+            options.startInWorld = true;
+        } else if (std::strcmp(argv[i], "--script") == 0 && i + 1 < argc) options.inputScript = argv[++i];
         else if (std::strcmp(argv[i], "--data") == 0 && i + 1 < argc) options.dataRoot = argv[++i];
         else if (std::strcmp(argv[i], "--capture") == 0 && i + 2 < argc) {
             options.captureFrame = std::atoi(argv[++i]);

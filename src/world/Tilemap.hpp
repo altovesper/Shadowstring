@@ -8,6 +8,7 @@
 
 struct Texture;
 typedef struct Texture Texture2D;
+struct Color;
 
 namespace ss {
 
@@ -45,13 +46,21 @@ public:
     const std::vector<Decor>& decor() const { return decor_; }
     void draw(const Texture2D& sheet, Vec2 origin, int viewW, int viewH) const;
     void drawDecor(const Texture2D& sheet, Vec2 origin, bool front) const;
+    void drawGrass(Vec2 origin, int viewW, int viewH, Color dark, Color light) const;
+    // Opens or closes a tile at run time (the arena gate).
+    void setSolid(int tx, int ty, bool solid);
+    // Rows where the left or right wall beyond the grid is open (a room link).
+    void setEdgeOpen(bool rightEdge, int rowFrom, int rowTo, bool open);
 
 private:
     int width_ = 0;
     int height_ = 0;
     std::vector<std::uint8_t> solid_;
     std::vector<std::int16_t> visual_;  // tile index or -1
-    std::vector<std::int16_t> cap_;     // edge piece drawn in an air cell
+    std::vector<std::int16_t> cap_;
+    std::vector<std::uint8_t> flip_;    // mirrored tiles, per column
+    std::vector<std::uint8_t> openLeft_;   // per row
+    std::vector<std::uint8_t> openRight_;
     std::vector<Decor> decor_;
 };
 

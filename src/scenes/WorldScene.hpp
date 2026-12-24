@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "core/Scene.hpp"
+#include "components/Animator.hpp"
 #include "ui/Hud.hpp"
 #include "world/WorldSim.hpp"
 
@@ -28,6 +29,10 @@ private:
     const SpriteLibrary& sprites_;
     float lastAlpha_ = 0.0f;
     int areaTitleTicks_ = 0;
+
+    void drawBossIntro();
+    void drawRewardCard();
+    void drawKelir(int x, int y, float alpha, const AnimClip* figure, int frame, bool flip, int strings);
 };
 
 }  // namespace ss
