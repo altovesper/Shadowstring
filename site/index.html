@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/fell-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/site.css?v=5">
+  <link rel="stylesheet" href="css/site.css?v=6">
 </head>
 <body>
 <a class="skip" href="#kisah">Lompat ke isi</a>
@@ -21,8 +21,10 @@
 
 <!-- ===================================================== 1. Hero: the game -->
 <section class="hero" id="atas" aria-labelledby="hero-title" data-hero>
-  <!-- Live scene: the six Hutan Kelam layers drawn at the game's own pixel
-       scale on a low-resolution canvas (js/stage.js). Not a video. -->
+  <!-- Live scene (js/stage.js): the game's forest layers, a lit screen in the
+       clearing, the Puppeteer's hand on the control bar, the Penenung on three
+       swinging strings, the Pahlawan by the fire. Drawn at 270 px tall, the
+       game's own pixel scale. Not a video. -->
   <canvas class="hero__stage" data-stage aria-hidden="true"></canvas>
   <div class="hero__shade" aria-hidden="true"></div>
 
@@ -41,36 +43,26 @@
 
   <div class="hero__copy" data-hero-copy>
     <h1 id="hero-title" class="hero__title">
-      <img src="assets/brand/shadowstring-wordmark.svg" alt="Shadowstring" width="860" height="85">
+      <span class="hero__mark">
+        <img src="assets/brand/shadowstring-wordmark.svg" alt="Shadowstring" width="964" height="85">
+        <span class="hero__glint" aria-hidden="true"></span>
+      </span>
       <span class="hero__sub">A Shadow-Puppet Metroidvania</span>
     </h1>
     <p class="hero__line">Sang Dalang menolak akhir ceritanya. Kamu penjaga tali terakhir, dan lakon ini belum ditutup.</p>
     <div class="hero__cta">
       <button class="play-btn" type="button" data-play>
-        <svg viewBox="0 0 20 24" width="16" height="20" aria-hidden="true"><path d="M2 1v22L19 12z" fill="currentColor"/></svg>
+        <svg viewBox="0 0 20 24" width="14" height="18" aria-hidden="true"><path d="M2 1v22L19 12z" fill="currentColor"/></svg>
         <span>Main sekarang</span>
       </button>
       <a class="hero__link" href="#kisah">Baca kisahnya</a>
     </div>
-    <p class="hero__fine">Langsung di browser, tanpa instal. Unduhan awal 2,3 MB, baru dimulai saat kamu menekan tombol. Suara menyala setelah klik pertama di layar game.</p>
+    <p class="hero__fine">Langsung di browser, tanpa instal. Unduhan 2,3 MB baru dimulai saat kamu menekan tombol.</p>
   </div>
-
-  <div class="hero__keys" data-hero-keys>
-    <p class="hero__keys-head">Kontrol</p>
-    <dl class="keys">
-      <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Gerak</dd></div>
-      <div><dt><kbd>Spasi</kbd></dt><dd>Lompat</dd></div>
-      <div><dt><kbd>J</kbd></dt><dd>Tebas</dd></div>
-      <div><dt><kbd>K</kbd></dt><dd>Lesat</dd></div>
-      <div><dt><kbd>L</kbd></dt><dd>Pulih, tahan</dd></div>
-      <div><dt><kbd>Esc</kbd></dt><dd>Jeda</dd></div>
-    </dl>
-  </div>
-
-  <p class="hero__caption" data-hero-caption>Adegan ini digambar langsung dari enam lapis Hutan Kelam milik game. Sang Penenung tergantung tiga benang; Pahlawan menunggu di tanah.</p>
 
   <!-- The player. The iframe is created only after "Main sekarang", so the
-       wasm and data files are not requested before that click. -->
+       wasm and data files are not requested before that click. It opens out
+       of the lit screen in the scene. -->
   <div class="player" data-player hidden>
     <div class="player__frame" data-frame>
       <div class="player__load" data-load>
@@ -82,7 +74,18 @@
         <p>Halaman ini mencari <code>play/index.html</code> dan tidak menemukannya. Di situs yang dipasang, CI menaruh build WebAssembly di sana; di salinan lokal, salin isi <code>build-web</code> ke <code>site/play/</code>.</p>
       </div>
     </div>
-    <aside class="player__side" aria-label="Kontrol game">
+    <div class="player__bar-row" data-player-row>
+      <h2 class="sr">Kontrol</h2>
+      <ul class="legend" aria-label="Kontrol papan ketik">
+        <li><kbd>A</kbd><kbd>D</kbd> Gerak</li>
+        <li><kbd>Spasi</kbd> Lompat</li>
+        <li><kbd>J</kbd> Tebas</li>
+        <li><kbd>K</kbd> Lesat</li>
+        <li><kbd>L</kbd> Pulih, tahan</li>
+        <li><kbd>Tab</kbd> Peta</li>
+        <li><kbd>Esc</kbd> Jeda</li>
+      </ul>
+      <p class="legend__pad">Gamepad juga bisa. Simpanan tersimpan di peramban ini.</p>
       <div class="player__actions">
         <button class="tool" type="button" data-fullscreen aria-label="Layar penuh">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
@@ -90,48 +93,23 @@
         </button>
         <button class="tool" type="button" data-exit aria-label="Keluar dari game">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-          <span class="tool__label">Keluar dari game</span>
+          <span class="tool__label">Keluar</span>
         </button>
       </div>
-      <p class="player__tip">Klik layar game sekali untuk mulai; suara ikut menyala. Simpanan tersimpan di peramban ini.</p>
-      <table class="ctl">
-        <caption class="sr">Kontrol papan ketik dan gamepad</caption>
-        <thead><tr><th scope="col">Aksi</th><th scope="col">Papan ketik</th><th scope="col">Gamepad</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Gerak</th><td><kbd>A</kbd> <kbd>D</kbd></td><td>Stik kiri</td></tr>
-          <tr><th scope="row">Lompat</th><td><kbd>Spasi</kbd></td><td>A</td></tr>
-          <tr><th scope="row">Tebas</th><td><kbd>J</kbd></td><td>X</td></tr>
-          <tr><th scope="row">Lesat</th><td><kbd>K</kbd></td><td>RB</td></tr>
-          <tr><th scope="row">Pulih</th><td><kbd>L</kbd> tahan</td><td>B tahan</td></tr>
-          <tr><th scope="row">Peta</th><td><kbd>Tab</kbd></td><td>Select</td></tr>
-          <tr><th scope="row">Jeda</th><td><kbd>Esc</kbd></td><td>Start</td></tr>
-        </tbody>
-      </table>
-    </aside>
+    </div>
   </div>
 </section>
 
 <main>
 
 <!-- ===================================================== 2. Story -->
+<!-- The prologue as a shadow play (js/show.js): scrolling is the clock, one
+     scene per line. Silhouettes are cut from the game's sprite sheets. -->
 <section class="story" id="kisah" aria-labelledby="kisah-title" data-story>
   <div class="story__pin">
-    <h2 id="kisah-title" class="sr">Prolog</h2>
-    <div class="kelir-stage" data-step="0" data-kelir>
-      <svg class="kelir-stage__screen" viewBox="0 0 480 206" aria-hidden="true">
-        <rect width="480" height="206" fill="url(#kelir)"/>
-        <ellipse class="ks-glow" cx="60" cy="206" rx="170" ry="110" fill="url(#campglow)"/>
-        <rect class="ks-dim" width="480" height="206" fill="#0B0E1A"/>
-        <g class="ks-own"><line class="ks-own__top" x1="240" y1="-4" x2="240" y2="18"/><line class="ks-own__fall" x1="240" y1="18" x2="240" y2="40"/></g>
-        <g class="ks-bar"><line x1="196" y1="40" x2="284" y2="40"/><circle cx="194" cy="40" r="2.5"/><circle cx="286" cy="40" r="2.5"/></g>
-        <g class="ks-held"><line x1="214" y1="40" x2="216" y2="118"/><line x1="240" y1="40" x2="242" y2="73"/><line x1="266" y1="40" x2="262" y2="101"/></g>
-        <g class="ks-free"><line x1="206" y1="-4" x2="216" y2="118"/><line x1="240" y1="-4" x2="242" y2="73"/><line x1="276" y1="-4" x2="262" y2="101"/></g>
-        <g class="ks-fig ks-fig--hexer"><svg x="104" y="-2" width="250" height="250" viewBox="0 0 250 250" overflow="hidden"><image href="assets/game/hexer-idle.png" width="2000" height="250" filter="url(#sil)" preserveAspectRatio="none"/></svg></g>
-        <g class="ks-fig ks-fig--worm"><line x1="110" y1="-4" x2="110" y2="97"/><svg x="68" y="78" width="90" height="90" viewBox="0 0 90 90" overflow="hidden"><image href="assets/game/worm-idle.png" width="810" height="90" filter="url(#sil)" preserveAspectRatio="none"/></svg></g>
-        <g class="ks-fig ks-fig--warden"><line x1="372" y1="-4" x2="372" y2="84"/><svg x="297" y="36" width="140" height="140" viewBox="0 0 140 140" overflow="hidden"><image href="assets/game/warden-idle.png" width="1400" height="140" filter="url(#sil)" preserveAspectRatio="none"/></svg></g>
-        <g class="ks-fig ks-fig--hero"><svg x="-30" y="87" width="180" height="180" viewBox="0 0 180 180" overflow="hidden"><image href="assets/game/hero-idle.png" width="1980" height="180" filter="url(#sil)" preserveAspectRatio="none"/></svg></g>
-        <rect y="201" width="480" height="5" fill="#0B0E1A"/>
-      </svg>
+    <canvas class="story__stage" data-show aria-hidden="true"></canvas>
+    <div class="story__text">
+      <h2 id="kisah-title" class="sr">Prolog</h2>
       <ol class="prologue" data-lines>
         <li>Dahulu, setiap malam di negeri ini berakhir di depan sebuah kelir.</li>
         <li>Sang Dalang menyalakan lampu, dan bayang-bayang menjadi cerita yang bisa ditutup.</li>
@@ -141,11 +119,9 @@
         <li>Di Perkemahan Bara, sisa terakhir lampu itu masih menyala.</li>
         <li>Di sana tergeletak pedang yang dulu memutus tali tirai, menunggu tangan yang mau memegangnya.</li>
       </ol>
-      <p class="prologue__count" aria-hidden="true"><span data-line-num>1</span> / 7</p>
     </div>
   </div>
 </section>
-
 <section class="section lore" aria-labelledby="lore-title">
   <div class="wrap lore__grid">
     <h2 id="lore-title">Panggung tua, dan dalang yang turun darinya</h2>
@@ -554,7 +530,9 @@
   </div>
 </footer>
 
-<script src="js/stage.js?v=1" defer></script>
-<script src="js/site.js?v=4" defer></script>
+<script src="js/px.js?v=1" defer></script>
+<script src="js/stage.js?v=2" defer></script>
+<script src="js/show.js?v=1" defer></script>
+<script src="js/site.js?v=5" defer></script>
 </body>
 </html>

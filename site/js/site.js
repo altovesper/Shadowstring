@@ -1,5 +1,6 @@
-// Shadowstring landing: the in-hero player, the prologue crawl, the string
-// demo, the layer viewer and the pagers. No dependencies, no network calls
+// Shadowstring landing: the in-hero player, the string demo, the layer
+// viewer, the palette preview and the pagers. The hero scene and the
+// prologue live in stage.js and show.js. No dependencies, no network calls
 // until the player presses "Main sekarang".
 (function () {
   'use strict';
@@ -36,11 +37,13 @@
 
   function openGame() {
     if (iframe) return;
+    var from = window.ssStage && window.ssStage.screenRect ? window.ssStage.screenRect() : null;
     hero.classList.add('is-playing');
     player.hidden = false;
     errBox.hidden = true;
     loadBox.hidden = false;
     if (window.ssStage) window.ssStage.hold(true);
+    openFrom(from);
 
     if (small()) {
       // Phones: the frame takes the whole screen, the game draws its own
@@ -69,6 +72,22 @@
     });
   }
 
+  // The frame grows out of the lit screen in the scene, so it reads as the
+  // same screen coming closer rather than a box popping up.
+  function openFrom(from) {
+    if (!from || reduced.matches || small() || !frame.animate) return;
+    var to = frame.getBoundingClientRect();
+    if (!to.width) return;
+    var sx = from.width / to.width, sy = from.height / to.height;
+    var dx = from.left - to.left, dy = from.top - to.top;
+    frame.animate([
+      { transformOrigin: '0 0', transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sx + ',' + sy + ')', opacity: 0.6 },
+      { transformOrigin: '0 0', transform: 'none', opacity: 1 }
+    ], { duration: 420, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    var row = document.querySelector('[data-player-row]');
+    if (row && row.animate) row.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 0, offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'ease-out' });
+  }
+
   function mount() {
     iframe = document.createElement('iframe');
     iframe.className = 'player__game';
@@ -81,7 +100,7 @@
       frame.classList.add('is-live');
       try { iframe.focus(); } catch (e) { /* focus is best effort */ }
     });
-    iframe.src = GAME + '?embed=1';
+    iframe.src = GAME + '?embed=1&autostart=1';
     frame.appendChild(iframe);
   }
 
@@ -116,44 +135,6 @@
     document.addEventListener('webkitfullscreenchange', syncFs);
     // #main in a link opens the game straight away
     if (location.hash === '#main') openGame();
-  }
-
-  // --------------------------------------------------------- prologue crawl
-  // The section is tall and its stage is sticky; scroll position picks the
-  // line. With reduced motion the CSS shows every line at once instead.
-  var story = document.querySelector('[data-story]');
-  var kelir = document.querySelector('[data-kelir]');
-  var lines = kelir ? Array.prototype.slice.call(kelir.querySelectorAll('[data-lines] li')) : [];
-  var lineNum = document.querySelector('[data-line-num]');
-  var storyStep = -1;
-  var storyTick = false;
-
-  function storyUpdate() {
-    storyTick = false;
-    var r = story.getBoundingClientRect();
-    var span = r.height - window.innerHeight;
-    var p = span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 1;
-    var s = Math.min(lines.length - 1, Math.floor(p * lines.length));
-    if (s === storyStep) return;
-    storyStep = s;
-    kelir.setAttribute('data-step', String(s));
-    lines.forEach(function (li, i) { li.classList.toggle('is-on', i === s); li.classList.toggle('is-past', i < s); });
-    lineNum.textContent = String(s + 1);
-  }
-  function storyMode() {
-    var live = !reduced.matches;
-    story.classList.toggle('story--live', live);
-    if (live) { storyStep = -1; storyUpdate(); } else { kelir.setAttribute('data-step', 'all'); }
-  }
-  if (story && kelir) {
-    window.addEventListener('scroll', function () {
-      if (!story.classList.contains('story--live') || storyTick) return;
-      storyTick = true;
-      window.requestAnimationFrame(storyUpdate);
-    }, { passive: true });
-    window.addEventListener('resize', function () { if (story.classList.contains('story--live')) { storyStep = -1; storyUpdate(); } });
-    if (reduced.addEventListener) reduced.addEventListener('change', storyMode);
-    storyMode();
   }
 
   // ------------------------------------------------------------ string demo
