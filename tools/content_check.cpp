@@ -27,6 +27,7 @@ int main(int argc, char** argv) {
         ss::ContentDb db = ss::ContentDb::loadFromDirectory(root + "content/");
         db.validate();
         ss::checkWorldGraph(db, report);
+        ss::checkRoomTraversal(db, report);
         std::ifstream creditsFile(root + "assets/CREDITS.md");
         if (!creditsFile) {
             report.errors.push_back("assets/CREDITS.md is missing");
