@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+
 #include "abilities/AbilitySet.hpp"
 #include "components/Hitbox.hpp"
 #include "entities/Actor.hpp"
@@ -9,7 +11,7 @@ namespace ss {
 
 class AttackLibrary;
 
-enum class PlayerStateId : std::uint8_t { Idle, Run, Jump, Fall, Land, Attack, Dash, Heal, Hurt, Dead, Count };
+enum class PlayerStateId : std::uint8_t { Idle, Run, Jump, Fall, Land, Attack, Dash, Heal, Hurt, Dead, Rest, Count };
 
 // What the controller asked for, plus the input buffers that make timing
 // forgiving (docs/FONDASI.md 7.1).
@@ -52,6 +54,14 @@ public:
     int emberMax() const { return emberMax_; }
     int shards() const { return shards_; }
     void addShards(int n) { shards_ += n; }
+    void setShards(int n) { shards_ = n; }
+    void setEmber(int n) { ember_ = std::clamp(n, 0, emberMax_); }
+    // Kneel at a campfire: health and Bara fill, the pose holds until rise().
+    void rest();
+    void rise();
+    bool resting() const { return fsm_.current() == PlayerStateId::Rest; }
+    // Hazards: lose one heart without the combat knockback.
+    void takeHazardDamage(TickContext& ctx);
     int coyote() const { return coyote_; }
     const PlayerIntent& intent() const { return intent_; }
     bool dead() const { return fsm_.current() == PlayerStateId::Dead; }

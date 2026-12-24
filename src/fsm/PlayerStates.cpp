@@ -243,9 +243,22 @@ public:
     const char* name() const override { return "Dead"; }
 };
 
+class RestState final : public PState {
+public:
+    void enter(Player& p) override { p.animator.play(AnimId::Rest, true); }
+    Id tick(Player& p) override {
+        p.applyGravity();
+        p.body.velocity.x = 0.0f;
+        return Id::Rest;  // the world calls rise() when the rest ends
+    }
+    void exit(Player& p) override { p.animator.play(AnimId::Idle, true); }
+    const char* name() const override { return "Rest"; }
+};
+
 }  // namespace
 
 void installPlayerStates(PlayerFsm& fsm) {
+    fsm.add(Id::Rest, std::make_unique<RestState>());
     fsm.add(Id::Idle, std::make_unique<IdleState>());
     fsm.add(Id::Run, std::make_unique<RunState>());
     fsm.add(Id::Jump, std::make_unique<JumpState>());

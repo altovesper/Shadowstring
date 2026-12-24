@@ -41,6 +41,8 @@ if(EMSCRIPTEN)
     -sSTACK_SIZE=1048576
     -sENVIRONMENT=web
     -sEXPORTED_RUNTIME_METHODS=[]
+    "-sEXPORTED_FUNCTIONS=['_main','_ss_touch','_ss_pause']"
+    -lidbfs.js
     --shell-file ${CMAKE_SOURCE_DIR}/web/shell.html
     "SHELL:--preload-file ${SHADOW_GAMEDATA_DIR}@/gamedata"
   )

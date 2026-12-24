@@ -19,7 +19,20 @@ struct InputFrame {
     bool confirmPressed = false;
     bool backPressed = false;
     bool devPressed = false;  // F6 with --dev: developer shortcut, never in normal play
+    // Menu edges: a direction newly pushed this frame.
+    bool upPressed = false;
+    bool downPressed = false;
+    bool leftPressed = false;
+    bool rightPressed = false;
+    bool pausePressed = false;   // Esc, P, Start
+    bool mapPressed = false;     // Tab, M, Select
+    bool deletePressed = false;  // Delete, gamepad Y (slot select only)
 };
+
+// On-screen buttons on touch devices (web). The page reports presses
+// through ss_touch(); the mapper reads them like any other device.
+enum class TouchButton : std::uint8_t { Left, Right, Up, Down, Jump, Attack, Dash, Heal, Pause, Map, Count };
+void setTouchButton(TouchButton button, bool down);
 
 enum class InputDevice : std::uint8_t { Keyboard, Gamepad };
 
@@ -38,6 +51,16 @@ private:
     bool confirmPressed_ = false;
     bool backPressed_ = false;
     bool devPressed_ = false;
+    bool upPressed_ = false;
+    bool downPressed_ = false;
+    bool leftPressed_ = false;
+    bool rightPressed_ = false;
+    bool pausePressed_ = false;
+    bool mapPressed_ = false;
+    bool deletePressed_ = false;
+    float prevX_ = 0.0f;
+    float prevY_ = 0.0f;
+    bool prevTouch_[static_cast<int>(TouchButton::Count)] = {};
     bool prevGamepadDash_ = false;
     InputDevice lastDevice_ = InputDevice::Keyboard;
 };

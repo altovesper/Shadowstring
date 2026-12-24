@@ -14,6 +14,7 @@
 #include "entities/Boss.hpp"
 #include "entities/Campfire.hpp"
 #include "entities/Enemy.hpp"
+#include "entities/Pickup.hpp"
 #include "entities/Player.hpp"
 #include "entities/Shade.hpp"
 #include "factories/SpriteLibrary.hpp"
@@ -32,6 +33,29 @@ constexpr float kGateTriggerX = 72.0f;  // px past the arena door before it seal
 constexpr int kSlowMoTicks = 90;      // docs/FONDASI.md 7.4: boss defeat, 0.4x
 constexpr float kSlowMoRate = 0.4f;
 constexpr int kRewardCardMin = 90;    // the card cannot be dismissed before this
+constexpr int kRestRefresh = 40;      // ticks into a rest when the room is rebuilt and saved
+constexpr int kRestMin = 80;          // a rest cannot be left before this
+constexpr int kHazardFade = 22;       // thorns: fade out, put back on safe ground, fade in
+constexpr int kNoticeTicks = 260;
+constexpr float kReach = 26.0f;       // how close the hero must stand to use a fire or the stall
+
+// Which campfire room holds a spawn id, for starting from a save.
+const RoomData* roomWithSpawn(const ContentDb& db, const std::string& spawnId, const SpawnRow** spawn) {
+    for (const auto& [id, room] : db.rooms())
+        for (const SpawnRow& s : room.spawns)
+            if (s.id == spawnId) {
+                *spawn = &s;
+                return &room;
+            }
+    return nullptr;
+}
+
+const char* plannedAreaName(const std::string& roomId) {
+    if (roomId.rfind("room.mire", 0) == 0) return "Rawa Busuk";
+    if (roomId.rfind("room.crypt", 0) == 0) return "Makam dan Katedral";
+    if (roomId.rfind("room.spire", 0) == 0) return "Menara Dalang";
+    return "wilayah berikutnya";
+}
 
 Color rgba(palette::Rgba c, float a = 1.0f) {
     return Color{c.r, c.g, c.b, static_cast<unsigned char>(std::clamp(a, 0.0f, 1.0f) * static_cast<float>(c.a))};
@@ -50,13 +74,24 @@ const Texture2D* buildLut(AssetCache& assets, const AreaRow& area) {
 
 }  // namespace
 
-WorldSim::WorldSim(Services services, const std::string& roomId)
+WorldSim::WorldSim(Services services, const std::string& roomId, const SaveData* save, const std::string& viaLink)
     : services_(services),
       roomId_(roomId),
       attacks_(services.content),
       entityFactory_(services.content, attacks_, services.sprites),
       roomFactory_(services.content, entityFactory_) {
     particles_.clear();
+    // A save starts at its campfire; the room is the one that holds it.
+    const SpawnRow* startFire = nullptr;
+    if (save != nullptr) {
+        progress_ = *save;
+        if (const RoomData* r = roomWithSpawn(services_.content, save->lastCampfireId, &startFire)) roomId_ = r->row.id;
+        else startFire = nullptr;
+        deaths_ = save->deaths;
+        for (const SaveFlag& f : save->flags)
+            if (f.kind == FlagKind::BossDefeated) defeatedBosses_.insert(f.contentId), metBosses_.insert(f.contentId);
+        if (save->shade) shade_ = ShadeMark{save->shade->roomId, {save->shade->x, save->shade->y}, save->shade->shards};
+    }
     room_ = roomFactory_.build(roomId_);
     bindRoom();
     const AnimSet* heroAnims = services_.sprites != nullptr ? services_.sprites->find("hero") : nullptr;
@@ -65,11 +100,36 @@ WorldSim::WorldSim(Services services, const std::string& roomId)
     auto controller = std::make_unique<PlayerController>();
     playerController_ = controller.get();
     player_->setController(std::move(controller));
-    player_->spawnAt(campfirePoint() + Vec2{18.0f, 0.0f}, Facing::Right);
+    Vec2 fire = startFire != nullptr ? Vec2{startFire->x, startFire->y} : campfirePoint();
+    player_->spawnAt(fire + Vec2{18.0f, 0.0f}, Facing::Right);
     respawnRoom_ = roomId_;
-    respawnAt_ = campfirePoint();
+    respawnAt_ = fire;
+    if (save != nullptr) {
+        for (const SaveFlag& f : save->flags)
+            if (f.kind == FlagKind::Ability) grantAbility(f.contentId);
+        player_->setShards(save->shards);
+        player_->setEmber(save->ember);
+    } else {
+        for (const SpawnRow& s : room_->data().spawns)
+            if (s.kind == SpawnKind::Campfire) {
+                progress_.lastCampfireId = s.id;
+                break;
+            }
+    }
+    if (!viaLink.empty()) {
+        // Tests and dev captures walk in through a door instead.
+        for (const RoomLinkRow& l : room_->data().links) {
+            if (l.id != viaLink) continue;
+            int tx = l.edge == LinkEdge::Left ? 0 : room_->tiles().width() - 1;
+            int ty = l.spanTo;
+            while (ty < room_->tiles().height() && !room_->tiles().solid(tx, ty)) ++ty;
+            float x = l.edge == LinkEdge::Left ? 14.0f : room_->pixelBounds().w - 14.0f;
+            player_->spawnAt({x, static_cast<float>(ty * Tilemap::kTile)}, l.edge == LinkEdge::Left ? Facing::Right : Facing::Left);
+        }
+    }
     lastGround_ = player_->position();
     camera_.reset(player_->position(), room_->pixelBounds());
+    markVisited();
 
     if (services_.assets != nullptr) {
         AssetCache& assets = *services_.assets;
@@ -158,7 +218,7 @@ bool WorldSim::enemyNear(float radius) const {
 }
 
 bool WorldSim::inputLocked() const {
-    if (transition_.ticks >= 0 || respawnTicks_ >= 0 || rewardCard_ >= 0) return true;
+    if (transition_.ticks >= 0 || respawnTicks_ >= 0 || rewardCard_ >= 0 || restTicks_ >= 0 || hazardTicks_ >= 0) return true;
     return boss_ != nullptr && boss_->inIntro();
 }
 
@@ -191,10 +251,23 @@ void WorldSim::tick(const InputFrame& rawInput) {
             enterRoomByLink(t.toRoom, t.toLink);
             return;
         }
+    } else if (hazardTicks_ >= 0) {
+        // Thorns: fade out, put the hero back on the last safe ground, fade in.
+        ++hazardTicks_;
+        if (hazardTicks_ <= kHazardFade) fade_ = static_cast<float>(hazardTicks_) / kHazardFade;
+        if (hazardTicks_ == kHazardFade) {
+            player_->teleport(lastGround_);
+            player_->body.velocity = {};
+            camera_.reset(player_->position(), room_->pixelBounds());
+        }
+        if (hazardTicks_ > kHazardFade) fade_ = std::max(0.0f, 1.0f - static_cast<float>(hazardTicks_ - kHazardFade) / kHazardFade);
+        if (hazardTicks_ >= 2 * kHazardFade) hazardTicks_ = -1;
     } else if (respawnTicks_ < 0) {
         fade_ = std::max(0.0f, fade_ - 1.0f / kFadeTicks);
     }
+    if (notice_.ticks >= 0 && ++notice_.ticks > kNoticeTicks) notice_.ticks = -1;
     tickArena(rawInput);
+    tickRest(rawInput);
 
     // 2. Hit-stop freezes the world; camera, shake and particles keep moving.
     //    The boss's defeat then plays at 0.4x for a moment.
@@ -226,6 +299,8 @@ void WorldSim::tick(const InputFrame& rawInput) {
     // 5. Physics against the tile grid.
     player_->move(ctx);
     for (auto& e : room_->entities()) e->move(ctx);
+    // 6. Hazards in the tile grid (thorns).
+    tickHazards(ctx);
     // 7. Hits, hero first.
     combat_.resolve(*player_, room_->entities(), ctx);
     // 9. Deliver this tick's events.
@@ -234,10 +309,21 @@ void WorldSim::tick(const InputFrame& rawInput) {
     player_->settle(ctx);
     for (auto& e : room_->entities()) e->settle(ctx);
     tickPickups();
+    tickInteractions(input);
     // 10. Bury the dead.
     room_->removeDead();
     // 11. Doors.
-    if (player_->body.grounded && !player_->dead()) lastGround_ = player_->position();
+    if (player_->body.grounded && !player_->dead() && safeGround()) lastGround_ = player_->position();
+    // A false wall thins while the hero stands inside it.
+    if (room_->tiles().hasFalseWalls()) {
+        Rect b = player_->bounds();
+        bool inside = false;
+        for (int y = static_cast<int>(b.top()) / Tilemap::kTile; y <= static_cast<int>(b.bottom() - 1.0f) / Tilemap::kTile; ++y)
+            for (int x = static_cast<int>(b.left()) / Tilemap::kTile; x <= static_cast<int>(b.right() - 1.0f) / Tilemap::kTile; ++x)
+                inside = inside || room_->tiles().cell(x, y) == Tilemap::Cell::False;
+        falseReveal_ = std::clamp(falseReveal_ + (inside ? 0.06f : -0.03f), 0.0f, 1.0f);
+        room_->tiles().setFalseReveal(falseReveal_);
+    }
     checkLinks();
     // 12. Camera and ambience.
     camera_.tick(*player_, room_->pixelBounds(), dt);
@@ -301,13 +387,18 @@ void WorldSim::tickPickups() {
         } else if (e->kind() == Entity::Kind::Reward && e->bounds().overlaps(hero) &&
                    static_cast<AbilityReward&>(*e).age() > 40) {
             static_cast<AbilityReward&>(*e).collect();
-            player_->abilities().grant(std::make_unique<Dash>());
-            bus_.publish(AbilityGranted{static_cast<std::uint8_t>(AbilityId::Dash)});
             for (int i = 0; i < 16; ++i) particles_.flame(e->position() + Vec2{rng_.range(-8.0f, 8.0f), -14.0f}, rng_);
             if (boss_ != nullptr) {
                 defeatedBosses_.insert(boss_->row().id);
+                progress_.set(FlagKind::BossDefeated, boss_->row().id);
                 player_->addShards(boss_->row().shardReward);
+                if (!boss_->row().rewardAbilityId.empty()) {
+                    grantAbility(boss_->row().rewardAbilityId);
+                    progress_.set(FlagKind::Ability, boss_->row().rewardAbilityId);
+                    lastRewardAbility_ = boss_->row().rewardAbilityId;
+                }
             }
+            saveRequested_ = true;
             setGate(false);
             rewardCard_ = 0;
             // The forest's own light comes back once the threads are gone.
@@ -318,9 +409,175 @@ void WorldSim::tickPickups() {
                 backdropRow_ = services_.content.backdrop(row.backdropId);
                 backdrop_ = std::make_unique<Backdrop>(*backdropRow_, *services_.assets);
             }
+        } else if (e->kind() == Entity::Kind::Pickup && e->bounds().overlaps(hero)) {
+            auto& item = static_cast<Pickup&>(*e);
+            const PickupRow& row = item.row();
+            item.take();
+            progress_.set(FlagKind::PickupTaken, item.spawnId());
+            if (row.kind == PickupKind::Shards) {
+                player_->addShards(row.amount);
+                particles_.shards(item.position() + Vec2{0.0f, -10.0f}, 8, rng_);
+                showNotice(row.nameId + " · +" + std::to_string(row.amount) + " Keping");
+            } else {
+                progress_.set(FlagKind::CharmOwned, row.id);
+                for (int i = 0; i < 12; ++i) particles_.flame(item.position() + Vec2{rng_.range(-6.0f, 6.0f), -16.0f}, rng_);
+                showNotice(row.nameId + " ditemukan · jimat belum bisa dipakai di demo ini");
+            }
+            bus_.publish(PickupCollected{row.kind == PickupKind::Shards ? row.amount : 0, row.kind == PickupKind::Charm, item.position()});
+            saveRequested_ = true;
         }
     }
     bus_.dispatch();
+}
+
+void WorldSim::grantAbility(const std::string& abilityId) {
+    const AbilityRow* row = services_.content.ability(abilityId);
+    if (row == nullptr) return;
+    // Only Lesat exists in this build; the other two are planned with their areas.
+    if (row->classKey == "dash" && !player_->abilities().has(AbilityId::Dash)) {
+        player_->abilities().grant(std::make_unique<Dash>());
+        bus_.publish(AbilityGranted{static_cast<std::uint8_t>(AbilityId::Dash)});
+    }
+}
+
+void WorldSim::markVisited() {
+    progress_.set(FlagKind::RoomVisited, roomId_);
+}
+
+bool WorldSim::safeGround() const {
+    // Never remember a spot right beside thorns as the place to put the
+    // hero back after they fall in.
+    const Tilemap& t = room_->tiles();
+    int row = static_cast<int>(std::floor((player_->position().y - 1.0f) / Tilemap::kTile));
+    int col = static_cast<int>(std::floor(player_->position().x / Tilemap::kTile));
+    for (int dx = -2; dx <= 2; ++dx)
+        if (t.thorn(col + dx, row) || t.thorn(col + dx, row + 1)) return false;
+    return true;
+}
+
+void WorldSim::tickHazards(TickContext& ctx) {
+    if (hazardTicks_ >= 0 || player_->dead() || player_->resting()) return;
+    if (!room_->tiles().touchesThorns(player_->bounds())) return;
+    player_->takeHazardDamage(ctx);
+    bus_.dispatch();
+    if (!player_->dead()) hazardTicks_ = 0;
+}
+
+void WorldSim::beginRest(Campfire& fire) {
+    restTicks_ = 0;
+    player_->facing = fire.position().x >= player_->position().x ? Facing::Right : Facing::Left;
+    player_->rest();
+    fire.setStoked(true);
+    progress_.lastCampfireId = fire.spawnId();
+    respawnRoom_ = roomId_;
+    respawnAt_ = fire.position();
+}
+
+void WorldSim::tickRest(const InputFrame& input) {
+    if (restTicks_ < 0) return;
+    ++restTicks_;
+    if (restTicks_ == kRestRefresh) {
+        // Resting brings the room's monsters back, as rising after a fall does.
+        Vec2 at = player_->position();
+        Facing facing = player_->facing;
+        room_ = roomFactory_.build(roomId_);
+        bindRoom();
+        player_->teleport(at);
+        player_->facing = facing;
+        for (auto& e : room_->entities())
+            if (e->kind() == Entity::Kind::Campfire && static_cast<Campfire&>(*e).spawnId() == progress_.lastCampfireId)
+                static_cast<Campfire&>(*e).setStoked(true);
+        bus_.publish(CampfireRested{respawnAt_});
+        bus_.dispatch();
+        saveRequested_ = true;
+    }
+    bool leave = input.jumpPressed || input.attackPressed || input.confirmPressed || input.dashPressed || input.backPressed ||
+                 std::fabs(input.moveX) > 0.5f || input.downPressed;
+    if (restTicks_ > kRestMin && leave) {
+        restTicks_ = -1;
+        player_->rise();
+        for (auto& e : room_->entities())
+            if (e->kind() == Entity::Kind::Campfire) static_cast<Campfire&>(*e).setStoked(false);
+    }
+}
+
+void WorldSim::tickInteractions(const InputFrame& input) {
+    prompt_.reset();
+    if (player_->dead() || inputLocked() || !player_->body.grounded) return;
+    Vec2 p = player_->position();
+    for (auto& e : room_->entities()) {
+        if (!e->alive()) continue;
+        Vec2 d = e->position() - p;
+        if (std::fabs(d.y) > 24.0f) continue;
+        if (e->kind() == Entity::Kind::Campfire && std::fabs(d.x) < kReach + 8.0f) {
+            if (enemyNear(120.0f)) {
+                prompt_ = Prompt{"Tidak bisa istirahat, ada musuh", e->position() + Vec2{0.0f, -62.0f}, false};
+                return;
+            }
+            prompt_ = Prompt{"Istirahat", e->position() + Vec2{0.0f, -62.0f}, true};
+            if (input.upPressed) beginRest(static_cast<Campfire&>(*e));
+            return;
+        }
+        if (e->kind() == Entity::Kind::Shop && std::fabs(d.x) < kReach + 10.0f) {
+            auto& stall = static_cast<Stall&>(*e);
+            Vec2 at = e->position() + Vec2{0.0f, -68.0f};
+            if (progress_.has(FlagKind::RoomMapped, "room.wood_01")) {
+                stall.setSold(true);
+                prompt_ = Prompt{"Kotak kejujuran · peta sudah dibeli", at, false};
+                return;
+            }
+            prompt_ = Prompt{"Beli Peta Hutan Kelam · " + std::to_string(Stall::kMapPrice) + " Keping", at, true};
+            if (input.upPressed) {
+                if (player_->shards() < Stall::kMapPrice) {
+                    showNotice("Keping kurang · peta ini " + std::to_string(Stall::kMapPrice) + " Keping");
+                } else {
+                    player_->addShards(-Stall::kMapPrice);
+                    for (const auto& [id, room] : services_.content.rooms())
+                        if (room.row.areaId == "area.gloomwood") progress_.set(FlagKind::RoomMapped, id);
+                    stall.setSold(true);
+                    particles_.shards(stall.position() + Vec2{-14.0f, -26.0f}, 6, rng_);
+                    showNotice("Peta Hutan Kelam dibeli · lihat di Peta");
+                    saveRequested_ = true;
+                }
+            }
+            return;
+        }
+    }
+    // Sealed ways on: say what they need, plainly, instead of a dead door.
+    for (const RoomLinkRow& l : room_->data().links) {
+        if (!l.sealed) continue;
+        Rect r = sealRect(l);
+        if (p.x < r.left() - 40.0f || p.x > r.right() + 40.0f || std::fabs(p.y - r.bottom()) > 80.0f) continue;
+        prompt_ = Prompt{sealHint(l), Vec2{r.center().x, std::min(r.top() - 12.0f, p.y - 62.0f)}, false};
+        return;
+    }
+}
+
+std::string WorldSim::sealHint(const RoomLinkRow& l) const {
+    std::string area = plannedAreaName(l.targetRoomId);
+    std::string need;
+    if (!l.requiredAbilityId.empty()) {
+        const AbilityRow* a = services_.content.ability(l.requiredAbilityId);
+        bool has = a != nullptr && a->classKey == "dash" && player_->abilities().has(AbilityId::Dash);
+        if (!has && a != nullptr) need = a->nameId;
+    }
+    if (l.requiredBosses > static_cast<int>(defeatedBosses_.size()))
+        need = (need.empty() ? "" : need + " dan ") + std::to_string(l.requiredBosses) + " dalang kalah";
+    if (!need.empty()) return "Jalan ke " + area + " · butuh " + need;
+    return area + " belum dibuka di demo ini";
+}
+
+Rect WorldSim::sealRect(const RoomLinkRow& l) const {
+    // Where a sealed way is drawn: a gate on the floor for a door, a covered
+    // shaft in the floor for a bottom exit.
+    const Tilemap& t = room_->tiles();
+    float x0 = static_cast<float>(l.spanFrom * Tilemap::kTile), x1 = static_cast<float>(l.spanTo * Tilemap::kTile);
+    int mid = (l.spanFrom + l.spanTo) / 2;
+    int ty = 0;
+    while (ty < t.height() && !t.solid(mid, ty)) ++ty;
+    float floor = static_cast<float>(ty * Tilemap::kTile);
+    if (l.edge == LinkEdge::Door) return {x0, floor - 112.0f, x1 - x0, 112.0f};
+    return {x0, floor, x1 - x0, room_->pixelBounds().bottom() - floor};
 }
 
 void WorldSim::setGate(bool closed) {
@@ -374,6 +631,9 @@ void WorldSim::enterRoom(const std::string& roomId, Vec2 feet, Facing facing) {
     player_->body.velocity = {};
     lastGround_ = feet;
     camera_.reset(player_->position(), room_->pixelBounds());
+    hazardTicks_ = -1;
+    falseReveal_ = 0.0f;
+    markVisited();
     for (int i = 0; i < 120; ++i) spawnAmbientMotes();
 }
 
@@ -392,6 +652,12 @@ void WorldSim::bindRoom() {
             boss_ = b;
         }
     }
+    // Pickups taken in this save stay taken; the stall remembers its sale.
+    for (auto& e : room_->entities()) {
+        if (e->kind() == Entity::Kind::Pickup && progress_.has(FlagKind::PickupTaken, static_cast<Pickup&>(*e).spawnId()))
+            static_cast<Pickup&>(*e).take();
+        if (e->kind() == Entity::Kind::Shop) static_cast<Stall&>(*e).setSold(progress_.has(FlagKind::RoomMapped, "room.wood_01"));
+    }
     room_->removeDead();
     if (shade_ && shade_->roomId == roomId_) {
         const AnimSet* heroAnims = services_.sprites != nullptr ? services_.sprites->find("hero") : nullptr;
@@ -407,6 +673,44 @@ void WorldSim::bindRoom() {
             backdrop_ = std::make_unique<Backdrop>(*bd, *services_.assets);
         }
     }
+}
+
+SaveData WorldSim::snapshot() const {
+    SaveData d = progress_;
+    d.formatVersion = kSaveFormatVersion;
+    d.playTimeMs = progress_.playTimeMs + static_cast<int>(tick_ * 1000u / 120u);
+    d.hpMax = player_->health.max;
+    d.hp = player_->health.current;
+    d.emberMax = player_->emberMax();
+    d.ember = player_->ember();
+    d.shards = player_->shards();
+    d.deaths = deaths_;
+    d.shade.reset();
+    if (shade_) d.shade = SaveShade{shade_->roomId, shade_->at.x, shade_->at.y, shade_->shards};
+    // Completion as the slot card shows it: rooms seen, bosses down, powers held.
+    int rooms = static_cast<int>(services_.content.rooms().size()) + static_cast<int>(services_.content.plannedRooms().size());
+    int done = d.count(FlagKind::RoomVisited) * 60 / std::max(1, rooms) + d.count(FlagKind::BossDefeated) * 10 +
+               d.count(FlagKind::Ability) * 5 + d.count(FlagKind::CharmOwned) * 2;
+    d.completionPct = std::min(100, done);
+    return d;
+}
+
+void WorldSim::devWarpRight() {
+    if (!services_.settings.devTools || inputLocked()) return;
+    for (const RoomLinkRow& l : room_->data().links)
+        if (l.edge == LinkEdge::Right && !l.sealed) {
+            transition_ = {0, l.targetRoomId, l.targetLinkId};
+            return;
+        }
+}
+
+void WorldSim::devToCampfire() {
+    if (!services_.settings.devTools || inputLocked()) return;
+    for (const auto& e : room_->entities())
+        if (e->kind() == Entity::Kind::Campfire) {
+            player_->teleport(e->position() + Vec2{-14.0f, 0.0f});
+            return;
+        }
 }
 
 void WorldSim::devEndPhase() {
@@ -465,9 +769,15 @@ void WorldSim::render(float alpha) {
     RenderContext rc{origin, alpha, shader_, settings, tick_};
 
     // Below the painted layers: the deep shadow colour of the area, so pits read as depth.
-    ClearBackground(Color{0x0E, 0x14, 0x2F, 255});
+    const AreaRow* areaRow = services_.content.area(room_->row().areaId);
+    Color deep{0x0E, 0x14, 0x2F, 255};
+    if (areaRow != nullptr) deep = Color{areaRow->palette[1].r, areaRow->palette[1].g, areaRow->palette[1].b, 255};
+    ClearBackground(deep);
+    // The painted layers are anchored to the room's floor, so a tall room
+    // and a short one frame the trees the same way at ground level.
+    Vec2 bgCam{origin.x, origin.y - (room_->pixelBounds().h - 384.0f)};
     shader_.begin();
-    if (backdrop_) backdrop_->drawBehind(origin, kViewW, kViewH, shader_);
+    if (backdrop_) backdrop_->drawBehind(bgCam, kViewW, kViewH, shader_);
 
     // Key light: moonlight shafts and a soft halo, added on top of the far layers.
     const RoomRow& row = room_->row();
@@ -497,6 +807,7 @@ void WorldSim::render(float alpha) {
                 return Color{c.r, c.g, c.b, 255};
             };
             room_->tiles().drawGrass(origin, kViewW, kViewH, lvl(2), lvl(4));
+            room_->tiles().drawThorns(origin, kViewW, kViewH, lvl(0), lvl(5), rgba(palette::Crimson));
         }
         // Ferns sit back in the fog: mapped to the mid levels, then washed
         // toward the fog colour so they never read as black cut-outs.
@@ -508,11 +819,26 @@ void WorldSim::render(float alpha) {
         shader_.reset();
     }
     drawGate(origin);
-    for (const auto& e : room_->entities())
-        if (e->kind() != Entity::Kind::Enemy) e->draw(rc);
+    drawSeals(origin);
+    drawProps(origin);
+    for (const auto& e : room_->entities()) {
+        if (e->kind() == Entity::Kind::Enemy) continue;
+        // A pickup behind a false wall shows only once the wall is found.
+        if (e->kind() == Entity::Kind::Pickup && room_->tiles().falseAt(e->position() + Vec2{0.0f, -8.0f}) &&
+            room_->tiles().falseReveal() < 0.35f)
+            continue;
+        e->draw(rc);
+    }
     for (const auto& e : room_->entities())
         if (e->kind() == Entity::Kind::Enemy) e->draw(rc);
     player_->draw(rc);
+    if (tileSheet_ != nullptr && room_->tiles().hasFalseWalls()) {
+        // False walls cover whatever is behind them, the hero included,
+        // thinning while the hero stands inside.
+        shader_.apply({.palette = true, .paletteGain = 1.25f, .maxLevel = 5.0f});
+        room_->tiles().draw(*tileSheet_, origin, kViewW, kViewH, true);
+        shader_.reset();
+    }
     if (boss_ != nullptr) boss_->drawEffects(rc);
     if (tileSheet_ != nullptr) {
         shader_.apply({.palette = true, .paletteGain = 1.0f, .maxLevel = 3.0f});
@@ -529,17 +855,40 @@ void WorldSim::render(float alpha) {
             if (e->kind() != Entity::Kind::Campfire) continue;
             const auto& fire = static_cast<const Campfire&>(*e);
             Vec2 at = fire.renderPosition(alpha) - origin;
-            float r = 70.0f * fire.flicker();
+            float r = (fire.stoked() ? 96.0f : 70.0f) * fire.flicker();
             DrawTextureEx(*glow_, {roundPx(at.x - r), roundPx(at.y - 8.0f - r)}, 0.0f, 2.0f * r / static_cast<float>(glow_->width),
                           rgba(palette::Ember, 0.32f));
             float r2 = 22.0f * fire.flicker();
             DrawTextureEx(*glow_, {roundPx(at.x - r2), roundPx(at.y - 8.0f - r2)}, 0.0f, 2.0f * r2 / static_cast<float>(glow_->width),
                           rgba(palette::Lamp, 0.35f));
         }
+        for (const auto& e : room_->entities()) {
+            if (e->kind() == Entity::Kind::Shop) {
+                Vec2 l = static_cast<const Stall&>(*e).lantern() - origin;
+                DrawTextureEx(*glow_, {roundPx(l.x - 26.0f), roundPx(l.y - 26.0f)}, 0.0f, 52.0f / static_cast<float>(glow_->width),
+                              rgba(palette::Ember, 0.28f));
+            }
+            if (e->kind() == Entity::Kind::Pickup) {
+                const auto& item = static_cast<const Pickup&>(*e);
+                // Behind a false wall it stays dark until the wall is found.
+                float hidden = room_->tiles().falseAt(item.position() + Vec2{0.0f, -8.0f}) ? 1.0f - room_->tiles().falseReveal() : 0.0f;
+                if (hidden > 0.9f) continue;
+                Vec2 l = item.renderPosition(alpha) - origin + Vec2{0.0f, -12.0f};
+                float r = 16.0f * item.glow() * (1.0f - hidden);
+                DrawTextureEx(*glow_, {roundPx(l.x - r), roundPx(l.y - r)}, 0.0f, 2.0f * r / static_cast<float>(glow_->width),
+                              rgba(item.row().kind == PickupKind::Charm ? palette::Ember : palette::Coin, 0.35f));
+            }
+        }
+        for (const PropRow& prop : room_->data().props) {
+            if (prop.kind != "lantern") continue;
+            Vec2 l = Vec2{prop.x, prop.y - 34.0f} - origin;
+            DrawTextureEx(*glow_, {roundPx(l.x - 30.0f), roundPx(l.y - 30.0f)}, 0.0f, 60.0f / static_cast<float>(glow_->width),
+                          rgba(palette::Ember, 0.3f));
+        }
     }
     EndBlendMode();
 
-    if (backdrop_) backdrop_->drawFront(origin, kViewW, kViewH, shader_);
+    if (backdrop_) backdrop_->drawFront(bgCam, kViewW, kViewH, shader_);
     shader_.end();
 
     // A low wash of fog colour over the bottom of the view grounds the scene.
@@ -571,6 +920,110 @@ void WorldSim::drawGate(Vec2 origin) const {
                       rgba(palette::CrimsonHi, 0.4f));
         }
         for (int y = y0 + 6; y < y1; y += 12) DrawLine(sx, y, sx + 16, y + 3, rgba(palette::Crimson, 0.8f));
+    }
+}
+
+void WorldSim::drawProps(Vec2 origin) const {
+    // Camp dressing drawn in code from the area's own levels: tents, a
+    // lantern post, a log bench and a signpost.
+    const AreaRow* area = services_.content.area(room_->row().areaId);
+    if (area == nullptr) return;
+    auto lvl = [&](int i, float a = 1.0f) {
+        const Color8& c = area->palette[static_cast<std::size_t>(i)];
+        return Color{c.r, c.g, c.b, static_cast<unsigned char>(255.0f * a)};
+    };
+    for (const PropRow& prop : room_->data().props) {
+        int x = static_cast<int>(roundPx(prop.x - origin.x));
+        int y = static_cast<int>(roundPx(prop.y - origin.y));
+        if (x < -80 || x > kViewW + 80) continue;
+        float f = prop.flip ? -1.0f : 1.0f;
+        auto fx = [&](float dx) { return static_cast<float>(x) + dx * f; };
+        auto tri = [&](Vector2 a, Vector2 b, Vector2 c, Color col) {
+            // raylib wants counter-clockwise order; mirroring flips it.
+            if (prop.flip) DrawTriangle(a, c, b, col);
+            else DrawTriangle(a, b, c, col);
+        };
+        auto fy = static_cast<float>(y);
+        if (prop.kind == "tent") {
+            DrawLineV({fx(-34.0f), fy}, {fx(0.0f), fy - 33.0f}, lvl(3));
+            DrawLineV({fx(34.0f), fy}, {fx(0.0f), fy - 33.0f}, lvl(3));
+            tri({fx(0.0f), fy - 31.0f}, {fx(-25.0f), fy}, {fx(0.0f), fy}, lvl(4));
+            tri({fx(0.0f), fy - 31.0f}, {fx(0.0f), fy}, {fx(25.0f), fy}, lvl(3));
+            tri({fx(4.0f), fy - 17.0f}, {fx(-1.0f), fy}, {fx(11.0f), fy}, lvl(0));
+            DrawLineV({fx(0.0f), fy - 31.0f}, {fx(-25.0f), fy}, lvl(5, 0.7f));
+            DrawLineV({fx(0.0f), fy - 35.0f}, {fx(0.0f), fy - 30.0f}, lvl(5));
+            for (int i = -22; i < 24; i += 4) DrawPixel(static_cast<int>(fx(static_cast<float>(i))), y - 2, lvl(5, 0.6f));
+            DrawRectangle(x - 27, y, 54, 1, lvl(0, 0.7f));
+        } else if (prop.kind == "lantern") {
+            DrawRectangle(x - 1, y - 44, 2, 44, lvl(3));
+            DrawRectangle(x - 1, y - 44, static_cast<int>(10 * f), 2, lvl(3));
+            int lx = static_cast<int>(fx(8.0f));
+            DrawLine(lx, y - 42, lx, y - 38, lvl(0));
+            DrawRectangle(lx - 3, y - 38, 7, 8, lvl(0));
+            DrawRectangle(lx - 2, y - 37, 5, 6, lvl(7, 0.9f));
+            DrawRectangle(lx - 3, y - 39, 7, 1, lvl(4));
+        } else if (prop.kind == "bench") {
+            DrawRectangle(x - 18, y - 4, 4, 4, lvl(3));
+            DrawRectangle(x + 14, y - 4, 4, 4, lvl(3));
+            DrawRectangle(x - 22, y - 9, 44, 5, lvl(4));
+            DrawRectangle(x - 22, y - 9, 44, 1, lvl(5));
+            DrawRectangle(x - 22, y - 9, 2, 5, lvl(5, 0.6f));
+        } else if (prop.kind == "signpost") {
+            DrawRectangle(x - 1, y - 30, 3, 30, lvl(3));
+            Color plank = lvl(4), edge = lvl(5, 0.8f);
+            DrawRectangle(static_cast<int>(std::min(fx(1.0f), fx(19.0f))), y - 28, 18, 6, plank);
+            tri({fx(19.0f), fy - 28.0f}, {fx(19.0f), fy - 22.0f}, {fx(23.0f), fy - 25.0f}, plank);
+            DrawRectangle(static_cast<int>(std::min(fx(3.0f), fx(15.0f))), y - 26, 12, 1, edge);
+            DrawRectangle(static_cast<int>(std::min(fx(-1.0f), fx(-15.0f))), y - 19, 14, 5, plank);
+            tri({fx(-15.0f), fy - 19.0f}, {fx(-19.0f), fy - 16.5f}, {fx(-15.0f), fy - 14.0f}, plank);
+        }
+    }
+}
+
+void WorldSim::drawSeals(Vec2 origin) const {
+    // A way this build does not open yet is strung shut with crimson thread,
+    // the same thread the dalang's puppets hang from.
+    float t = static_cast<float>(tick_);
+    bool still = services_.settings.reducedMotion;
+    for (const RoomLinkRow& l : room_->data().links) {
+        if (!l.sealed) continue;
+        Rect r = sealRect(l);
+        int x0 = static_cast<int>(roundPx(r.x - origin.x)), y0 = static_cast<int>(roundPx(r.y - origin.y));
+        int w = static_cast<int>(r.w), h = static_cast<int>(r.h);
+        if (x0 > kViewW || x0 + w < 0) continue;
+        if (l.edge == LinkEdge::Door) {
+            // Stone gate: two pillars and a lintel, dark inside, threads across.
+            Color stone{0x3C, 0x26, 0x22, 255}, stoneHi{0x5C, 0x3A, 0x2A, 255};
+            DrawRectangle(x0 + 8, y0 + 14, w - 16, h - 14, rgba(palette::Ink));
+            DrawRectangle(x0, y0 + 6, 10, h - 6, stone);
+            DrawRectangle(x0 + w - 10, y0 + 6, 10, h - 6, stone);
+            DrawRectangle(x0 - 4, y0, w + 8, 10, stone);
+            DrawRectangle(x0 - 4, y0, w + 8, 1, stoneHi);
+            DrawRectangle(x0 + 1, y0 + 10, 1, h - 10, stoneHi);
+            DrawRectangle(x0 + w - 9, y0 + 10, 1, h - 10, stoneHi);
+            for (int i = 0; i < 7; ++i) {
+                float sway = still ? 0.0f : std::sin(t * 0.02f + static_cast<float>(i)) * 1.5f;
+                float a = static_cast<float>(x0 + 12 + i * (w - 24) / 6);
+                DrawLineV({a + sway, static_cast<float>(y0 + 12)}, {a, static_cast<float>(y0 + h)}, rgba(palette::Crimson, 0.85f));
+            }
+            for (int yy = y0 + 24; yy < y0 + h - 6; yy += 20)
+                DrawLineV({static_cast<float>(x0 + 10), static_cast<float>(yy)}, {static_cast<float>(x0 + w - 10), static_cast<float>(yy + 6)},
+                          rgba(palette::Crimson, 0.7f));
+            // A ring sigil on the lintel: three bosses' threads to cut.
+            DrawCircleLines(x0 + w / 2, y0 + 5, 3.5f, rgba(palette::CrimsonHi, 0.9f));
+            continue;
+        }
+        // A shaft mouth in the floor, netted shut.
+        DrawRectangle(x0 + 2, y0, w - 4, std::min(h, 40), rgba(palette::Ink));
+        DrawRectangleGradientV(x0 + 2, y0 + std::min(h, 40), w - 4, 20, rgba(palette::Ink), rgba(palette::Ink, 0.0f));
+        for (int i = 0; i <= w; i += 8) {
+            float sag = still ? 2.0f : 2.0f + std::sin(t * 0.03f + static_cast<float>(i)) * 0.8f;
+            DrawLineV({static_cast<float>(x0 + i), static_cast<float>(y0)}, {static_cast<float>(x0 + i + 10), static_cast<float>(y0) + sag + 3.0f},
+                      rgba(palette::Crimson, 0.9f));
+            DrawLineV({static_cast<float>(x0 + i + 10), static_cast<float>(y0)}, {static_cast<float>(x0 + i), static_cast<float>(y0) + sag + 3.0f},
+                      rgba(palette::Crimson, 0.75f));
+        }
+        DrawRectangle(x0, y0 - 1, w, 1, rgba(palette::CrimsonHi, 0.6f));
     }
 }
 

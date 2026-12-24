@@ -26,7 +26,7 @@ public:
     std::unique_ptr<Entity> create(const SpawnRow& row) const;
 
 private:
-    std::array<Creator, 5> creators_{};
+    std::array<Creator, 6> creators_{};
 };
 
 }  // namespace ss

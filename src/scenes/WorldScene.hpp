@@ -13,7 +13,9 @@ class SpriteLibrary;
 
 class WorldScene final : public Scene {
 public:
-    WorldScene(SceneContext ctx, const SpriteLibrary& sprites);
+    // With a save, the world starts at its campfire; without one (a new
+    // slot, or a developer run) it starts in Settings::startRoom.
+    WorldScene(SceneContext ctx, const SpriteLibrary& sprites, const SaveData* save = nullptr);
 
     void tick(const InputFrame& input) override;
     void render(float alpha) override;
@@ -29,7 +31,13 @@ private:
     const SpriteLibrary& sprites_;
     float lastAlpha_ = 0.0f;
     int areaTitleTicks_ = 0;
+    std::string lastArea_;
+    int savedTicks_ = -1;  // the quiet "Disimpan" line after a rest
 
+    void saveNow(bool announce);
+    void quitToTitle();
+    void drawPrompt();
+    void drawNotice();
     void drawBossIntro();
     void drawRewardCard();
     void drawKelir(int x, int y, float alpha, const AnimClip* figure, int frame, bool flip, int strings);

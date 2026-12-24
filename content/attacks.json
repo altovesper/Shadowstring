@@ -33,6 +33,13 @@
       "attack_hitboxes": [ { "from_tick": 36, "to_tick": 42, "box": [-6, -30, 40, 30] } ]
     },
     {
+      "id": "attack.flying_eye.dive",
+      "startup_ticks": 40, "active_ticks": 36, "recovery_ticks": 50,
+      "damage": 1, "knockback_x": 0, "knockback_y": 0, "hit_stop_ticks": 10, "shake_trauma": 0.30,
+      "telegraph": "flash",
+      "attack_hitboxes": [ { "from_tick": 40, "to_tick": 76, "box": [-10, -26, 22, 22] } ]
+    },
+    {
       "id": "attack.hexer.sweep",
       "startup_ticks": 48, "active_ticks": 12, "recovery_ticks": 42,
       "damage": 1, "knockback_x": 0, "knockback_y": 0, "hit_stop_ticks": 10, "shake_trauma": 0.40,

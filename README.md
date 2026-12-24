@@ -8,7 +8,21 @@ Proyek [SCRIPTA Team](https://scripta.web.id).
 
 ## Status
 
-Riset, model data, dan fondasi desain selesai. Tahap berikutnya: build desktop dan web dari kerangka kosong, lalu gerak inti.
+Irisan yang bisa dimainkan (desktop dan web):
+
+- **Perkemahan Bara** (2 ruang): perapian untuk istirahat (pulihkan nyawa, isi Bara, simpan, musuh kembali), lapak Peta tanpa NPC, gerbang Menara dan sumur ke Makam yang tertutup jujur dengan syaratnya.
+- **Hutan Kelam** (6 ruang, `wood_01` sampai `wood_05` dan arena): mengajarkan lompat, bertarung, lalu Lesat; Goblin, Jamur Racun, Mata Terbang; parit duri, dinding palsu, kantong Keping, dan Jimat di tebing `wood_02`.
+- **Sang Penenung**, bos pertama, tiga fase dengan benang yang putus, hadiah Lesat.
+- **Simpanan tiga slot**: format biner berversi dengan CRC32, cadangan, dan migrasi; berkas di desktop, IndexedDB (IDBFS) di web. Layar Pilih Catatan setelah judul.
+- **Jeda dan Peta**: lanjutkan, peta (ruang yang didatangi, pintu, perapian, bos, posisi), pengaturan (kurangi gerak, guncangan, volume), keluar ke judul.
+- **Validator konten** sebagai uji ctest: keterjangkauan bertahap per kemampuan, bebas kunci mati, pintu dua arah, setiap aset punya baris lisensi di `assets/CREDITS.md`.
+- **Web**: `?embed=1` untuk sematan (layar "Klik untuk bermain", jeda saat tab ditinggal), kontrol sentuh hanya di perangkat sentuh.
+
+Ukuran build web (MinSizeRel, 23 Des 2026): `index.wasm` 696.319 B, `index.data` 279.235 B, `index.js` 179.466 B, `index.html` 6.002 B; total 1,11 MB (sekitar 550 KB dengan gzip).
+
+Uji: `ctest` menjalankan 55 kasus doctest (285 asersi) dan validator konten. `tools/web_check.cjs` dan `tools/web_save_check.cjs` memeriksa konsol pada profil baru, jalan dari hub ke arena, simpan, muat ulang, dan lanjut. Tangkapan ada di [docs/showcase](docs/showcase/README.md).
+
+Belum ada: area setelah Hutan Kelam (jalan ke sana tertutup dengan keterangan), Lompat Ganda dan Cengkeram, Jimat yang bisa dipasang, suara, dan huruf tampilan.
 
 ## Dokumen
 

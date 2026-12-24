@@ -6,8 +6,18 @@ namespace ss {
 
 class AssetCache;
 class ContentDb;
+class SaveSystem;
 class SceneStack;
 struct Settings;
+
+// What the running game remembers across scenes: the save slot in use (0
+// when saving is off, as in --world developer runs) and requests from the
+// page around the canvas.
+struct Session {
+    int slot = 0;
+    bool pauseRequested = false;  // the embedding page lost focus
+    bool embed = false;
+};
 
 // Where the 480x270 view lands on the real screen.
 struct Viewport {
@@ -23,6 +33,8 @@ struct SceneContext {
     const ContentDb& content;
     Settings& settings;
     SceneStack& scenes;
+    SaveSystem& saves;
+    Session& session;
 };
 
 class Scene {

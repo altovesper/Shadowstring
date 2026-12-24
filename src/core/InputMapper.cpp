@@ -28,7 +28,14 @@ bool anyReleased(std::initializer_list<int> keys) {
 
 constexpr float kStickDeadzone = 0.3f;
 
+bool gTouch[static_cast<int>(TouchButton::Count)] = {};
+
 }  // namespace
+
+void setTouchButton(TouchButton button, bool down) {
+    auto i = static_cast<int>(button);
+    if (i >= 0 && i < static_cast<int>(TouchButton::Count)) gTouch[i] = down;
+}
 
 void InputMapper::poll() {
     // Keyboard, docs/FONDASI.md section 6.
@@ -45,7 +52,10 @@ void InputMapper::poll() {
     bool dash = anyPressed({KEY_K, KEY_LEFT_SHIFT, KEY_RIGHT_SHIFT, KEY_C});
     bool heal = anyDown({KEY_L, KEY_V});
     bool confirm = anyPressed({KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J});
-    bool back = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P);
+    bool back = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P) || IsKeyPressed(KEY_BACKSPACE);
+    bool pause = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P);
+    bool map = IsKeyPressed(KEY_TAB) || IsKeyPressed(KEY_M);
+    bool del = IsKeyPressed(KEY_DELETE);
 
     bool keyboardUsed = kx != 0.0f || ky != 0.0f || jumpDown || attack || dash || heal || confirm;
 
@@ -72,8 +82,11 @@ void InputMapper::poll() {
         bool padDash = padDashDown && !prevGamepadDash_;
         prevGamepadDash_ = padDashDown;
         bool padHeal = IsGamepadButtonDown(pad, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT);
-        bool padConfirm = padJumpPressed || IsGamepadButtonPressed(pad, GAMEPAD_BUTTON_MIDDLE_RIGHT);
-        bool padBack = IsGamepadButtonPressed(pad, GAMEPAD_BUTTON_MIDDLE_RIGHT);
+        bool padConfirm = padJumpPressed;
+        bool padBack = IsGamepadButtonPressed(pad, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT);
+        pause = pause || IsGamepadButtonPressed(pad, GAMEPAD_BUTTON_MIDDLE_RIGHT);
+        map = map || IsGamepadButtonPressed(pad, GAMEPAD_BUTTON_MIDDLE_LEFT);
+        del = del || IsGamepadButtonPressed(pad, GAMEPAD_BUTTON_RIGHT_FACE_UP);
 
         bool padUsed = gx != 0.0f || gy != 0.0f || padJumpDown || padAttack || padDashDown || padHeal;
         if (padUsed) lastDevice_ = InputDevice::Gamepad;
@@ -89,7 +102,36 @@ void InputMapper::poll() {
         back = back || padBack;
     }
     if (keyboardUsed) lastDevice_ = InputDevice::Keyboard;
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) confirm = true;
+
+    // Touch buttons from the page, merged as one more device.
+    auto touch = [](TouchButton b) { return gTouch[static_cast<int>(b)]; };
+    auto touchEdge = [&](TouchButton b) { return touch(b) && !prevTouch_[static_cast<int>(b)]; };
+    if (touch(TouchButton::Left)) kx = -1.0f;
+    if (touch(TouchButton::Right)) kx = 1.0f;
+    if (touch(TouchButton::Up)) ky = -1.0f;
+    if (touch(TouchButton::Down)) ky = 1.0f;
+    jumpDown = jumpDown || touch(TouchButton::Jump);
+    jumpPressed = jumpPressed || touchEdge(TouchButton::Jump);
+    jumpReleased = jumpReleased || (!touch(TouchButton::Jump) && prevTouch_[static_cast<int>(TouchButton::Jump)]);
+    attack = attack || touchEdge(TouchButton::Attack);
+    dash = dash || touchEdge(TouchButton::Dash);
+    heal = heal || touch(TouchButton::Heal);
+    confirm = confirm || touchEdge(TouchButton::Jump);
+    back = back || touchEdge(TouchButton::Dash);
+    pause = pause || touchEdge(TouchButton::Pause);
+    map = map || touchEdge(TouchButton::Map);
+    for (int i = 0; i < static_cast<int>(TouchButton::Count); ++i) prevTouch_[i] = gTouch[i];
+
+    // Direction edges for menus.
+    upPressed_ = upPressed_ || (ky < 0.0f && prevY_ >= 0.0f);
+    downPressed_ = downPressed_ || (ky > 0.0f && prevY_ <= 0.0f);
+    leftPressed_ = leftPressed_ || (kx < 0.0f && prevX_ >= 0.0f);
+    rightPressed_ = rightPressed_ || (kx > 0.0f && prevX_ <= 0.0f);
+    prevX_ = kx;
+    prevY_ = ky;
+    pausePressed_ = pausePressed_ || pause;
+    mapPressed_ = mapPressed_ || map;
+    deletePressed_ = deletePressed_ || del;
 
     held_.moveX = kx;
     held_.moveY = ky;
@@ -113,7 +155,15 @@ InputFrame InputMapper::sample() {
     f.confirmPressed = confirmPressed_;
     f.backPressed = backPressed_;
     f.devPressed = devPressed_;
+    f.upPressed = upPressed_;
+    f.downPressed = downPressed_;
+    f.leftPressed = leftPressed_;
+    f.rightPressed = rightPressed_;
+    f.pausePressed = pausePressed_;
+    f.mapPressed = mapPressed_;
+    f.deletePressed = deletePressed_;
     jumpPressed_ = jumpReleased_ = attackPressed_ = dashPressed_ = confirmPressed_ = backPressed_ = devPressed_ = false;
+    upPressed_ = downPressed_ = leftPressed_ = rightPressed_ = pausePressed_ = mapPressed_ = deletePressed_ = false;
     return f;
 }
 

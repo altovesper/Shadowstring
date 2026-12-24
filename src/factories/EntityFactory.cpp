@@ -6,6 +6,7 @@
 #include "entities/Boss.hpp"
 #include "entities/Campfire.hpp"
 #include "entities/Enemy.hpp"
+#include "entities/Pickup.hpp"
 #include "factories/AttackLibrary.hpp"
 #include "factories/SpriteLibrary.hpp"
 
@@ -18,11 +19,20 @@ EntityFactory::EntityFactory(const ContentDb& db, const AttackLibrary& attacks, 
         const FrameData* attack = type->attackId.empty() ? nullptr : &attacks.get(type->attackId);
         const AnimSet* anims = sprites != nullptr ? sprites->find(type->spriteSet) : nullptr;
         auto enemy = std::make_unique<Enemy>(*type, attack, anims, row);
-        enemy->setController(std::make_unique<AiController>());
+        if (type->behavior == Behavior::Flyer) enemy->setController(std::make_unique<FlyerController>());
+        else enemy->setController(std::make_unique<AiController>());
         return enemy;
     });
     registerKind(SpawnKind::Campfire, [](const SpawnRow& row) -> std::unique_ptr<Entity> {
-        return std::make_unique<Campfire>(Vec2{row.x, row.y});
+        return std::make_unique<Campfire>(Vec2{row.x, row.y}, row.id);
+    });
+    registerKind(SpawnKind::Pickup, [&db](const SpawnRow& row) -> std::unique_ptr<Entity> {
+        const PickupRow* p = db.pickup(row.pickupId);
+        if (p == nullptr) throw ContentError("entity_spawns row '" + row.id + "': unknown pickup");
+        return std::make_unique<Pickup>(*p, row.id, Vec2{row.x, row.y});
+    });
+    registerKind(SpawnKind::Shop, [](const SpawnRow& row) -> std::unique_ptr<Entity> {
+        return std::make_unique<Stall>(Vec2{row.x, row.y});
     });
     registerKind(SpawnKind::Boss, [&db, &attacks, sprites](const SpawnRow& row) -> std::unique_ptr<Entity> {
         const BossRow* boss = db.boss(row.bossId);

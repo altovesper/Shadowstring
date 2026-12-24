@@ -1,0 +1,25 @@
+{
+  "pickups": [
+    {
+      "id": "pickup.wood_01.cache",
+      "kind": "shards",
+      "amount": 25,
+      "name_id": "Kantong Keping",
+      "name_en": "Shard pouch"
+    },
+    {
+      "id": "pickup.wood_04.cache",
+      "kind": "shards",
+      "amount": 45,
+      "name_id": "Kantong Keping",
+      "name_en": "Shard pouch"
+    },
+    {
+      "id": "pickup.wood_02.charm",
+      "kind": "charm",
+      "amount": 0,
+      "name_id": "Jimat Lidah Bara",
+      "name_en": "Ember Tongue charm"
+    }
+  ]
+}

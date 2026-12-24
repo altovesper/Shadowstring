@@ -6,8 +6,8 @@
     "ldtk_iid": "",
     "width_tiles": 30,
     "height_tiles": 17,
-    "map_x": 96,
-    "map_y": 0,
+    "map_x": 384,
+    "map_y": -8,
     "is_arena": true,
     "is_dark": false,
     "key_light_x": 120,
@@ -40,8 +40,8 @@
       "edge": "left",
       "span_from": 11,
       "span_to": 14,
-      "target_room_id": "room.wood_01",
-      "target_link_id": "link.wood_01.right"
+      "target_room_id": "room.wood_05",
+      "target_link_id": "link.wood_05.right"
     }
   ],
   "entity_spawns": [

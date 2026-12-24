@@ -11,6 +11,7 @@ enum class EnemyStateId : std::uint8_t { Patrol, Chase, Windup, Strike, Recover,
 
 struct EnemyIntent {
     float moveX = 0.0f;
+    float moveY = 0.0f;  // flyers only
     bool hasTarget = false;
     bool attack = false;
 };
@@ -47,6 +48,9 @@ public:
     int deathTicks_ = 0;
     void walk(float speedScale);
     void applyGravity();
+    bool flyer() const { return archetype_.behavior == Behavior::Flyer; }
+    // A flyer's dive: a straight line at the hero, set when the strike starts.
+    void startDive();
     void facePlayer();
     void finishDeath();
 

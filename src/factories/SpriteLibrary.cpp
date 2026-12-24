@@ -1,5 +1,7 @@
 #include "factories/SpriteLibrary.hpp"
 
+#include <algorithm>
+
 #include "core/AssetCache.hpp"
 #include "raylib.h"
 
@@ -38,6 +40,10 @@ SpriteLibrary::SpriteLibrary(AssetCache& assets) {
         // and scaled by 4/3 to the same figure height (tools/derive_hero_dash.py):
         // 187 x 187 frames, feet at (88, 103).
         s[AnimId::Dash] = strip(assets, "assets/derived/hero-dash.png", 187, 187, 30.0f, true, {88.0f, 103.0f});
+        // Resting at a fire: the first four frames of the death strip end on a
+        // kneel with the sword planted, so the clip stops there and holds.
+        s[AnimId::Rest] = strip(assets, dir + "Death.png", 180, 180, 9.0f, false, pivot);
+        s[AnimId::Rest].frameCount = std::min(4, s[AnimId::Rest].frameCount);
         sets_["hero"] = s;
     }
     const std::string monsters = "assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/";
@@ -52,6 +58,19 @@ SpriteLibrary::SpriteLibrary(AssetCache& assets) {
         s[AnimId::Hurt] = strip(assets, dir + "Take Hit.png", 150, 150, 18.0f, false, pivot);
         s[AnimId::Death] = strip(assets, dir + "Death.png", 150, 150, 9.0f, false, pivot);
         sets_[key] = s;
+    }
+    {
+        // Flying Eye from the same pack: 150 x 150 frames. It has no feet, so
+        // the pivot puts the eye's centre 15 px above the actor's anchor.
+        const std::string dir = monsters + "Flying eye/";
+        const Vec2 pivot{77.0f, 91.0f};
+        AnimSet s;
+        s[AnimId::Idle] = strip(assets, dir + "Flight.png", 150, 150, 12.0f, true, pivot);
+        s[AnimId::Run] = strip(assets, dir + "Flight.png", 150, 150, 14.0f, true, pivot);
+        s[AnimId::Attack1] = strip(assets, dir + "Attack.png", 150, 150, 12.0f, false, pivot);
+        s[AnimId::Hurt] = strip(assets, dir + "Take Hit.png", 150, 150, 18.0f, false, pivot);
+        s[AnimId::Death] = strip(assets, dir + "Death.png", 150, 150, 8.0f, false, pivot);
+        sets_["luizmelo.flying_eye"] = s;
     }
     {
         // Evil Wizard 2 (LuizMelo, CC0): 250 x 250 frames, feet at (132, 167),

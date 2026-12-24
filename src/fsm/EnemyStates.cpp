@@ -53,6 +53,8 @@ public:
     Id tick(Enemy& e) override {
         e.body.velocity.x = approach(e.body.velocity.x, 0.0f, kDecel * e.ctx().dt);
         e.applyGravity();
+        // A flyer rears back a little before it dives.
+        if (e.flyer()) e.body.velocity.y = -10.0f;
         int t = e.attackBox().tick();
         // Second flash just before the blade comes out.
         if (t == e.attack_->startup - 6) e.telegraphTicks_ = 3;
@@ -64,9 +66,15 @@ public:
 
 class StrikeState final : public EState {
 public:
-    void enter(Enemy& e) override { e.body.velocity.x = sign(e.facing) * e.archetype().moveSpeed * 1.4f; }
+    void enter(Enemy& e) override {
+        if (e.flyer()) e.startDive();
+        else e.body.velocity.x = sign(e.facing) * e.archetype().moveSpeed * 1.4f;
+    }
     Id tick(Enemy& e) override {
-        e.body.velocity.x = approach(e.body.velocity.x, 0.0f, kDecel * e.ctx().dt);
+        // A dive keeps its line until the window closes, slowing a little.
+        float decel = e.flyer() ? kDecel * 0.25f : kDecel;
+        e.body.velocity.x = approach(e.body.velocity.x, 0.0f, decel * e.ctx().dt);
+        if (e.flyer()) e.body.velocity.y = approach(e.body.velocity.y, 0.0f, decel * e.ctx().dt);
         e.applyGravity();
         if (e.attackBox().tick() >= e.attack_->activeEnd() - 1) return Id::Recover;
         return Id::Strike;

@@ -61,7 +61,7 @@ E parseEnum(const std::string& value, const std::array<const char*, N>& names, c
     fail(table, row, std::string("column `") + field + "` is '" + value + "', expected one of: " + allowed);
 }
 
-constexpr std::array<const char*, 5> kSpawnKinds{"enemy", "boss", "pickup", "campfire", "hazard"};
+constexpr std::array<const char*, 6> kSpawnKinds{"enemy", "boss", "pickup", "campfire", "hazard", "shop"};
 constexpr std::array<const char*, 3> kRespawn{"on_rest", "never", "on_enter"};
 constexpr std::array<const char*, 5> kBehaviors{"patrol", "chase", "flyer", "ambush", "turret"};
 constexpr std::array<const char*, 5> kTelegraphs{"none", "flash", "shadow_grow", "floor_glow", "sound"};
@@ -122,8 +122,8 @@ RoomData parseRoom(const json& doc) {
         if (static_cast<int>(line.size()) != row.widthTiles)
             fail(table, row.id, "tile row " + std::to_string(y) + " is " + std::to_string(line.size()) +
                                     " wide, width_tiles says " + std::to_string(row.widthTiles));
-        if (line.find_first_not_of(".#") != std::string::npos)
-            fail(table, row.id, "tile row " + std::to_string(y) + " may only contain '.' and '#'");
+        if (line.find_first_not_of(".#^F") != std::string::npos)
+            fail(table, row.id, "tile row " + std::to_string(y) + " may only contain '.', '#', '^' (thorns) and 'F' (false wall)");
     }
 
     for (const json& l : doc.value("room_links", json::array())) {
@@ -139,6 +139,7 @@ RoomData parseRoom(const json& doc) {
         link.requiredAbilityId = optString(l, "required_ability_id");
         link.requiredBosses = opt(l, "required_bosses", 0);
         link.oneWay = opt(l, "one_way", false);
+        link.sealed = opt(l, "sealed", false);
         room.links.push_back(std::move(link));
     }
 
@@ -174,7 +175,8 @@ RoomData parseRoom(const json& doc) {
                 break;
             case SpawnKind::Campfire:
             case SpawnKind::Hazard:
-                if (e || b || p) fail(t, sp.id, "kind campfire or hazard takes no foreign key");
+            case SpawnKind::Shop:
+                if (e || b || p) fail(t, sp.id, "kind campfire, hazard or shop takes no foreign key");
                 break;
         }
         float maxX = static_cast<float>(row.widthTiles * 16);
@@ -182,9 +184,17 @@ RoomData parseRoom(const json& doc) {
         if (sp.x < 0 || sp.y < 0 || sp.x >= maxX || sp.y > maxY) fail(t, sp.id, "position lies outside the room");
         int tx = static_cast<int>(sp.x) / 16;
         int ty = static_cast<int>(sp.y - 1.0f) / 16;
-        if (ty >= 0 && ty < row.heightTiles && room.tiles[ty][tx] == '#')
-            fail(t, sp.id, "position is inside a solid tile; move it above the floor");
+        if (ty >= 0 && ty < row.heightTiles && (room.tiles[ty][tx] == '#' || room.tiles[ty][tx] == '^'))
+            fail(t, sp.id, "position is inside a solid or thorn tile; move it above the floor");
         room.spawns.push_back(std::move(sp));
+    }
+    for (const json& p : doc.value("props", json::array())) {
+        PropRow prop;
+        prop.kind = req<std::string>(p, "kind", "props", row.id);
+        prop.x = req<float>(p, "x", "props", row.id);
+        prop.y = req<float>(p, "y", "props", row.id);
+        prop.flip = opt(p, "flip", false);
+        room.props.push_back(std::move(prop));
     }
     return room;
 }
@@ -198,8 +208,41 @@ ContentDb ContentDb::loadFromDirectory(const std::string& root) {
     for (const json& roomFile : readJsonFile(root + "areas.json").value("room_files", json::array()))
         db.addRoom(readJsonFile(root + roomFile.get<std::string>()));
     db.addBosses(readJsonFile(root + "bosses.json"));
+    db.addPickups(readJsonFile(root + "pickups.json"));
+    db.addAbilities(readJsonFile(root + "abilities.json"));
     db.validate();
     return db;
+}
+
+void ContentDb::addPickups(const json& doc) {
+    for (const json& p : doc.value("pickups", json::array())) {
+        PickupRow row;
+        const std::string t = "pickups";
+        row.id = req<std::string>(p, "id", t, "?");
+        std::string kind = req<std::string>(p, "kind", t, row.id);
+        if (kind == "shards") row.kind = PickupKind::Shards;
+        else if (kind == "charm") row.kind = PickupKind::Charm;
+        else fail(t, row.id, "column `kind` is '" + kind + "', expected one of: shards, charm");
+        row.amount = opt(p, "amount", 0);
+        row.nameId = req<std::string>(p, "name_id", t, row.id);
+        row.nameEn = req<std::string>(p, "name_en", t, row.id);
+        if (row.kind == PickupKind::Shards && row.amount <= 0) fail(t, row.id, "a Keping cache needs amount > 0");
+        if (!pickups_.emplace(row.id, row).second) fail(t, row.id, "duplicate primary key");
+    }
+}
+
+void ContentDb::addAbilities(const json& doc) {
+    for (const json& a : doc.value("abilities", json::array())) {
+        AbilityRow row;
+        const std::string t = "abilities";
+        row.id = req<std::string>(a, "id", t, "?");
+        row.nameId = req<std::string>(a, "name_id", t, row.id);
+        row.nameEn = req<std::string>(a, "name_en", t, row.id);
+        row.classKey = req<std::string>(a, "class_key", t, row.id);
+        row.sortOrder = req<int>(a, "sort_order", t, row.id);
+        row.hintId = optString(a, "hint_id");
+        if (!abilities_.emplace(row.id, row).second) fail(t, row.id, "duplicate primary key");
+    }
 }
 
 void ContentDb::addAreas(const json& doc) {
@@ -219,6 +262,9 @@ void ContentDb::addAreas(const json& doc) {
         row.fogOpacity = opt(a, "fog_opacity", 0.0f);
         if (!areas_.emplace(row.id, row).second) fail("areas", row.id, "duplicate primary key");
     }
+    // Rooms named in docs/FLOW.md that this slice does not build yet. A
+    // sealed link may point at one of these and nothing else.
+    for (const json& r : doc.value("planned_rooms", json::array())) plannedRooms_.insert(r.get<std::string>());
 }
 
 void ContentDb::addBackdrops(const json& doc) {
@@ -430,13 +476,28 @@ void ContentDb::validate() const {
                 fail("entity_spawns", s.id, "a boss can only spawn in an arena room");
             if (s.kind == SpawnKind::Boss && !bosses_.contains(s.bossId))
                 fail("entity_spawns", s.id, "boss_id '" + s.bossId + "' does not exist");
+            if (s.kind == SpawnKind::Pickup && !pickups_.contains(s.pickupId))
+                fail("entity_spawns", s.id, "pickup_id '" + s.pickupId + "' does not exist");
         }
         // R2: every link has a partner that points back, on the opposite edge, with the same span.
         for (const RoomLinkRow& l : r.links) {
+            if (l.spanFrom >= l.spanTo) fail("room_links", l.id, "span_from must be below span_to");
+            int edgeLen = l.edge == LinkEdge::Left || l.edge == LinkEdge::Right ? r.row.heightTiles : r.row.widthTiles;
+            if (l.spanFrom < 0 || l.spanTo > edgeLen) fail("room_links", l.id, "span lies outside the room edge");
+            if (l.sealed) {
+                // The far side is not built yet: it must be a room FLOW plans, never a built one.
+                if (rooms_.contains(l.targetRoomId))
+                    fail("room_links", l.id, "is sealed but '" + l.targetRoomId + "' is built; open the link instead");
+                if (!plannedRooms_.contains(l.targetRoomId))
+                    fail("room_links", l.id, "sealed link targets '" + l.targetRoomId + "', which is not in planned_rooms");
+                continue;
+            }
+            // The engine walks through side edges only in this build.
+            if (l.edge != LinkEdge::Left && l.edge != LinkEdge::Right)
+                fail("room_links", l.id, "only left and right links can be walked in this build; seal it or move it");
             const RoomData* target = room(l.targetRoomId);
             if (target == nullptr || l.targetRoomId == id)
                 fail("room_links", l.id, "target_room_id '" + l.targetRoomId + "' is missing or the same room");
-            if (l.spanFrom >= l.spanTo) fail("room_links", l.id, "span_from must be below span_to");
             const RoomLinkRow* back = nullptr;
             for (const RoomLinkRow& t : target->links)
                 if (t.id == l.targetLinkId) back = &t;
@@ -501,6 +562,16 @@ void ContentDb::validate() const {
         if (!bosses_.contains(p.bossId)) fail("boss_phases", id, "boss_id '" + p.bossId + "' does not exist");
     for (const auto& [id, a] : bossAttacks_)
         if (!phases_.contains(a.phaseId)) fail("boss_attacks", id, "phase_id '" + a.phaseId + "' does not exist");
+}
+
+const AbilityRow* ContentDb::ability(const std::string& id) const {
+    auto it = abilities_.find(id);
+    return it == abilities_.end() ? nullptr : &it->second;
+}
+
+const PickupRow* ContentDb::pickup(const std::string& id) const {
+    auto it = pickups_.find(id);
+    return it == pickups_.end() ? nullptr : &it->second;
 }
 
 const BossRow* ContentDb::boss(const std::string& id) const {
