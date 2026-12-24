@@ -242,15 +242,64 @@
       g.putImageData(out, 0, 0);
     }).catch(function () { /* the caption still says what it would show */ });
   }
+  // painted together when the world section comes near: some previews sit
+  // in hidden tab panels, which an observer on the canvas would never see
+  var lutScope = document.querySelector('[data-areas]');
   if (luts.length) {
-    if ('IntersectionObserver' in window) {
+    if ('IntersectionObserver' in window && lutScope) {
       var lio = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) { if (e.isIntersecting) { lio.unobserve(e.target); paintLut(e.target); } });
-      }, { rootMargin: '400px 0px' });
-      luts.forEach(function (cv) { lio.observe(cv); });
+        if (entries.some(function (e) { return e.isIntersecting; })) { lio.disconnect(); luts.forEach(paintLut); }
+      }, { rootMargin: '500px 0px' });
+      lio.observe(lutScope);
     } else {
       luts.forEach(paintLut);
     }
+  }
+
+  // ------------------------------------------------------------ area tabs
+  // On wide screens the five areas become a list beside one framed screen.
+  // Narrow screens keep them stacked, which reads better on a phone.
+  var stage = document.querySelector('[data-areas]');
+  if (stage) {
+    var tablist = stage.querySelector('[data-tablist]');
+    var tabs = Array.prototype.slice.call(stage.querySelectorAll('[role="tab"]'));
+    var panels = tabs.map(function (tb) { return document.getElementById(tb.getAttribute('aria-controls')); });
+    var wide = window.matchMedia('(min-width: 901px)');
+    var current = 0;
+    var select = function (i, focus) {
+      current = i;
+      tabs.forEach(function (tb, k) {
+        var on = k === i;
+        tb.setAttribute('aria-selected', on ? 'true' : 'false');
+        tb.tabIndex = on ? 0 : -1;
+        if (stage.classList.contains('is-tabbed')) panels[k].hidden = !on;
+      });
+      if (focus) tabs[i].focus();
+    };
+    var mode = function () {
+      var on = wide.matches;
+      stage.classList.toggle('is-tabbed', on);
+      tablist.hidden = !on;
+      panels.forEach(function (pn, k) {
+        if (on) { pn.setAttribute('role', 'tabpanel'); pn.setAttribute('aria-labelledby', tabs[k].id); pn.tabIndex = 0; pn.hidden = k !== current; }
+        else { pn.removeAttribute('role'); pn.setAttribute('aria-labelledby', 'h-' + tabs[k].id.slice(4)); pn.removeAttribute('tabindex'); pn.hidden = false; }
+      });
+    };
+    tabs.forEach(function (tb, i) {
+      tb.addEventListener('click', function () { select(i, false); });
+      tb.addEventListener('keydown', function (e) {
+        var n = tabs.length, to = -1;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') to = (i + 1) % n;
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') to = (i - 1 + n) % n;
+        else if (e.key === 'Home') to = 0;
+        else if (e.key === 'End') to = n - 1;
+        if (to < 0) return;
+        e.preventDefault();
+        select(to, true);
+      });
+    });
+    mode();
+    if (wide.addEventListener) wide.addEventListener('change', mode);
   }
 
   // ----------------------------------------------------------------- pagers

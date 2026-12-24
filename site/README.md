@@ -8,10 +8,10 @@ Halaman statis tanpa pustaka dan tanpa permintaan ke luar: HTML, CSS, dan JavaSc
 |---|---|
 | `index.html` | Seluruh halaman. Diagram kelas dan ERD ditanam sebagai SVG di antara penanda `<!-- diagram:class -->` dan `<!-- diagram:erd -->` |
 | `css/site.css` | Token warna dan huruf dari `docs/ART_DIRECTION.md` |
-| `js/px.js` | Bagian bersama kedua adegan kanvas: pemuat gambar, lembar siluet, garis piksel, tali verlet, api piksel, bara, tangan Sang Dalang dan palang kendali |
+| `js/px.js` | Bagian bersama kedua adegan kanvas: pemuat gambar, lembar siluet, garis piksel, tali verlet, api piksel, nyala api unggun, bara, lengan dan tangan Sang Dalang, palang kendali |
 | `js/stage.js` | Adegan hero: lapis Hutan Kelam, kelir di tengah hutan, api unggun yang melempar bayang Pahlawan dan Sang Penenung ke kelir, tangan Sang Dalang yang memegang palang, tiga benang verlet. Kanvas 270 px seperti game, nearest-neighbour. Satu pembukaan (api menyala, palang turun), lalu hanya gerak ambien; berhenti saat tidak terlihat, saat game dimainkan, atau saat `prefers-reduced-motion` (satu gambar diam) |
 | `js/show.js` | Prolog sebagai pertunjukan bayang: posisi gulir menjadi jam (tujuh adegan, satu per baris), semua tokoh siluet dari lembar sprite game. Gambar baru dimuat saat bagian ini mendekat. Mode tanpa gerak: satu adegan akhir dan semua baris sebagai teks |
-| `js/site.js` | Pemutar game di hero (bingkai tumbuh dari kelir di adegan), demo benang, penampil lapis, pratinjau shader palet, paginasi |
+| `js/site.js` | Pemutar game di hero (bingkai tumbuh dari kelir di adegan), tab lima area di layar lebar, demo benang, penampil lapis, pratinjau shader palet, paginasi |
 | `assets/game/` | Salinan lapis latar dan sprite dari paket aset game (lisensi di tabel Kredit) |
 | `assets/shots/` | Tangkapan layar build nyata, WebP 1200 × 675 |
 | `assets/fonts/` | Subset woff2 Cinzel, IM Fell English, Silkscreen, IBM Plex Mono, beserta lisensi OFL |
