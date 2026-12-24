@@ -59,6 +59,10 @@
   var touchEl = document.getElementById('touch');
   var params = new URLSearchParams(location.search);
   var embed = params.get('embed') === '1';
+  // autostart=1: the parent page already asked for a click (its own play
+  // button) before creating this frame, so skip the kelir and start at once.
+  // The parent should focus the iframe so keys reach the game.
+  var autostart = embed && params.get('autostart') === '1';
   var isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
   var safe = { l: 'env(safe-area-inset-left, 0px)', r: 'env(safe-area-inset-right, 0px)', b: 'env(safe-area-inset-bottom, 0px)', t: 'env(safe-area-inset-top, 0px)' };
   var args = [];
@@ -82,7 +86,12 @@
     onRuntimeInitialized: function () {
       ready = true;
       statusEl.hidden = true;
-      if (embed) showPlay(isTouch ? 'Ketuk untuk bermain' : 'Klik untuk bermain'); else Module.canvas.focus();
+      if (embed && !autostart) {
+        showPlay(isTouch ? 'Ketuk untuk bermain' : 'Klik untuk bermain');
+      } else {
+        Module.canvas.focus();
+        if (autostart) tryEarlyAudio();
+      }
     }
   };
 
@@ -128,6 +137,19 @@
     Module.ssAudioUnlocked = true;
   }
   ['pointerdown', 'keydown', 'touchend'].forEach(function (t) { window.addEventListener(t, unlockAudio, true); });
+  // Autostarted inside a page that was clicked: open audio now only when the
+  // browser says it will be allowed (an AudioContext refused here would warn
+  // in the console). Otherwise the game plays silent until the first key or
+  // tap inside the frame, through unlockAudio above.
+  function tryEarlyAudio() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || Module.ssAudioUnlocked) return;
+    var allowed = (navigator.getAutoplayPolicy && navigator.getAutoplayPolicy('audiocontext') === 'allowed') ||
+      (navigator.userActivation && navigator.userActivation.hasBeenActive);
+    if (!allowed) return;
+    Module.ssAudioCtx = new Ctx({ latencyHint: 'interactive' });
+    Module.ssAudioUnlocked = true;
+  }
 
   // Touch: on-screen buttons on touch devices only, sent to the game by id
   // (src/core/Input.hpp, TouchButton).
