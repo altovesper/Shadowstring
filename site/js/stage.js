@@ -1,86 +1,106 @@
-// Hero scene: the Hutan Kelam backdrop drawn the way the game draws it.
-// A canvas 300 px tall (the game renders at 480 x 270) is scaled up with
-// nearest-neighbour sampling, so the pixels on the page match the game.
-// Layer depth factors are the defaults from docs/ART_DIRECTION.md section 7.
+// Hero scene: a shadow play staged in the Hutan Kelam.
+// The game's forest layers form the set. A lit screen (kelir) stands in the
+// clearing; a campfire in front of it throws the Pahlawan's shadow and the
+// Penenung's shadow onto the cloth. The Puppeteer's hand holds the control
+// bar above, and the three strings are verlet ropes, so the puppet swings
+// when the hand moves. The canvas is 270 px tall like the game (480 x 270)
+// and is scaled up with nearest-neighbour sampling.
 (function () {
   'use strict';
 
+  var SS = window.SS;
   var canvas = document.querySelector('[data-stage]');
-  if (!canvas || !canvas.getContext) return;
+  var hero = document.querySelector('[data-hero]');
+  if (!SS || !canvas || !canvas.getContext) return;
   var ctx = canvas.getContext('2d');
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var hasFilter = 'filter' in ctx;
 
-  var H = 300;               // internal height in game pixels
-  var LAYER_H = 360;         // Val_DeMar layer height
   var DEPTH = [0.02, 0.12, 0.28, 0.48, 0.72];
-  var FOG = [0.34, 0.24, 0.15, 0.07, 0];   // fog mixed in after each layer
-  var FRONT = 1.35;
+  var FOG = [0.34, 0.24, 0.15, 0.07, 0];
   var MIST = 'rgb(98,105,129)';
+  var SHADOW = '#2a130c';
+  // Penenung hooks, relative to its feet (the sprite is mirrored to face left)
+  var HOOKS = [[-22, -64], [-3, -90], [24, -60]];
+
+  var img = null, sil = {}, handSprite = null, front = null, fog = null;
+  var W = 480, H = 270, G = 246, LB = 270, portrait = false;
+  var L = {};                       // layout, in internal pixels
+  var fire = new SS.Fire(21, 34, 11);
+  var embers = new SS.Embers(48, 5);
+  var ropes = [new SS.Rope(12), new SS.Rope(12), new SS.Rope(12)];
+  var body = { x: 0, y: 0, vx: 0, vy: 0 };
+  var ptrX = 0, ptrY = 0, ptrTX = 0, ptrTY = 0, scrollK = 0;
+  var running = false, visible = true, held = false, raf = 0, last = 0, t0 = 0;
+  var intro = 0;                    // 0..1 over the opening
+  var emitAcc = 0;
 
   var files = {
-    l1: 'assets/game/forest-1.png', l2: 'assets/game/forest-2.png',
-    l3: 'assets/game/forest-3.png', l4: 'assets/game/forest-4.png',
-    l5: 'assets/game/forest-5.png',
+    l1: 'assets/game/forest-1.png', l2: 'assets/game/forest-2.png', l3: 'assets/game/forest-3.png',
+    l4: 'assets/game/forest-4.png', l5: 'assets/game/forest-5.png',
     hero: 'assets/game/hero-idle.png', hexer: 'assets/game/hexer-idle.png'
   };
-  var img = {};
-  var W = 480;
-  var front = null;          // layer 5 bushes, doubled and darkened
-  var cam = 0, pointer = 0;
-  var running = false, visible = true, held = false, last = 0, raf = 0, t0 = 0;
-  var motes = [];
-
-  // Deterministic random so the first frame looks the same on every load.
-  var seed = 1919;
-  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-
-  function load() {
-    var keys = Object.keys(files);
-    return Promise.all(keys.map(function (k) {
-      return new Promise(function (ok, fail) {
-        var i = new Image();
-        i.onload = function () { img[k] = i; ok(); };
-        i.onerror = fail;
-        i.src = files[k];
-      });
-    }));
-  }
 
   function makeFront() {
-    var c = document.createElement('canvas');
-    // Only the bushes between the two trunks: a doubled trunk would read
-    // as a flat block in front of the camera.
-    c.width = 496; c.height = 152;
-    var g = c.getContext('2d');
+    // the layer 5 bushes between the trunks, doubled and nearly black
+    var c = SS.canvas(496, 152), g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
     g.drawImage(img.l5, 204, 284, 248, 76, 0, 0, 496, 152);
     g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = 'rgba(7,9,16,.84)';
+    g.fillStyle = 'rgba(6,7,13,.9)';
     g.fillRect(0, 0, 496, 152);
     front = c;
   }
 
-  function size() {
-    var r = canvas.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    var aspect = r.width / r.height;
-    W = Math.max(160, Math.round(H * aspect));
-    canvas.width = W; canvas.height = H;
-    ctx.imageSmoothingEnabled = false;
-    motes = [];
-    for (var i = 0; i < 26; i++) motes.push(newMote(true));
+  function makeFog() {
+    // soft banks of mist from a few summed sines, quantised to 4 alpha steps
+    var w = 512, h = 34, c = SS.canvas(w, h), g = c.getContext('2d');
+    var d = g.createImageData(w, h), a = d.data;
+    for (var y = 0; y < h; y++) {
+      var vy = 1 - Math.abs(y - h * 0.55) / (h * 0.55);
+      for (var x = 0; x < w; x++) {
+        var u = x / w * Math.PI * 2;
+        var n = 0.5 + 0.25 * Math.sin(u * 3 + 1.3) + 0.15 * Math.sin(u * 7 + y * 0.21) + 0.1 * Math.sin(u * 13 - y * 0.4);
+        var v = Math.max(0, n * vy * 1.5 - 0.35);
+        v = Math.round(v * 4) / 4;
+        var p = (y * w + x) * 4;
+        a[p] = 98; a[p + 1] = 105; a[p + 2] = 129; a[p + 3] = Math.min(255, v * 150);
+      }
+    }
+    g.putImageData(d, 0, 0);
+    fog = c;
   }
 
-  function newMote(anywhere) {
-    var ember = rnd() < 0.45;
-    return {
-      x: rnd() * W,
-      y: anywhere ? rnd() * H : H - 10 - rnd() * 30,
-      vy: -(ember ? 6 + rnd() * 10 : 2 + rnd() * 4),
-      vx: (rnd() - 0.3) * 4,
-      ph: rnd() * 6.28,
-      ember: ember
-    };
+  function layout() {
+    var r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var aspect = r.width / r.height;
+    portrait = aspect < 0.95;
+    if (portrait) {
+      W = 240; H = Math.round(W / aspect); G = Math.round(H * 0.5); LB = G + 24;
+    } else {
+      H = 270; W = Math.max(300, Math.round(H * aspect)); G = H - 24; LB = H;
+    }
+    canvas.width = W; canvas.height = H;
+    ctx.imageSmoothingEnabled = false;
+    if (portrait) {
+      L.fireX = Math.round(W * 0.23);
+      L.sx0 = Math.round(W * 0.36); L.sx1 = W - 6;
+      L.cam0 = -96;
+    } else {
+      L.fireX = Math.round(W * 0.5);
+      L.sx0 = Math.round(W * 0.555); L.sx1 = Math.min(W - 10, L.sx0 + 196);
+      L.cam0 = 0;
+    }
+    L.sy0 = G - 150; L.sy1 = G - 4;
+    L.heroX = L.fireX + 34;
+    L.pupX = Math.round((L.sx0 + L.sx1) / 2 + 12);
+    L.pupY = G - 20;
+    L.barY = Math.max(30, L.sy0 - 42);
+    L.fireY = G - 4;
+    body.x = L.pupX; body.y = L.pupY;
+    ropes.forEach(function (rp) { rp.ready = false; });
+    return true;
   }
 
   function tile(im, ox, y) {
@@ -89,126 +109,280 @@
     for (; x < W; x += w) ctx.drawImage(im, x, y);
   }
 
-  // 1 px lines stepped by hand: canvas strokes would blur on a pixel canvas.
-  function thread(x0, y0, x1, y1, color) {
-    ctx.fillStyle = color;
-    var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0;
-    for (var i = 0; i <= n; i++) {
-      var k = n ? i / n : 0;
-      ctx.fillRect(Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k), 1, 1);
-    }
+  function barPose(t) {
+    // the hand drifts and leans with the pointer; the intro lowers it in
+    var ease = 1 - Math.pow(1 - intro, 3);
+    var bx = L.pupX + Math.sin(t * 0.47) * 5 + ptrX * 9;
+    var by = L.barY + Math.sin(t * 0.83) * 2 - (1 - ease) * (L.barY + 80);
+    var tilt = Math.sin(t * 0.61) * 0.07 + ptrX * 0.12;
+    return { x: bx, y: by, tilt: tilt };
   }
 
-  function draw(t) {
-    var top = H - LAYER_H;
-    var ground = H - 26;
-    var c = cam + pointer;
-    for (var i = 0; i < 5; i++) {
-      tile(img['l' + (i + 1)], -c * DEPTH[i], top);
+  function simulate(dt, t) {
+    var bp = barPose(t);
+    // the puppet's body: a damped spring under the bar, so it lags and swings
+    var tx = bp.x + 2, ty = bp.y + (L.pupY - L.barY);
+    var sub = 4, h = dt / sub;
+    for (var s = 0; s < sub; s++) {
+      body.vx += ((tx - body.x) * 9 - body.vx * 1.6) * h;
+      body.vy += ((ty - body.y) * 14 - body.vy * 2.4) * h;
+      body.x += body.vx * h; body.y += body.vy * h;
+    }
+    var ends = SS.bar({ fillRect: function () {} }, bp.x, bp.y, 30, bp.tilt);
+    var tops = [[ends[0], ends[1]], [bp.x, bp.y + 4], [ends[2], ends[3]]];
+    var wind = Math.sin(t * 0.9) * 6;
+    for (var i = 0; i < 3; i++) {
+      var hk = HOOKS[i];
+      ropes[i].step(tops[i][0], tops[i][1], body.x + hk[0], body.y + hk[1], dt, wind);
+    }
+    fire.heat = Math.min(1, Math.max(0, (intro - 0.1) * 1.6));
+    fire.update(dt);
+    embers.update(dt, t);
+    if (fire.heat > 0.4) {
+      emitAcc += dt * 16 * fire.heat;
+      while (emitAcc > 1) { embers.spawn(L.fireX, L.fireY - 18, 10); emitAcc -= 1; }
+    }
+    return bp;
+  }
+
+  function puppet(sheet, frame, fx, fy) {
+    // Penenung idle frame, mirrored to face the Pahlawan; feet at (fx, fy)
+    ctx.save();
+    ctx.translate(Math.round(fx), 0); ctx.scale(-1, 1);
+    ctx.drawImage(sheet, frame * 250, 0, 250, 250, -136, Math.round(fy) - 167, 250, 250);
+    ctx.restore();
+  }
+
+  function draw(t, bp) {
+    var fl = SS.flicker(t);
+    var lit = Math.min(1, Math.max(0, (intro - 0.05) * 1.4)) * fl;
+    var c = ptrX * 12 + Math.sin(t * 0.21) * 4;
+    var cl = c + L.cam0;   // the set can be slid to frame the actors
+    var vy = Math.round(scrollK * 10 + ptrY * 2 + Math.sin(t * 0.33) * 1);
+    var top = LB - 360;
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#0d1222';
+    ctx.fillRect(0, 0, W, H);
+
+    // set: layers 1 to 4 with depth fog
+    for (var i = 0; i < 4; i++) {
+      tile(img['l' + (i + 1)], -cl * DEPTH[i], top + Math.round(vy * DEPTH[i]));
       if (FOG[i]) { ctx.globalAlpha = FOG[i]; ctx.fillStyle = MIST; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     }
+    // far mist bank
+    if (fog) {
+      ctx.globalAlpha = 0.5;
+      tile(fog, -cl * 0.4 - t * 2.5, G - 70 + Math.round(vy * 0.4));
+      ctx.globalAlpha = 1;
+    }
 
-    // ground of the play layer
-    ctx.fillStyle = '#0c1120';
-    ctx.fillRect(0, ground, W, H - ground);
-    ctx.fillStyle = '#1b2440';
-    ctx.fillRect(0, ground, W, 1);
+    // the kelir, its frame, and the shadows on it
+    var so = Math.round(-c * 0.6);
+    var sx0 = L.sx0 + so, sx1 = L.sx1 + so, sy0 = L.sy0 + Math.round(vy * 0.6), sy1 = L.sy1;
+    var sw = sx1 - sx0, sh = sy1 - sy0;
+    // glow spilling around the screen into the fog
+    ctx.globalCompositeOperation = 'lighter';
+    var halo = ctx.createRadialGradient(sx0 + sw * 0.4, sy0 + sh * 0.6, 4, sx0 + sw * 0.4, sy0 + sh * 0.6, sw * 0.95);
+    halo.addColorStop(0, 'rgba(240,160,75,' + (0.34 * lit).toFixed(3) + ')');
+    halo.addColorStop(1, 'rgba(240,160,75,0)');
+    ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
 
-    var portrait = W < H;
-    var heroX = Math.round(W * (portrait ? 0.30 : 0.53));
-    var hexX = Math.round(W * (portrait ? 0.70 : 0.76));
-
-    // Pahlawan, idle, 11 frames at 10 fps
-    var hf = Math.floor(t * 10) % 11;
-    ctx.drawImage(img.hero, hf * 180, 0, 180, 180, heroX - 97, ground - 114, 180, 180);
-
-    // Sang Penenung on three strings, swaying at 0.5 Hz with a slow bob
-    var sway = Math.sin(t * Math.PI) * 3;
-    var bob = Math.round(Math.sin(t * 1.3) * 3);
-    var feet = ground - 46 + bob;
-    var fx = hexX + Math.round(sway);
-    var xf = Math.floor(t * 8) % 8;
-    // the sprite faces right; mirror it so it faces the hero
     ctx.save();
-    ctx.translate(fx, 0); ctx.scale(-1, 1);
-    ctx.drawImage(img.hexer, xf * 250, 0, 250, 250, -137, feet - 167, 250, 250);
+    ctx.beginPath(); ctx.rect(sx0, sy0, sw, sh); ctx.clip();
+    var kg = ctx.createRadialGradient(sx0 + sw * 0.38, sy0 + sh * 0.62, 2, sx0 + sw * 0.45, sy0 + sh * 0.5, sw * 0.78);
+    kg.addColorStop(0, '#FFD9A0'); kg.addColorStop(0.32, '#F0A04B'); kg.addColorStop(0.72, '#7A321A'); kg.addColorStop(1, '#26110C');
+    ctx.fillStyle = kg; ctx.fillRect(sx0, sy0, sw, sh);
+    // weave of the cloth
+    ctx.fillStyle = 'rgba(38,17,12,.07)';
+    for (var wx = sx0 + 1; wx < sx1; wx += 3) ctx.fillRect(wx, sy0, 1, sh);
+    // shadows thrown by the fire: projected from the flame, a little larger
+    var k = 1.32 + (fl - 1) * 0.6;
+    var fX = L.fireX + Math.round(-c), fY = L.fireY;
+    if (hasFilter) ctx.filter = 'blur(0.6px)';
+    ctx.globalAlpha = 0.86;
+    var hx = L.heroX + Math.round(-c);
+    var hf = Math.floor(t * 10) % 11;
+    ctx.drawImage(sil.hero, hf * 180, 0, 180, 180, fX + (hx - 97 - fX) * k, fY + (G - 114 - fY) * k, 180 * k, 180 * k);
+    var xf = Math.floor(t * 8) % 8;
+    var bx = body.x + Math.round(-c * 0.92), by = body.y;
+    ctx.save();
+    ctx.translate(fX + (bx - fX) * k, 0); ctx.scale(-k, k);
+    ctx.drawImage(sil.hexer, xf * 250, 0, 250, 250, -136, (fY + (by - fY) * k) / k - 167, 250, 250);
     ctx.restore();
-    var ay = feet - 167;
-    var anchors = [[fx + 26, ay + 108], [fx - 3, ay + 78], [fx - 22, ay + 104]];
-    for (var a = 0; a < 3; a++) {
-      var tx = hexX + [30, 0, -28][a];
-      thread(tx, -2, anchors[a][0], anchors[a][1], '#B8332E');
-    }
-
-    // motes: embers drifting up from the camp, dust in the moonlight
-    for (var m = 0; m < motes.length; m++) {
-      var p = motes[m];
-      var a2 = 0.35 + 0.35 * Math.sin(t * 3 + p.ph);
-      ctx.globalAlpha = p.ember ? a2 + 0.25 : a2 * 0.5;
-      ctx.fillStyle = p.ember ? (a2 > 0.5 ? '#FFD9A0' : '#F0A04B') : '#E6DCC6';
-      ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
-    }
+    ctx.fillStyle = SHADOW;
+    for (var r = 0; r < 3; r++) ropes[r].draw(ctx, Math.round(-c * 0.92), 0, k, fX - Math.round(-c * 0.92), fY);
+    if (hasFilter) ctx.filter = 'none';
     ctx.globalAlpha = 1;
+    // darken the cloth until the fire catches
+    ctx.fillStyle = 'rgba(11,14,26,' + Math.max(0, 0.9 - lit * 0.9).toFixed(3) + ')';
+    ctx.fillRect(sx0, sy0, sw, sh);
+    ctx.restore();
+    // frame: two posts and a beam, lit on the side that faces the fire
+    ctx.fillStyle = '#140d0a';
+    ctx.fillRect(sx0 - 3, sy0 - 7, 3, sy1 - sy0 + 11);
+    ctx.fillRect(sx1, sy0 - 7, 3, sy1 - sy0 + 11);
+    ctx.fillRect(sx0 - 8, sy0 - 7, sw + 16, 3);
+    ctx.fillStyle = '#7A321A';
+    ctx.fillRect(sx0 - 3, sy0 - 4, 1, sy1 - sy0 + 8);
+    ctx.fillRect(sx0 - 8, sy0 - 5, sw + 16, 1);
+    ctx.fillStyle = '#3a2216';
+    ctx.fillRect(sx1, sy0 - 4, 1, sy1 - sy0 + 8);
 
-    // front layer passes faster than the world
+    // near layer
+    tile(img.l5, -cl * DEPTH[4], top + Math.round(vy * DEPTH[4]));
+
+    // ground, warmed around the fire
+    ctx.fillStyle = '#0c1120';
+    ctx.fillRect(0, G, W, H - G);
+    ctx.fillStyle = '#1b2440';
+    ctx.fillRect(0, G, W, 1);
+    var gx = fX;
+    var gg = ctx.createRadialGradient(gx, G, 1, gx, G, 90);
+    gg.addColorStop(0, 'rgba(240,160,75,' + (0.55 * lit).toFixed(3) + ')');
+    gg.addColorStop(1, 'rgba(240,160,75,0)');
+    ctx.fillStyle = gg; ctx.fillRect(gx - 90, G, 180, 12);
+
+    // the Puppeteer's hand and bar
+    var bpx = bp.x + Math.round(-c * 0.92);
+    ctx.drawImage(handSprite, Math.round(bpx) - 16, Math.round(bp.y) - 66);
+    SS.bar(ctx, bpx, bp.y, 30, bp.tilt);
+    // strings: crimson, the lit side one shade brighter
+    ctx.fillStyle = '#B8332E';
+    for (var q = 0; q < 3; q++) ropes[q].draw(ctx, Math.round(-c * 0.92), 0);
+
+    // the Penenung, backlit by the screen
+    puppet(img.hexer, xf, bx, by);
+    // the Pahlawan by the fire, facing the puppet
+    ctx.drawImage(img.hero, hf * 180, 0, 180, 180, hx - 97, G - 114, 180, 180);
+
+    // fire and logs
+    ctx.fillStyle = '#1a100c';
+    for (var lo = 0; lo < 2; lo++) { SS.line(ctx, fX - 12, G + 1 - lo, fX + 10, G - 4 - lo); SS.line(ctx, fX - 10, G - 4 - lo, fX + 12, G + 1 - lo); }
+    ctx.fillStyle = '#7A321A';
+    SS.line(ctx, fX - 8, G - 1, fX + 8, G - 1);
+    ctx.fillStyle = '#F0A04B';
+    ctx.fillRect(fX - 3, G - 2, 6, 1);
+    ctx.drawImage(fire.c, fX - 10, G - 35);
+    embers.draw(ctx, Math.round(-c));
+
+    // warm light over everything near the fire
+    ctx.globalCompositeOperation = 'lighter';
+    var lg = ctx.createRadialGradient(fX, G - 14, 2, fX, G - 14, 130 * fl);
+    lg.addColorStop(0, 'rgba(240,160,75,' + (0.42 * lit).toFixed(3) + ')');
+    lg.addColorStop(0.5, 'rgba(122,50,26,' + (0.12 * lit).toFixed(3) + ')');
+    lg.addColorStop(1, 'rgba(122,50,26,0)');
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // front bushes and near mist pass faster than the world
     if (front) {
-      var fw = front.width;
-      var fxo = ((Math.round(-c * FRONT) % fw) + fw) % fw - fw;
-      for (; fxo < W; fxo += fw) ctx.drawImage(front, fxo, H - 46);
+      var fw = front.width, fxo = ((Math.round(-cl * 1.35) % fw) + fw) % fw - fw;
+      for (; fxo < W; fxo += fw) ctx.drawImage(front, fxo, LB - 40);
     }
+    if (fog) {
+      ctx.globalAlpha = 0.32;
+      tile(fog, -cl * 1.2 - t * 6, G - 22);
+      ctx.globalAlpha = 1;
+    }
+
+    // night: edges fall away to ink
+    var vg = ctx.createRadialGradient(W * 0.6, G - 70, H * 0.25, W * 0.55, G - 60, Math.max(W, H) * 0.8);
+    vg.addColorStop(0, 'rgba(8,10,20,0)'); vg.addColorStop(1, 'rgba(8,10,20,.62)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    if (portrait) {
+      var pg = ctx.createLinearGradient(0, G - 10, 0, G + 60);
+      pg.addColorStop(0, 'rgba(11,14,26,0)'); pg.addColorStop(1, '#0B0E1A');
+      ctx.fillStyle = pg; ctx.fillRect(0, G - 10, W, H - G + 10);
+    }
+
+    if (hero) hero.style.setProperty('--flick', (lit * (0.85 + (fl - 1) * 2.5)).toFixed(3));
   }
 
-  function step(now) {
+  function frame(now) {
     raf = 0;
     if (!running) return;
     var dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
-    cam += dt * 9;
-    for (var i = 0; i < motes.length; i++) {
-      var p = motes[i];
-      p.y += p.vy * dt; p.x += (p.vx + Math.sin(now / 900 + p.ph) * 2) * dt;
-      if (p.y < -4 || p.x < -4 || p.x > W + 4) motes[i] = newMote(false);
-    }
-    draw((now - t0) / 1000);
-    raf = window.requestAnimationFrame(step);
+    var t = (now - t0) / 1000;
+    intro = Math.min(1, t / 1.8);
+    ptrX += (ptrTX - ptrX) * Math.min(1, dt * 3);
+    ptrY += (ptrTY - ptrY) * Math.min(1, dt * 3);
+    var bp = simulate(dt, t);
+    draw(t, bp);
+    if (intro > 0.45 && hero && !hero.classList.contains('is-lit')) hero.classList.add('is-lit');
+    raf = window.requestAnimationFrame(frame);
+  }
+
+  function still() {
+    // reduced motion, or held while the game runs: one settled frame
+    intro = 1;
+    var t = 2.4;
+    body.x = L.pupX + 2; body.y = L.pupY; body.vx = body.vy = 0;
+    ropes.forEach(function (rp) { rp.ready = false; });
+    var bp = null;
+    fire.heat = 1; fire.warm(40);
+    embers.list = [];
+    var er = SS.rng(42);
+    for (var i = 0; i < 18; i++) embers.list.push({ x: L.fireX + (er() - 0.5) * 30, y: L.fireY - 14 - er() * 110, vx: 0, vy: 0, age: er() * 1.5, life: 2.4, ph: 0 });
+    for (var s = 0; s < 90; s++) bp = simulate(1 / 60, t);
+    fire.heat = 1;
+    draw(t, bp);
+    if (hero) hero.classList.add('is-lit');
   }
 
   function setRunning() {
     var want = visible && !held && !reduced.matches && !document.hidden;
     if (want && !running) {
       running = true; last = performance.now();
-      if (!raf) raf = window.requestAnimationFrame(step);
+      if (!raf) raf = window.requestAnimationFrame(frame);
     } else if (!want && running) {
       running = false;
       if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
     }
-    if (!running) draw(0);
+    if (!running && img) still();
   }
 
-  load().then(function () {
-    makeFront();
-    size();
+  SS.loadAll(files).then(function (loaded) {
+    img = loaded;
+    sil.hero = SS.silhouette(img.hero, SHADOW);
+    sil.hexer = SS.silhouette(img.hexer, SHADOW);
+    handSprite = SS.hand();
+    makeFront(); makeFog();
+    if (!layout()) return;
     t0 = performance.now();
-    draw(0);
     canvas.classList.add('is-ready');
+    if (reduced.matches) still(); else { intro = 0; draw(0, barPose(0)); }
     setRunning();
-    window.addEventListener('resize', function () { size(); if (!running) draw(0); });
+    window.addEventListener('resize', function () { if (layout() && !running) still(); });
     if (reduced.addEventListener) reduced.addEventListener('change', setRunning);
     document.addEventListener('visibilitychange', setRunning);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (e) { visible = e[0].isIntersecting; setRunning(); }).observe(canvas);
     }
-    // the camera leans a few pixels toward the pointer
+    // the Puppeteer's hand follows the pointer a little
     window.addEventListener('pointermove', function (e) {
       if (e.pointerType !== 'mouse') return;
-      pointer = Math.round((e.clientX / window.innerWidth - 0.5) * 24);
+      ptrTX = e.clientX / window.innerWidth - 0.5;
+      ptrTY = e.clientY / window.innerHeight - 0.5;
+    }, { passive: true });
+    window.addEventListener('scroll', function () {
+      var h = canvas.clientHeight || 1;
+      scrollK = Math.min(1, Math.max(0, window.scrollY / h));
     }, { passive: true });
   }).catch(function () {
     canvas.classList.add('is-failed');
   });
 
-  // site.js holds the scene while the game runs, to leave the CPU to it.
   window.ssStage = {
-    hold: function (v) { held = !!v; setRunning(); }
+    hold: function (v) { held = !!v; setRunning(); },
+    // the lit screen in page coordinates, so the game can open from it
+    screenRect: function () {
+      var r = canvas.getBoundingClientRect();
+      if (!W || !r.width) return null;
+      var sx = r.width / W, sy = r.height / H;
+      return { left: r.left + L.sx0 * sx, top: r.top + L.sy0 * sy, width: (L.sx1 - L.sx0) * sx, height: (L.sy1 - L.sy0) * sy };
+    }
   };
 })();
