@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadowstring</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0e1a; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas#canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; outline: none; }
+  #status { position: fixed; left: 0; right: 0; bottom: 18%; text-align: center; color: #a8a296;
+            font: 12px/1.4 ui-monospace, "IBM Plex Mono", Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+  #status[hidden] { display: none; }
+  #bar { width: 160px; height: 1px; margin: 10px auto 0; background: #2a3150; }
+  #bar > i { display: block; height: 1px; width: 0; background: #f0a04b; }
+</style>
+</head>
+<body>
+<canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+<div id="status">Memuat Shadowstring<div id="bar"><i></i></div></div>
+<script>
+  var statusEl = document.getElementById('status');
+  var barEl = document.querySelector('#bar > i');
+  var params = new URLSearchParams(location.search);
+  var args = [];
+  if (params.has('world')) args.push('--world');
+  if (params.has('debug')) args.push('--debug');
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    arguments: args,
+    print: function () {},
+    printErr: function (t) { if (/error/i.test(t)) console.error(t); },
+    setStatus: function (text) {
+      var m = text.match(/\((\d+(\.\d+)?)\/(\d+)\)/);
+      if (m) barEl.style.width = (100 * parseFloat(m[1]) / parseFloat(m[3])) + '%';
+      if (!text) statusEl.hidden = true;
+    },
+    onRuntimeInitialized: function () { statusEl.hidden = true; Module.canvas.focus(); }
+  };
+  window.addEventListener('keydown', function (e) {
+    if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) >= 0) e.preventDefault();
+  });
+  window.addEventListener('pointerdown', function () { Module.canvas.focus(); });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

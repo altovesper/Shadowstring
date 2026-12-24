@@ -1,0 +1,36 @@
+{
+  "attacks": [
+    {
+      "id": "attack.player.slash",
+      "startup_ticks": 6, "active_ticks": 8, "recovery_ticks": 14, "cancel_tick": 18,
+      "damage": 1, "knockback_x": 140, "knockback_y": 0, "hit_stop_ticks": 6, "shake_trauma": 0.10,
+      "attack_hitboxes": [ { "from_tick": 6, "to_tick": 14, "box": [4, -32, 36, 20] } ]
+    },
+    {
+      "id": "attack.player.slash_combo",
+      "startup_ticks": 4, "active_ticks": 8, "recovery_ticks": 18, "cancel_tick": 20,
+      "damage": 1, "knockback_x": 200, "knockback_y": 0, "hit_stop_ticks": 7, "shake_trauma": 0.12,
+      "attack_hitboxes": [ { "from_tick": 4, "to_tick": 12, "box": [0, -44, 52, 36] } ]
+    },
+    {
+      "id": "attack.player.slash_air",
+      "startup_ticks": 5, "active_ticks": 8, "recovery_ticks": 12, "cancel_tick": 15,
+      "damage": 1, "knockback_x": 120, "knockback_y": 0, "hit_stop_ticks": 6, "shake_trauma": 0.10,
+      "attack_hitboxes": [ { "from_tick": 5, "to_tick": 13, "box": [4, -36, 36, 24] } ]
+    },
+    {
+      "id": "attack.goblin.slash",
+      "startup_ticks": 30, "active_ticks": 8, "recovery_ticks": 30,
+      "damage": 1, "knockback_x": 0, "knockback_y": 0, "hit_stop_ticks": 10, "shake_trauma": 0.35,
+      "telegraph": "flash",
+      "attack_hitboxes": [ { "from_tick": 30, "to_tick": 38, "box": [4, -28, 30, 22] } ]
+    },
+    {
+      "id": "attack.mushroom.spore",
+      "startup_ticks": 36, "active_ticks": 6, "recovery_ticks": 40,
+      "damage": 1, "knockback_x": 0, "knockback_y": 0, "hit_stop_ticks": 10, "shake_trauma": 0.35,
+      "telegraph": "flash",
+      "attack_hitboxes": [ { "from_tick": 36, "to_tick": 42, "box": [-6, -30, 40, 30] } ]
+    }
+  ]
+}

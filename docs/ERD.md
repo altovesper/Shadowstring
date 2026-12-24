@@ -330,6 +330,11 @@ Isi: `area.ember_camp`, `area.gloomwood`, `area.rotmire`, `area.crypt`, `area.sp
 | `drift_x` | float | | gerak sendiri px/s (kabut), boleh 0 |
 | `tint` | color | | |
 | `blend` | enum `blend_mode` | | `alpha`, `additive` |
+| `src_y` | int | | baris awal potongan dari gambar sumber, bawaan 0 (ditambahkan 23 Des 2026 untuk lapis depan yang dipotong dari lukisan latar) |
+| `scale` | int | | 1 atau 2, pembesaran bilangan bulat, bawaan 1 |
+| `blur` | bool | | lapis dikaburkan 1 px saat dimuat, bawaan false |
+
+`texture` boleh berupa `procedural:<nama>` (kabut, cahaya) untuk tekstur yang dibuat kode saat dimuat; tidak perlu baris lisensi karena tidak berasal dari paket.
 
 Nilai bawaan semua area (`docs/ART_DIRECTION.md` bagian 7): langit 0,02; siluet jauh 0,12; siluet tengah 0,28; dinding belakang 0,48; dekat 0,72; lapis main 1,0 (tilemap, bukan baris); lapis depan 1,35.
 
@@ -393,6 +398,9 @@ Nilai bawaan semua area (`docs/ART_DIRECTION.md` bagian 7): langit 0,02; siluet 
 | `aggro_range_px` | int | | |
 | `knockback_resist` | float | | 0 sampai 1 |
 | `shard_drop`, `ember_per_hit` | int | | ≥ 0 |
+| `body` | rect | | kotak tabrakan relatif terhadap kaki, menghadap kanan (ditambahkan 23 Des 2026) |
+| `hurtbox` | rect | | kotak kena, lebih kecil dari sprite (pilar 2) |
+| `attack_range_px` | int | | jarak mulai mengayun, bawaan 32 |
 
 Isi: goblin, mushroom, flying_eye, slime, fire_worm, rat, skeleton, ghost, bat, mimic, skeleton_elite, goblin_elite.
 
