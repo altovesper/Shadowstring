@@ -6,7 +6,10 @@
 #include <map>
 #include <sstream>
 
+#include "core/Tuning.hpp"
 #include "data/ContentDb.hpp"
+#include "world/Tilemap.hpp"
+#include "world/Traversal.hpp"
 
 namespace ss {
 namespace {
@@ -145,6 +148,122 @@ void checkWorldGraph(const ContentDb& db, ValidationReport& report, const std::s
     for (const auto& [id, room] : db.rooms())
         sealed += static_cast<std::size_t>(std::count_if(room.links.begin(), room.links.end(), [](const RoomLinkRow& l) { return l.sealed; }));
     report.notes.push_back("rooms " + std::to_string(db.rooms().size()) + ", sealed exits to planned rooms " + std::to_string(sealed));
+}
+
+namespace {
+
+Tilemap roomTiles(const RoomData& room) {
+    // Built the way RoomFactory builds it: open sides where links are.
+    Tilemap tiles = Tilemap::fromRows(room.tiles);
+    for (const RoomLinkRow& link : room.links)
+        if (link.edge == LinkEdge::Left || link.edge == LinkEdge::Right)
+            tiles.setEdgeOpen(link.edge == LinkEdge::Right, link.spanFrom, link.spanTo, true);
+    return tiles;
+}
+
+bool sideLink(const RoomLinkRow& l) { return l.edge == LinkEdge::Left || l.edge == LinkEdge::Right; }
+
+}  // namespace
+
+Vec2 linkEntryFeet(const RoomData& room, const RoomLinkRow& l) {
+    // Same spot WorldSim::enterRoomByLink puts the hero on.
+    int tx = l.edge == LinkEdge::Left ? 0 : room.row.widthTiles - 1;
+    int ty = l.spanTo;
+    while (ty < room.row.heightTiles && !solidTile(room.tiles[static_cast<std::size_t>(ty)][static_cast<std::size_t>(tx)])) ++ty;
+    float x = l.edge == LinkEdge::Left ? 14.0f : static_cast<float>(room.row.widthTiles * Tilemap::kTile) - 14.0f;
+    return {x, static_cast<float>(ty * Tilemap::kTile)};
+}
+
+static bool linkExitReachable(const TraversalMap& map, const std::vector<bool>& seen, const RoomLinkRow& l) {
+    bool right = l.edge == LinkEdge::Right;
+    for (std::size_t i = 0; i < map.nodes().size(); ++i) {
+        if (!seen[i]) continue;
+        int row = map.nodes()[i].row - 1;  // WorldSim::checkLinks reads the row above the feet
+        if (row < l.spanFrom || row >= l.spanTo) continue;
+        if (map.leaves(static_cast<int>(i), right)) return true;
+    }
+    return false;
+}
+
+void checkRoomTraversal(const ContentDb& db, ValidationReport& report) {
+    std::size_t ways = 0, spots = 0;
+    for (const auto& [id, room] : db.rooms()) {
+        const std::string where = "rooms row '" + id + "'";
+        if (room.row.widthTiles * Tilemap::kTile < tuning::kViewW || room.row.heightTiles * Tilemap::kTile < tuning::kViewH)
+            report.errors.push_back(where + ": smaller than one screen, the camera would show the void (rule R16)");
+        // R17: a side door meets its partner at the same height on the map.
+        for (const RoomLinkRow& l : room.links) {
+            if (!sideLink(l) || l.sealed) continue;
+            const RoomData* other = db.room(l.targetRoomId);
+            if (other == nullptr) continue;
+            for (const RoomLinkRow& b : other->links) {
+                if (b.id != l.targetLinkId) continue;
+                int a0 = room.row.mapY + l.spanTo, b0 = other->row.mapY + b.spanTo;
+                if (a0 != b0)
+                    report.errors.push_back("room_links row '" + l.id + "': its floor is on map row " + std::to_string(a0) +
+                                            ", the partner '" + b.id + "' on row " + std::to_string(b0) + " (rule R17)");
+            }
+        }
+        Tilemap tiles = roomTiles(room);
+        TraversalMap walk(tiles, JumpModel::comfortable(), false);
+        TraversalMap dash(tiles, JumpModel::comfortable(), true);
+        std::vector<int> entries;
+        for (const RoomLinkRow& l : room.links) {
+            if (!sideLink(l) || l.sealed) continue;
+            int entry = walk.nodeAt(linkEntryFeet(room, l));
+            if (entry < 0) {
+                report.errors.push_back("room_links row '" + l.id + "': the hero would enter where there is no floor to stand on (rule R14)");
+                continue;
+            }
+            entries.push_back(entry);
+            std::vector<bool> seen = walk.reachable(entry);
+            for (const RoomLinkRow& b : room.links) {
+                if (&b == &l || !sideLink(b) || b.sealed) continue;
+                ++ways;
+                if (!linkExitReachable(walk, seen, b))
+                    report.errors.push_back(where + ": no comfortable way from '" + l.id + "' to '" + b.id +
+                                            "' without abilities (rule R14)");
+            }
+        }
+        if (entries.empty()) continue;
+        // R15: every spot the hero can reach leads back out of the room.
+        std::vector<bool> seen = walk.reachable(entries);
+        int traps = 0;
+        std::string firstTrap;
+        for (std::size_t i = 0; i < walk.nodes().size(); ++i) {
+            if (!seen[i]) continue;
+            ++spots;
+            std::vector<bool> from = walk.reachable(static_cast<int>(i));
+            bool out = false;
+            for (const RoomLinkRow& b : room.links)
+                if (sideLink(b) && !b.sealed && linkExitReachable(walk, from, b)) out = true;
+            if (out) continue;
+            if (traps++ == 0) {
+                const TraversalMap::Node& n = walk.nodes()[i];
+                firstTrap = "(" + std::to_string(n.col) + ", " + std::to_string(n.row) + ")";
+            }
+        }
+        if (traps > 0)
+            report.errors.push_back(where + ": " + std::to_string(traps) + " reachable spot(s) with no comfortable way out, first at tile " +
+                                    firstTrap + " (rule R15, softlock)");
+        // Pickups, fires and the stall.
+        std::vector<int> dashEntries;
+        for (int e : entries) dashEntries.push_back(dash.nodeAt(walk.nodes()[static_cast<std::size_t>(e)].feet()));
+        std::vector<bool> dashSeen = dash.reachable(dashEntries);
+        for (const SpawnRow& s : room.spawns) {
+            if (s.kind != SpawnKind::Pickup && s.kind != SpawnKind::Campfire && s.kind != SpawnKind::Shop) continue;
+            int n = walk.nodeAt(Vec2{s.x, s.y});
+            if (n >= 0 && seen[static_cast<std::size_t>(n)]) continue;
+            int d = dash.nodeAt(Vec2{s.x, s.y});
+            if (d >= 0 && dashSeen[static_cast<std::size_t>(d)] && s.kind == SpawnKind::Pickup) {
+                report.notes.push_back("entity_spawns row '" + s.id + "': reached with Lesat (a reason to come back)");
+                continue;
+            }
+            report.errors.push_back("entity_spawns row '" + s.id + "': not on a spot the hero can reach (rule R14)");
+        }
+    }
+    report.notes.push_back("room ways checked with the jump arc " + std::to_string(ways) + ", reachable standing spots " +
+                           std::to_string(spots));
 }
 
 std::vector<CreditEntry> parseCredits(const std::string& markdown) {

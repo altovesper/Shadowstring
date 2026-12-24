@@ -101,8 +101,8 @@ TEST_CASE("thorns cost one heart and put the hero back on safe ground") {
     w.settle();
     Vec2 safe = w.hero().position();
     int hp = w.hero().health.current;
-    // Drop the hero straight into the thorn pit.
-    w.hero().teleport({17.0f * 16.0f, 260.0f});
+    // Drop the hero straight into the gorge, between the first two piers.
+    w.hero().teleport({15.0f * 16.0f + 8.0f, 260.0f});
     w.step({}, 30);
     CHECK(w.hero().health.current == hp - 1);
     w.step({}, 60);
@@ -134,9 +134,10 @@ TEST_CASE("a pickup is taken once and stays taken in the save") {
 TEST_CASE("the false wall in wood_01 can be walked through") {
     World w("room.wood_01", "link.wood_01.left");
     const Tilemap& t = w.sim->room().tiles();
-    CHECK(t.cell(51, 17) == Tilemap::Cell::False);
-    CHECK_FALSE(t.solid(51, 17));
-    CHECK(t.looksSolid(51, 17));
+    // The face of the rock arch hides a hollow with the cache in it.
+    CHECK(t.cell(56, 11) == Tilemap::Cell::False);
+    CHECK_FALSE(t.solid(56, 11));
+    CHECK(t.looksSolid(56, 11));
 }
 
 TEST_CASE("sealed ways never move the hero, and the prompt says what they need") {

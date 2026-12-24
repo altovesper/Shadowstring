@@ -277,7 +277,8 @@ void WorldScene::drawRewardCard() {
 
 void WorldScene::drawPrompt() {
     // What the hero can do here, over the spot: an Up glyph and a verb, or a
-    // plain sentence for a way that is closed.
+    // plain sentence for a way that is closed. Set in the pixel face: it is
+    // a key hint, and the book face loses its thin strokes at this size.
     const auto& prompt = sim_->prompt();
     if (!prompt || sim_->inputLocked()) return;
     Vec2 cam = sim_->camera().view(lastAlpha_);
@@ -286,12 +287,12 @@ void WorldScene::drawPrompt() {
     const std::string& text = prompt->text;
     // On touch screens the keycap is the on-screen Up button: "Ketuk [^] Istirahat".
     const char* tap = prompt->up && touchUi() ? "Ketuk" : "";
-    int tapW = *tap != 0 ? textWidth(tap, 1, FontRole::Body) + 4 : 0;
-    int w = tapW + textWidth(text.c_str(), 1, FontRole::Body) + (prompt->up ? 14 : 0);
+    int tapW = *tap != 0 ? textWidth(tap, 1, FontRole::Hud) + 4 : 0;
+    int w = tapW + textWidth(text.c_str(), 1, FontRole::Hud) + (prompt->up ? 14 : 0);
     int x = std::clamp(cx - w / 2, 6, 480 - 6 - w);
     int y = std::clamp(cy, 22, 230);
     if (tapW > 0) {
-        drawOutlined(tap, x, y, 1, rgba(palette::Ash, 1.0f), rgba(palette::Ink, 1.0f), FontRole::Body);
+        drawOutlined(tap, x, y, 1, rgba(palette::Ash, 1.0f), rgba(palette::Ink, 1.0f), FontRole::Hud);
         x += tapW;
     }
     if (prompt->up) {
@@ -302,7 +303,7 @@ void WorldScene::drawPrompt() {
                      {static_cast<float>(x + 8), static_cast<float>(y + 6)}, rgba(palette::Bone, 1.0f));
         x += 14;
     }
-    drawOutlined(text.c_str(), x, y, 1, rgba(prompt->up ? palette::Bone : palette::Ash, 1.0f), rgba(palette::Ink, 1.0f), FontRole::Body);
+    drawOutlined(text.c_str(), x, y, 1, rgba(prompt->up ? palette::Bone : palette::Ash, 1.0f), rgba(palette::Ink, 1.0f), FontRole::Hud);
 }
 
 void WorldScene::drawNotice() {

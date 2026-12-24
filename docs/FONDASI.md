@@ -71,7 +71,7 @@ Graf ruang dan gerbang lengkap ada di `docs/FLOW.md` bagian 2.
 | 3 | **Makam & Katedral** (`area.crypt`) | Gothicvania Cemetery, diwarnai ulang, +2 lapis | 6 | Kerangka, Arwah, Kelelawar, Peti Penipu | Penjaga Makam | **Cengkeram** | Tebing tinggi di Rawa, butuh Lompat Ganda |
 | 4 | **Menara Dalang** (`area.spire`) | Gothicvania Town/kastel, diwarnai ulang | 5 | Varian elit (Kerangka, Goblin) | Sang Dalang | Akhir | Gerbang Menara di hub: tiga bos kalah + Cengkeram |
 
-Jalan pintas: dari Makam, poros vertikal (butuh Cengkeram) naik ke Gerbang Menara di hub, sehingga dunia terasa melingkar. Rahasia yang menuntut kembali: tebing di Hutan (Lompat Ganda) dan dinding di Rawa (Cengkeram) masing-masing menyimpan Jimat.
+Jalan pintas: dari Makam, poros vertikal (butuh Cengkeram) naik ke Gerbang Menara di hub, sehingga dunia terasa melingkar. Rahasia yang menuntut kembali: batu gantung di tebing Hutan (Lesat) dan dinding di Rawa (Cengkeram) masing-masing menyimpan Jimat.
 
 **Lakon Ulang** (pascatamat): keempat bos berurutan, HP penuh di awal, Bara diisi penuh di antara bos, pengatur waktu per bos. Terbuka setelah tamat di slot mana pun, dan selalu tersedia dari landing lewat `?mode=lakon-ulang` dengan semua kemampuan dan Jimat bawaan. Hasil disimpan di `boss_rush_runs`.
 

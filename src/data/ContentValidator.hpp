@@ -4,9 +4,13 @@
 #include <string>
 #include <vector>
 
+#include "core/Math.hpp"
+
 namespace ss {
 
 class ContentDb;
+struct RoomData;
+struct RoomLinkRow;
 
 // Checks that need the whole world or files outside the content tables:
 // reachability in ability order (docs/ERD.md R3, R4), a campfire per area
@@ -36,6 +40,17 @@ std::set<std::string> reachableRooms(const ContentDb& db, const std::string& sta
 std::vector<ReachStage> stagedReach(const ContentDb& db, const std::string& start);
 
 void checkWorldGraph(const ContentDb& db, ValidationReport& report, const std::string& start = "room.camp_01");
+
+// Inside each room, with the hero's jump run through the real collision
+// sweep (world/Traversal.hpp) and the comfortable margin: every open way in
+// leads to every other open way out, both directions, with no ability; each
+// pickup, fire and stall can be reached (a pickup may ask for an ability the
+// slice grants, reported as a note); no spot the hero can reach is a trap
+// with no way out; the room is at least one screen in size, and a door
+// meets its partner at the same height on the map (rules R14 to R17).
+void checkRoomTraversal(const ContentDb& db, ValidationReport& report);
+// Where WorldSim::enterRoomByLink puts the hero's feet for a side link.
+Vec2 linkEntryFeet(const RoomData& room, const RoomLinkRow& link);
 
 struct CreditEntry {
     std::string title;

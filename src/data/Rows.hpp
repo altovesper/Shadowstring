@@ -247,11 +247,15 @@ struct CameraHintRow {
     Vec2 look;
 };
 
+// True for the tile characters the hero stands on and bumps into.
+constexpr bool solidTile(char c) { return c == '#' || c == 'S' || c == 'L'; }
+
 // A room as authored: its row, the collision grid and what is placed in it.
 struct RoomData {
     RoomRow row;
-    // One string per tile row: '#' solid, '.' air, '^' thorns (air that
-    // hurts), 'F' a false wall (drawn solid, walked through).
+    // One string per tile row: '#' earth, 'S' cut stone (ruined piers and
+    // walls), 'L' a fallen log, '.' air, '^' thorns (air that hurts), 'F' a
+    // false wall (drawn solid, walked through). '#', 'S' and 'L' collide.
     std::vector<std::string> tiles;
     std::vector<RoomLinkRow> links;
     std::vector<SpawnRow> spawns;

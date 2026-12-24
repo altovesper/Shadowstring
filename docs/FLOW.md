@@ -142,8 +142,8 @@ Urutan yang dijamin validator (`docs/ERD.md` aturan R3, R4, R6):
 | Langkah | Kemampuan yang dimiliki | Ruang baru yang terjangkau | Gerbang |
 |---|---|---|---|
 | 1 | - | Hub, Hutan Kelam (6) | - |
-| 2 | Lesat | Rawa Busuk (5) | `link.wood_03.bottom`: jurang duri, `required_ability_id = ability.dash` |
-| 3 | Lesat, Lompat Ganda | Makam & Katedral (6); Jimat di tebing `wood_02` | `link.mire_03.top`: `ability.double_jump` |
+| 2 | Lesat | Rawa Busuk (5); Jimat di batu gantung `wood_02` dan kantong di ceruk `wood_04` (keduanya hanya terjangkau dengan Lesat) | `link.wood_03.bottom`: jurang duri, `required_ability_id = ability.dash` |
+| 3 | Lesat, Lompat Ganda | Makam & Katedral (6) | `link.mire_03.top`: `ability.double_jump` |
 | 4 | Ketiganya | Poros `crypt_04` ke hub; Jimat di dinding `mire_02` | `link.crypt_04.top`: `ability.wall_cling` |
 | 5 | Ketiganya + 3 bos kalah | Menara Dalang (5) | `link.camp_02.door`: `ability.wall_cling`, `required_bosses = 3` |
 

@@ -40,6 +40,8 @@ assets/backgrounds/dark-forest/dark_forest_4.png
 assets/backgrounds/dark-forest/dark_forest_5.png
 assets/tiles/gothicvania-swamp/Evironment/tileset.png
 assets/tiles/gothicvania-church/ENVIRONMENT/tileset.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/bush-large.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/bush-small.png
 assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/statue.png
 assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-1.png
 assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-2.png

@@ -204,12 +204,12 @@ void MapScene::render(float) {
             const std::string& line = room.tiles[ty];
             std::size_t tx = 0;
             while (tx < line.size()) {
-                if (line[tx] == '#') {
+                if (solidTile(line[tx])) {
                     ++tx;
                     continue;
                 }
                 std::size_t end = tx;
-                while (end < line.size() && line[end] != '#') ++end;
+                while (end < line.size() && !solidTile(line[end])) ++end;
                 float x0 = std::round(r.x + static_cast<float>(tx) * s), x1 = std::round(r.x + static_cast<float>(end) * s);
                 float y0 = std::round(r.y + static_cast<float>(ty) * s), y1 = std::round(r.y + static_cast<float>(ty + 1) * s);
                 if (x1 > x0 && y1 > y0) DrawRectangleRec({x0, y0, x1 - x0, y1 - y0}, fill);
