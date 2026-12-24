@@ -214,6 +214,7 @@ void Tilemap::buildVisuals(std::uint32_t seed) {
             if (l >= 0 && r >= 0) depth[static_cast<std::size_t>(y * width_ + x)] = std::max(1, std::max(l, r));
         }
     }
+    depth_.assign(depth.begin(), depth.end());
     for (int y = 0; y < height_; ++y) {
         for (int x = 0; x < width_; ++x) {
             auto i = static_cast<std::size_t>(y * width_ + x);
@@ -481,6 +482,13 @@ ViewCells visibleCells(Vec2 origin, int viewW, int viewH, int width, int height,
     return {x0, y0, x1, y1};
 }
 
+// How dark earth gets at a depth under its surface, in pixels: clear for
+// the top soil, then sinking toward the room's darkest level.
+unsigned char earthShade(int depthPx) {
+    float a = static_cast<float>(depthPx - 12) / 80.0f;
+    return static_cast<unsigned char>(255.0f * std::clamp(a, 0.0f, 0.86f));
+}
+
 }  // namespace
 
 void Tilemap::drawPitShade(Vec2 origin, int viewW, int viewH, Color shadow) const {
@@ -570,22 +578,43 @@ void Tilemap::drawStone(Vec2 origin, int viewW, int viewH, Color outline, Color 
     struct {
         Color outline, mortar, face, faceAlt, light, shadow, moss;
     } c{outline, mortar, face0, faceAlt, light, shadow, moss};
+    const Color ivyDark{0x26, 0x33, 0x22, 255}, ivyLight{0x4d, 0x61, 0x3a, 255};
     // Coursed masonry drawn per block, so piers of any height share one
     // bond: courses 8 px tall, blocks 9 to 16 px wide, staggered per course.
-    // Each block is lit on its upper edge and shadowed on the lower right;
-    // a capped top course and a dark outline where the stone meets air.
-    ViewCells v = visibleCells(origin, viewW, viewH, width_, height_);
+    // Centuries in the forest show as missing blocks, cracks, a crumbled
+    // top on some piers, ivy down one face, a dark wet base and fallen
+    // blocks at the foot.
+    ViewCells v = visibleCells(origin, viewW, viewH, width_, height_, 2);
     for (int y = v.y0; y <= v.y1; ++y) {
         for (int x = v.x0; x <= v.x1; ++x) {
             if (cell(x, y) != Cell::Stone) continue;
             int left = x * kTile - static_cast<int>(origin.x), top = y * kTile - static_cast<int>(origin.y);
             bool capped = cell(x, y - 1) != Cell::Stone;
             bool openL = cell(x - 1, y) != Cell::Stone, openR = cell(x + 1, y) != Cell::Stone;
-            DrawRectangle(left, top, kTile, kTile, c.mortar);
+            bool foot = cell(x, y + 1) != Cell::Stone;
+            // The pier this cell belongs to: its left column and top row.
+            int px0 = x;
+            while (cell(px0 - 1, y) == Cell::Stone) --px0;
+            int topRow = y;
+            while (cell(x, topRow - 1) == Cell::Stone) --topRow;
+            std::uint32_t pier = hash2(px0, topRow, 0x9205u);
+            bool crumbled = capped && pier % 5u < 3;
+            int below = y - topRow;  // rows under the pier's top
+            // Crumbled tops lose part of the first course: per column, 0 to 4 px.
+            auto bite = [&](int wxp) -> int {
+                if (!crumbled) return 0;
+                std::uint32_t h = hash2(wxp / 3, y, pier);
+                // Broken stone: a jagged line that sags toward one end.
+                int sag = (pier >> 7) & 1u ? (wxp - px0 * kTile) / 6 : (kTile * 3 - (wxp - px0 * kTile)) / 6;
+                return std::clamp(static_cast<int>(h % 3u) + std::max(0, sag - 2), 0, 6);
+            };
+            for (int px = 0; px < kTile; ++px) {
+                int b = bite(x * kTile + px);
+                DrawRectangle(left + px, top + b, 1, kTile - b, c.mortar);
+            }
             for (int course = 0; course < 2; ++course) {
                 int cy = top + course * 8;
                 int worldRow = y * 2 + course;
-                // Block seams in world space so neighbouring cells line up.
                 int wx = x * kTile;
                 int seam = static_cast<int>(hash2(worldRow, 0, 0xB10Cu) % 11u);
                 int start = wx - ((wx - seam) % 13 + 13) % 13;
@@ -594,42 +623,273 @@ void Tilemap::drawStone(Vec2 origin, int viewW, int viewH, Color outline, Color 
                     int x0 = std::max(bx, wx), x1 = std::min(bx + bw - 1, wx + kTile);
                     if (x1 > x0) {
                         std::uint32_t h = hash2(bx, worldRow, 0xFACEu);
-                        Color face = h % 3u == 0 ? c.faceAlt : c.face;
                         int sx = x0 - static_cast<int>(origin.x);
                         int w = x1 - x0;
-                        DrawRectangle(sx, cy, w, 7, face);
-                        DrawRectangle(sx, cy, w, 1, c.light);
-                        if (bx + bw - 1 <= wx + kTile) DrawRectangle(sx + w - 1, cy + 1, 1, 6, c.shadow);
-                        DrawRectangle(sx, cy + 6, w, 1, c.shadow);
-                        if (h % 7u == 0 && w > 6) {  // a crack
-                            int kx = sx + 2 + static_cast<int>((h >> 4) % static_cast<unsigned>(w - 4));
-                            DrawPixel(kx, cy + 2, c.shadow);
-                            DrawPixel(kx + 1, cy + 3, c.shadow);
-                            DrawPixel(kx + 1, cy + 4, c.shadow);
+                        bool missing = !capped && !foot && h % 11u == 0;
+                        if (missing) {
+                            // A block fallen out: a dark hole, moss on its sill.
+                            DrawRectangle(sx, cy, w, 7, c.outline);
+                            DrawRectangle(sx, cy + 6, w, 1, c.moss);
+                        } else {
+                            Color face = h % 3u == 0 ? c.faceAlt : c.face;
+                            int b = course == 0 ? bite(x0) : 0;
+                            DrawRectangle(sx, cy + b, w, 7 - b, face);
+                            DrawRectangle(sx, cy + b, w, 1, c.light);
+                            if (bx + bw - 1 <= wx + kTile) DrawRectangle(sx + w - 1, cy + 1 + b, 1, 6 - b, c.shadow);
+                            DrawRectangle(sx, cy + 6, w, 1, c.shadow);
+                            if (h % 9u == 0 && w > 8) {  // a hairline crack running down the block
+                                int kx = sx + 3 + static_cast<int>((h >> 4) % static_cast<unsigned>(w - 6));
+                                int lean = (h >> 9) & 1u ? 1 : -1;
+                                for (int k = 1; k < 6; ++k) DrawPixel(kx + lean * (k / 3), cy + k, c.shadow);
+                            }
                         }
                     }
                     bx += bw;
                 }
             }
-            if (openL) DrawRectangle(left, top, 1, kTile, c.outline);
-            if (openR) DrawRectangle(left + kTile - 1, top, 1, kTile, c.outline);
-            if (capped) {
-                // The coping: a slab 3 px proud on open sides, lit on top.
+            // Weathering: darker and greener toward the foot of the pier.
+            if (foot || cell(x, y + 2) != Cell::Stone) {
+                int from = foot ? top : top + 8;
+                int h = foot ? kTile : 8;
+                DrawRectangleGradientV(left, from, kTile, h, Color{c.outline.r, c.outline.g, c.outline.b, 0},
+                                       Color{c.outline.r, c.outline.g, c.outline.b, foot ? static_cast<unsigned char>(130) : static_cast<unsigned char>(60)});
+                if (foot)
+                    for (int px = 0; px < kTile; ++px) {
+                        std::uint32_t h2 = hash2(x * kTile + px, y, 0xF007u);
+                        if (h2 % 3u == 0) DrawRectangle(left + px, top + kTile - 1 - static_cast<int>(h2 % 5u), 1, 1 + static_cast<int>(h2 % 5u), c.moss);
+                    }
+            }
+            if (openL) DrawRectangle(left, top + bite(x * kTile), 1, kTile - bite(x * kTile), c.outline);
+            if (openR) DrawRectangle(left + kTile - 1, top + bite(x * kTile + kTile - 1), 1, kTile - bite(x * kTile + kTile - 1), c.outline);
+            if (capped && !crumbled) {
+                // The coping: a slab proud of the face, chipped at the ends.
                 int cl = left - (openL ? 2 : 0), cw = kTile + (openL ? 2 : 0) + (openR ? 2 : 0);
-                DrawRectangle(cl, top - 2, cw, 5, c.outline);
-                DrawRectangle(cl + (openL ? 1 : 0), top - 1, cw - (openL ? 1 : 0) - (openR ? 1 : 0), 3, c.face);
-                DrawRectangle(cl + (openL ? 1 : 0), top - 1, cw - (openL ? 1 : 0) - (openR ? 1 : 0), 1, c.light);
-                for (int px = 0; px < cw; ++px) {
-                    std::uint32_t h = hash2(x * kTile + px, y, 0x305Bu);
-                    if (h % 4u == 0) DrawRectangle(cl + px, top - 3 - static_cast<int>((h >> 4) % 2u), 1, 1 + static_cast<int>((h >> 4) % 2u), c.moss);
+                int chipL = openL && (pier & 2u) ? 3 : 0, chipR = openR && (pier & 4u) ? 3 : 0;
+                DrawRectangle(cl + chipL, top - 2, cw - chipL - chipR, 5, c.outline);
+                DrawRectangle(cl + chipL + (openL ? 1 : 0), top - 1, cw - chipL - chipR - (openL ? 1 : 0) - (openR ? 1 : 0), 3, c.face);
+                DrawRectangle(cl + chipL + (openL ? 1 : 0), top - 1, cw - chipL - chipR - (openL ? 1 : 0) - (openR ? 1 : 0), 1, c.light);
+            }
+            if (crumbled && openL != openR) {
+                // What is left of the next course up: a stub of two broken
+                // blocks at the pier's outer end, the rest long fallen.
+                bool high = ((pier >> 7) & 1u) ? openR : openL;
+                if (high) {
+                    int sw = 11 + static_cast<int>((pier >> 11) % 4u), sh = 7 + static_cast<int>((pier >> 13) % 3u);
+                    int sx = openR ? left + kTile - sw : left;
+                    DrawRectangle(sx, top - sh, sw, sh + 1, c.outline);
+                    DrawRectangle(sx + 1, top - sh + 1, sw - 2, sh - 1, c.faceAlt);
+                    DrawRectangle(sx + 1, top - sh + 1, sw - 2, 1, c.light);
+                    DrawRectangle(sx + 1, top - 1, sw - 2, 1, c.shadow);
+                    int tw = 6 + static_cast<int>((pier >> 15) % 3u);
+                    int tx = openR ? left + kTile - tw : left;
+                    DrawRectangle(tx, top - sh - 6, tw, 7, c.outline);
+                    DrawRectangle(tx + 1, top - sh - 5, tw - 2, 5, c.face);
+                    DrawRectangle(tx + 1, top - sh - 5, tw - 2, 1, c.light);
+                    DrawRectangle(tx + 1, top - sh - 7, 2, 1, c.moss);
                 }
             }
-            if (cell(x, y + 1) == Cell::Air || thorn(x, y + 1)) DrawRectangle(left, top + kTile - 1, kTile, 1, c.outline);
+            if (capped) {
+                // Moss on the top and dripping over the edge.
+                for (int px = -1; px <= kTile; ++px) {
+                    std::uint32_t h = hash2(x * kTile + px, y, 0x305Bu);
+                    int b = bite(x * kTile + std::clamp(px, 0, kTile - 1));
+                    if (h % 3u == 0) DrawRectangle(left + px, top - 3 + b - static_cast<int>((h >> 4) % 2u), 1, 2 + static_cast<int>((h >> 4) % 2u), c.moss);
+                    if (h % 7u == 0) DrawRectangle(left + px, top + b, 1, 2 + static_cast<int>((h >> 6) % 5u), ivyDark);
+                }
+            }
+            // Ivy down one face of every other pier, two to three tiles long.
+            if (pier % 2u == 0) {
+                bool onLeft = (pier >> 3) & 1u;
+                bool face = onLeft ? openL : openR;
+                int length = 2 + static_cast<int>((pier >> 5) % 2u);
+                if (face && below < length) {
+                    int ex = onLeft ? left : left + kTile - 1;
+                    int dir = onLeft ? 1 : -1;
+                    for (int py = 0; py < kTile; ++py) {
+                        int depth = below * kTile + py;
+                        int sway = static_cast<int>(hash2(px0, depth / 4, 0x1A7Eu) % 3u);
+                        int xx = ex + dir * sway - (onLeft ? 1 : -1) * (depth % 9 < 2 ? 1 : 0);
+                        DrawPixel(xx, top + py, ivyDark);
+                        if (hash2(px0, depth, 0x1EAFu) % 4u == 0) {
+                            DrawRectangle(xx + (onLeft ? -2 : 1), top + py, 2, 2, ivyLight);
+                            DrawPixel(xx + (onLeft ? -1 : 1), top + py + 2, ivyDark);
+                        }
+                    }
+                }
+            }
+            if (foot && (cell(x, y + 1) == Cell::Air || thorn(x, y + 1))) DrawRectangle(left, top + kTile - 1, kTile, 1, c.outline);
+            // Fallen blocks at the foot, beside an outer face.
+            if (foot && (openL || openR)) {
+                int base = top + kTile;
+                for (int side = 0; side < 2; ++side) {
+                    if ((side == 0 && !openL) || (side == 1 && !openR)) continue;
+                    std::uint32_t h = hash2(px0 + side * 7, topRow, 0x8B10u);
+                    if (h % 4u == 0) continue;
+                    int bw = 7 + static_cast<int>(h % 5u), bh = 6 + static_cast<int>((h >> 3) % 4u);
+                    int bxp = side == 0 ? left - bw - 1 - static_cast<int>((h >> 6) % 4u) : left + kTile + 1 + static_cast<int>((h >> 6) % 4u);
+                    DrawRectangle(bxp, base - bh, bw, bh, c.outline);
+                    DrawRectangle(bxp + 1, base - bh + 1, bw - 2, bh - 1, c.faceAlt);
+                    DrawRectangle(bxp + 1, base - bh + 1, bw - 2, 1, c.light);
+                    if (h & 0x200u) {
+                        DrawRectangle(bxp + (side == 0 ? -4 : bw + 1), base - 3, 4, 3, c.outline);
+                        DrawRectangle(bxp + (side == 0 ? -3 : bw + 2), base - 2, 2, 2, c.face);
+                    }
+                }
+            }
         }
     }
 }
 
-void Tilemap::drawDeepDetail(Vec2 origin, int viewW, int viewH, Color stone, Color stoneHi, Color seam) const {
+void Tilemap::drawEarthFade(Vec2 origin, int viewW, int viewH, Color dark, Color root) const {
+    // Earth gets darker the deeper it lies under its own surface, so the
+    // band under the floor and the lower half of a cliff sink into shadow
+    // instead of repeating the soil pattern to the bottom of the screen.
+    // A few long roots reach down into that dark from the surface.
+    ViewCells v = visibleCells(origin, viewW, viewH, width_, height_);
+    auto alphaAt = earthShade;
+    for (int y = v.y0; y <= v.y1; ++y) {
+        for (int x = v.x0; x <= v.x1; ++x) {
+            if (!looksSolid(x, y) || ledgeCell(x, y)) continue;
+            // Under a mound the ground keeps the depth of the ground beside
+            // it (see buildVisuals), so no dark box shows below the mound.
+            auto ci = static_cast<std::size_t>(y * width_ + x);
+            int d = (depth_.size() == static_cast<std::size_t>(width_ * height_) ? depth_[ci] : depthBelowSurface(x, y)) * kTile;
+            // Near an open side the face catches some light, so a cliff or a
+            // wall keeps a lit rim instead of going black to its edge.
+            int kl = 9, kr = 9;
+            for (int k = 1; k < 9; ++k)
+                if (x - k >= 0 && !looksSolid(x - k, y)) {
+                    kl = k;
+                    break;
+                }
+            for (int k = 1; k < 9; ++k)
+                if (x + k < width_ && !looksSolid(x + k, y)) {
+                    kr = k;
+                    break;
+                }
+            int left = x * kTile - static_cast<int>(origin.x), top = y * kTile - static_cast<int>(origin.y);
+            auto shade = [&](unsigned char a) { return Color{dark.r, dark.g, dark.b, a}; };
+            if (depthBelowSurface(x, y) == y) {
+                // A wall that runs off the top of the room has no surface to
+                // measure from: it darkens away from its open side.
+                int dl = std::min((kl - 1) * kTile, (kr - 1) * kTile + kTile - 1);
+                int dr = std::min((kl - 1) * kTile + kTile - 1, (kr - 1) * kTile);
+                unsigned char al = alphaAt(dl + 16), ar = alphaAt(dr + 16);
+                if (al > 0 || ar > 0) DrawRectangleGradientH(left, top, kTile, kTile, shade(al), shade(ar));
+            } else {
+                int side = std::min(kl, kr);
+                auto lit = [&](int dpx) { return std::min(dpx, (side - 1) * kTile + 4 + dpx / 3); };
+                unsigned char a0 = alphaAt(lit(d)), a1 = alphaAt(lit(d + kTile));
+                if (a1 > 0) DrawRectangleGradientV(left, top, kTile, kTile, shade(a0), shade(a1));
+            }
+            // Beside a mound its buried band is a step darker than the
+            // open ground; feather the step over one tile.
+            if (depth_.size() == static_cast<std::size_t>(width_ * height_)) {
+                for (int dir = -1; dir <= 1; dir += 2) {
+                    int nx = x + dir;
+                    if (nx < 0 || nx >= width_ || !looksSolid(nx, y)) continue;
+                    if (depth_[ci + static_cast<std::size_t>(static_cast<std::ptrdiff_t>(dir))] <= depth_[ci] || depth_[ci] > 1) continue;
+                    Color edge = shade(90), clear = shade(0);
+                    DrawRectangleGradientH(left, top, kTile, kTile, dir < 0 ? edge : clear, dir < 0 ? clear : edge);
+                }
+            }
+            // Roots: start one tile under a surface, run three to five tiles down.
+            std::uint32_t h = hash2(x, 0, 0x2007u);
+            if (h % 5u != 0) continue;
+            int depth = depthBelowSurface(x, y);
+            int length = 3 + static_cast<int>((h >> 4) % 3u);
+            if (depth < 1 || depth > length) continue;
+            int rx = left + 3 + static_cast<int>((h >> 8) % 10u);
+            for (int py = 0; py < kTile; ++py) {
+                int along = (depth - 1) * kTile + py;
+                int wob = static_cast<int>(hash2(x, along / 6, 0x2008u) % 3u) - 1;
+                float fade = 1.0f - static_cast<float>(along) / static_cast<float>(length * kTile);
+                Color c{root.r, root.g, root.b, static_cast<unsigned char>(200.0f * fade)};
+                DrawPixel(rx + wob + along / 23, top + py, c);
+                if (along % 17 == 5) {
+                    int dir = (h >> 12) & 1u ? 1 : -1;
+                    for (int k = 1; k < 5; ++k) DrawPixel(rx + wob + along / 23 + dir * k, top + py + k / 2, c);
+                }
+            }
+        }
+    }
+}
+
+void Tilemap::drawEarthFaces(Vec2 origin, int viewW, int viewH, Color fade, Color rim, Color rock, Color rockHi, Color grassDark,
+                             Color grassLight, Color moss, Color root) const {
+    // Every side of a bank that faces the air: a ragged rim of soil lumps
+    // instead of a ruled edge, stones bedded half out of it, roots and moss
+    // hanging down the face, grass spilling over the top corner.
+    ViewCells v = visibleCells(origin, viewW, viewH, width_, height_);
+    auto earth = [&](int tx, int ty) { return looksSolid(tx, ty) && !ledgeCell(tx, ty); };
+    auto open = [&](int tx, int ty) {
+        if (tx < 0 || tx >= width_) return false;
+        Cell c = cell(tx, ty);
+        return !looksSolid(tx, ty) && c != Cell::Stone && c != Cell::Log;
+    };
+    for (int y = v.y0; y <= v.y1; ++y) {
+        for (int x = v.x0; x <= v.x1; ++x) {
+            if (!earth(x, y)) continue;
+            int top = y * kTile - static_cast<int>(origin.y);
+            bool topCorner = !looksSolid(x, y - 1) && !thorn(x, y - 1);
+            int depth = depthBelowSurface(x, y);
+            for (int side = 0; side < 2; ++side) {
+                int dir = side == 0 ? -1 : 1;
+                if (!open(x + dir, y)) continue;
+                int edge = (side == 0 ? x * kTile : (x + 1) * kTile - 1) - static_cast<int>(origin.x);
+                // The sheet's edge piece reaches about 10 px into the air
+                // cell; dress its outer line, not the cell seam behind it.
+                std::size_t ai = static_cast<std::size_t>(y * width_ + x + dir);
+                bool capped = cap_[ai] >= 0;
+                int outer = edge + dir * (capped ? 9 : 1);
+                // Shade the edge piece like the bank behind it.
+                if (capped) {
+                    int d0 = depth * kTile;
+                    auto fadeA = earthShade;
+                    // Same light as the bank's outer column (see drawEarthFade).
+                    unsigned char a0 = fadeA(std::min(d0, 4 + d0 / 3)), a1 = fadeA(std::min(d0 + kTile, 4 + (d0 + kTile) / 3));
+                    if (a1 > 0) {
+                        int cx = side == 0 ? edge - kTile : edge + 1;
+                        DrawRectangleGradientV(cx, top, kTile, kTile, Color{fade.r, fade.g, fade.b, a0}, Color{fade.r, fade.g, fade.b, a1});
+                    }
+                }
+                std::uint32_t h = hash2(x * 2 + side, y, 0xFACEu);
+                // A stone bedded half out of the face.
+                if (h % 5u == 0 && depth < 6) {
+                    int rw = 5 + static_cast<int>((h >> 4) % 4u), rh = 4 + static_cast<int>((h >> 8) % 2u);
+                    int ry = top + 3 + static_cast<int>((h >> 10) % 8u);
+                    int rx = side == 0 ? outer - 2 : outer - rw + 3;
+                    DrawRectangle(rx, ry, rw, rh, rim);
+                    DrawRectangle(rx + 1, ry + 1, rw - 2, rh - 2, rock);
+                    DrawRectangle(rx + 1, ry + 1, rw - 3, 1, rockHi);
+                }
+                // Roots and moss hanging down the face.
+                if (h % 3u == 1 && depth < 5) {
+                    int sx = outer - dir * static_cast<int>((h >> 5) % 3u);
+                    int sy = top + static_cast<int>((h >> 7) % 8u);
+                    int len = 5 + static_cast<int>((h >> 11) % 10u);
+                    bool isMoss = (h >> 15) & 1u;
+                    for (int k = 0; k < len; ++k) {
+                        int xx = sx + dir * (k > len / 2 ? 1 : 0);
+                        DrawPixel(xx, sy + k, isMoss ? (k > len - 3 ? grassLight : moss) : root);
+                        if (isMoss && k % 3 == 1) DrawPixel(xx + dir, sy + k, moss);
+                    }
+                }
+                // Grass spilling over the top corner.
+                if (topCorner) {
+                    for (int b = 0; b < 5; ++b) {
+                        std::uint32_t g = hash2(x * 5 + b, y + side * 31, 0x6A55u);
+                        int len = 2 + static_cast<int>(g % 5u);
+                        int bx = outer - dir * (4 - b);
+                        for (int k = 0; k < len; ++k) DrawPixel(bx + dir * (k / 3), top + 1 + k, (g & 8u) ? grassLight : grassDark);
+                    }
+                }
+            }
+        }
+    }
+}
+
+void Tilemap::drawDeepDetail(Vec2 origin, int viewW, int viewH, Color stone, Color stoneHi, Color seam, Color bone) const {
     // Deep in a bank the fill would read as a flat dark slab. Break it up
     // with slate stones bedded in the soil, a few strata seams and fine
     // roots, sparse enough to stay background.
@@ -655,6 +915,19 @@ void Tilemap::drawDeepDetail(Vec2 origin, int viewW, int viewH, Color stone, Col
                 int sy = top + 4 + static_cast<int>((h >> 6) % 9u);
                 for (int px = 0; px < kTile; ++px)
                     if (hash2(x * kTile + px, sy, 0x57A7u) % 5u != 0) DrawPixel(left + px, sy, seam);
+            } else if (h % 41u == 3) {
+                // Old bones in the soil: now and then a skull, mostly a rib or a long bone.
+                int bx = left + 3 + static_cast<int>((h >> 6) % 7u), by = top + 4 + static_cast<int>((h >> 10) % 7u);
+                if ((h >> 14) % 5u == 0) {
+                    DrawRectangle(bx, by, 5, 4, bone);
+                    DrawRectangle(bx + 1, by + 4, 3, 1, bone);
+                    DrawPixel(bx + 1, by + 1, seam);
+                    DrawPixel(bx + 3, by + 1, seam);
+                } else {
+                    DrawRectangle(bx + 1, by + 1, 6, 1, bone);
+                    DrawRectangle(bx, by, 1, 3, bone);
+                    DrawRectangle(bx + 7, by, 1, 3, bone);
+                }
             } else if (h % 9u == 2) {
                 // A root thread wandering down.
                 int rx = left + 3 + static_cast<int>((h >> 5) % 10u);

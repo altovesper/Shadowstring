@@ -844,12 +844,17 @@ void WorldSim::render(float alpha) {
         tiles.draw(*tileSheet_, origin, kViewW, kViewH);
         if (ledgeSheet_ != nullptr) tiles.drawLedges(*ledgeSheet_, origin, kViewW, kViewH);
         shader_.reset();
-        tiles.drawDeepDetail(origin, kViewW, kViewH, lvl(3, 0.35f), lvl(5, 0.35f), lvl(0, 0.8f));
+        tiles.drawDeepDetail(origin, kViewW, kViewH, lvl(3, 0.35f), lvl(5, 0.35f), lvl(0, 0.8f), lvl(6, 0.18f));
         tiles.drawGroundDetail(origin, kViewW, kViewH, lvl(2), lvl(4), lvl(1));
+        tiles.drawEarthFade(origin, kViewW, kViewH, lvl(0), lvl(2));
         tiles.drawUndersides(origin, kViewW, kViewH, lvl(0), lvl(2));
+        tiles.drawEarthFaces(origin, kViewW, kViewH, lvl(0), lvl(1), lvl(3), lvl(5), lvl(2), lvl(4), Color{0x2e, 0x3a, 0x2a, 255},
+                             lvl(2));
         tiles.drawLedgeShade(origin, kViewW, kViewH, lvl(0), lvl(2));
-        tiles.drawStone(origin, kViewW, kViewH,
-                        lvl(0), lvl(1), lvl(3), lvl(2), lvl(4), lvl(1, 0.9f), Color{0x3e, 0x4a, 0x34, 255});
+        // Cut stone keeps its own warm grey, set apart from the area's
+        // earth in hue, so the two materials read apart under any palette.
+        tiles.drawStone(origin, kViewW, kViewH, Color{0x0f, 0x0e, 0x0d, 255}, Color{0x1f, 0x1d, 0x1b, 255}, Color{0x4a, 0x47, 0x40, 255},
+                        Color{0x3f, 0x3c, 0x36, 255}, Color{0x66, 0x62, 0x58, 255}, Color{0x2e, 0x2c, 0x28, 255}, Color{0x3a, 0x47, 0x30, 255});
         tiles.drawGrass(origin, kViewW, kViewH, lvl(2), lvl(4));
         // Logs keep the warm red-brown of the trunks in the backdrop.
         tiles.drawLogs(origin, kViewW, kViewH, Color{0x1c, 0x0f, 0x10, 255}, Color{0x55, 0x26, 0x1c, 255},

@@ -102,7 +102,13 @@ public:
     void drawStone(Vec2 origin, int viewW, int viewH, Color outline, Color mortar, Color face, Color faceAlt, Color light,
                    Color shadow, Color moss) const;
     // Inside a bank, far from its surface: bedded stones, strata, roots.
-    void drawDeepDetail(Vec2 origin, int viewW, int viewH, Color stone, Color stoneHi, Color seam) const;
+    void drawDeepDetail(Vec2 origin, int viewW, int viewH, Color stone, Color stoneHi, Color seam, Color bone) const;
+    // Earth darkens with depth under its own surface.
+    void drawEarthFade(Vec2 origin, int viewW, int viewH, Color dark, Color root) const;
+    // Side faces of banks: shading down the edge pieces, bedded stones,
+    // hanging roots and moss, grass over the top corners.
+    void drawEarthFaces(Vec2 origin, int viewW, int viewH, Color fade, Color rim, Color rock, Color rockHi, Color grassDark,
+                        Color grassLight, Color moss, Color root) const;
     // Fallen logs ('L'): each run of log cells is one trunk, drawn in code
     // from the area palette with bark, a cut end showing rings, stubs and moss.
     void drawLogs(Vec2 origin, int viewW, int viewH, Color outline, Color bark, Color barkHi, Color heart, Color moss) const;
@@ -123,6 +129,7 @@ private:
     std::vector<std::int16_t> visual_;  // tile index or -1
     std::vector<std::int16_t> cap_;
     std::vector<std::uint8_t> flip_;    // mirrored tiles, per column
+    std::vector<std::int16_t> depth_;   // rows under the surface, as the tiles are banded
     std::vector<std::uint8_t> openLeft_;   // per row
     std::vector<std::uint8_t> openRight_;
     std::vector<Decor> decor_;
