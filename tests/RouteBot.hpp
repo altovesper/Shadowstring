@@ -329,6 +329,7 @@ private:
         if (!approach(in, m.startX, 2.0f)) return in;
         phase_ = Phase::Fly;
         flyT_ = 0;
+        airborne_ = false;
         move_ = m;
         {
             std::string to = m.to >= 0 ? std::to_string(static_cast<int>(map_->nodes()[static_cast<std::size_t>(m.to)].feet().x)) + "," +
@@ -380,7 +381,9 @@ private:
                 if (m.dashAt >= 0 && t == m.dashAt) in.moveX = static_cast<float>(m.dir);
             }
         }
-        bool landed = t > 2 && hero().body.grounded;
+        // A drop walks off slowly, so wait for the hero to leave the ground first.
+        if (!hero().body.grounded) airborne_ = true;
+        bool landed = t > 2 && airborne_ && hero().body.grounded;
         if (landed || t > 360) {
             phase_ = Phase::Ground;
             in.jumpHeld = false;
@@ -405,6 +408,7 @@ private:
     TraversalMove move_;
     Phase phase_ = Phase::Ground;
     int flyT_ = 0;
+    bool airborne_ = false;
     int attackCooldown_ = 0;
     int replans_ = 0;
     int restTicks_ = 0;

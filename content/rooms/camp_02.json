@@ -29,11 +29,11 @@
   ],
   "entity_spawns": [],
   "props": [
-    {"kind": "lantern", "x": 220, "y": 256},
-    {"kind": "crates", "x": 300, "y": 256},
-    {"kind": "woodpile", "x": 380, "y": 256, "flip": true},
-    {"kind": "lantern", "x": 540, "y": 256, "flip": true},
-    {"kind": "tent", "x": 590, "y": 256, "flip": true},
-    {"kind": "bush", "x": 628, "y": 256}
+    {"kind": "lamp_post", "x": 226, "y": 256},
+    {"kind": "cart", "x": 318, "y": 256, "flip": true},
+    {"kind": "crates", "x": 396, "y": 256},
+    {"kind": "lamp_post", "x": 544, "y": 256, "flip": true},
+    {"kind": "tent", "x": 596, "y": 256, "flip": true},
+    {"kind": "bush", "x": 630, "y": 256}
   ]
 }
