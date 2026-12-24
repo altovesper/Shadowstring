@@ -6,7 +6,7 @@ Tangkapan layar landing (`site/`), diambil 24 Des 2026 dengan Chromium headless 
 
 | Berkas | Isi |
 |---|---|
-| `landing-1440-hero.png`, `landing-1280-hero.png`, `landing-1024-hero.png` | Layar pertama di desktop setelah pembukaan selesai: kelir di tengah Hutan Kelam, bayang Pahlawan dan Sang Penenung di kain, tangan Sang Dalang memegang palang |
+| `landing-1440-hero.png`, `landing-1280-hero.png`, `landing-1024-hero.png` | Layar pertama di desktop setelah pembukaan selesai: kelir di tengah Hutan Kelam, bayang Pahlawan dan Sang Penenung di kain, lengan Sang Dalang turun dari atas dan jari-jarinya menggenggam palang, api unggun di tengah menerangi Pahlawan dan tanah |
 | `landing-390-hero.png` | Ponsel tegak: adegan di separuh atas, judul dan tombol di bawahnya |
 | `landing-844-hero.png` | Ponsel miring: semua isi hero di atas lipatan |
 | `landing-*-reduced-hero.png` | Mode tanpa gerak: satu gambar diam yang sudah tersusun, teks langsung tampil |
@@ -29,11 +29,22 @@ Build web yang dipakai saat pengambilan belum membaca `autostart=1`, jadi layar 
 | `landing-1280-story-{2,5,7}.png`, `landing-1024-story-{2,5,7}.png`, `landing-390-story-{2,5,7}.png` | Adegan 2, 5, dan 7 di lebar lain |
 | `landing-1440-reduced-story.png` | Mode tanpa gerak: adegan akhir sebagai gambar diam, semua baris sebagai teks |
 
+## Setelah prolog
+
+| Berkas | Isi |
+|---|---|
+| `landing-1440-world.png` | Dunia: lima tempat sebagai daftar babak di samping satu layar berbingkai kelir |
+| `landing-1440-world-rawa.png` | Tab Rawa Busuk dipilih dengan papan ketik (dua kali panah bawah dari tab pertama) |
+| `landing-1440-bosses.png` | Bos: Sang Penenung dengan empat tangkapan, tiga bos rancangan tergantung dari satu palang, dan layar penutup kisah |
+| `landing-1440-build.png` | Cara dibuat: dibuka seperti bagian belakang kelir, angka, diagram kelas, ERD, aturan berpaginasi 5 baris |
+| `landing-1440-credits.png` | Kredit aset, 5 baris per halaman |
+| `landing-1440-closing.png` | Penutup SCRIPTA di layar kelir terakhir, bayang Sang Penenung, logo SCRIPTA di petak gelap |
+
 ## Halaman penuh
 
 | Berkas | Isi |
 |---|---|
-| `landing-1440-full.png`, `landing-390-full.png` | Seluruh halaman dalam mode tanpa gerak (supaya prolog tidak memanjang 760 vh) |
+| `landing-1440-full.png`, `landing-390-full.png` | Seluruh halaman dalam mode tanpa gerak (supaya prolog tidak memanjang 540 vh) |
 
 ## Hasil cek saat pengambilan
 
