@@ -1,0 +1,121 @@
+# Files staged into <build>/gamedata and packed into the web build.
+# One path per line, relative to the repo root. tools/content_check reads
+# this list too: every assets/ path here needs a licence line in
+# assets/CREDITS.md.
+# A line starting with "stream " is not packed into the web build's
+# index.data; the page fetches it after the first frame (music). Desktop
+# builds stage it next to the rest.
+
+content/areas.json
+content/abilities.json
+content/attacks.json
+content/backdrops.json
+content/enemy_types.json
+content/bosses.json
+content/pickups.json
+content/rooms/camp_01.json
+content/rooms/camp_02.json
+content/rooms/wood_01.json
+content/rooms/wood_02.json
+content/rooms/wood_03.json
+content/rooms/wood_04.json
+content/rooms/wood_05.json
+content/rooms/wood_arena.json
+
+shaders/sprite.fs
+shaders/post.fs
+assets/hero/hero-knight/Sprites/Idle.png
+assets/hero/hero-knight/Sprites/Run.png
+assets/hero/hero-knight/Sprites/Jump.png
+assets/hero/hero-knight/Sprites/Fall.png
+assets/hero/hero-knight/Sprites/Attack1.png
+assets/hero/hero-knight/Sprites/Attack2.png
+assets/hero/hero-knight/Sprites/Take Hit.png
+assets/hero/hero-knight/Sprites/Death.png
+assets/derived/hero-dash.png
+assets/backgrounds/dark-forest/dark_forest_1.png
+assets/backgrounds/dark-forest/dark_forest_2.png
+assets/backgrounds/dark-forest/dark_forest_3.png
+assets/backgrounds/dark-forest/dark_forest_4.png
+assets/backgrounds/dark-forest/dark_forest_5.png
+assets/tiles/gothicvania-swamp/Evironment/tileset.png
+assets/tiles/gothicvania-church/ENVIRONMENT/tileset.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/bush-large.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/bush-small.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/statue.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-1.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-2.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-3.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-4.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/tree-1.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/tree-2.png
+assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/tree-3.png
+assets/tiles/gothicvania-church/ENVIRONMENT/column.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Goblin/Idle.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Goblin/Run.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Goblin/Attack.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Goblin/Take Hit.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Goblin/Death.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Mushroom/Idle.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Mushroom/Run.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Mushroom/Attack.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Mushroom/Take Hit.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Mushroom/Death.png
+assets/bosses/evil-wizard-2/Sprites/Idle.png
+assets/bosses/evil-wizard-2/Sprites/Run.png
+assets/bosses/evil-wizard-2/Sprites/Fall.png
+assets/bosses/evil-wizard-2/Sprites/Attack1.png
+assets/bosses/evil-wizard-2/Sprites/Attack2.png
+assets/bosses/evil-wizard-2/Sprites/Take hit.png
+assets/bosses/evil-wizard-2/Sprites/Death.png
+assets/bosses/evil-wizard-3/Sprites/Projectile/Moving.png
+assets/vfx/pixel-battle-effects/Effect 2 - Sprite Sheet.png
+assets/vfx/pixel-battle-effects/Effect 3 - Sprite Sheet.png
+assets/vfx/smoke-puff/smoke_5.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Flying eye/Flight.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Flying eye/Attack.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Flying eye/Take Hit.png
+assets/enemies/monsters-creatures-fantasy/Monsters_Creatures_Fantasy/Monsters_Creatures_Fantasy/Flying eye/Death.png
+assets/fonts/cinzel/Cinzel[wght].ttf
+assets/fonts/im-fell-english/IMFeENrm28P.ttf
+assets/fonts/silkscreen/Silkscreen-Regular.ttf
+assets/sfx/sfx_boss_impact_1.ogg
+assets/sfx/sfx_boss_impact_2.ogg
+assets/sfx/sfx_campfire_light.ogg
+assets/sfx/sfx_campfire_loop.ogg
+assets/sfx/sfx_coin.ogg
+assets/sfx/sfx_coin_2.ogg
+assets/sfx/sfx_dash.ogg
+assets/sfx/sfx_door_close.ogg
+assets/sfx/sfx_door_open.ogg
+assets/sfx/sfx_door_seal.ogg
+assets/sfx/sfx_enemy_death_1.ogg
+assets/sfx/sfx_enemy_death_2.ogg
+assets/sfx/sfx_heal.ogg
+assets/sfx/sfx_hit_armor_1.ogg
+assets/sfx/sfx_hit_armor_2.ogg
+assets/sfx/sfx_hit_flesh_1.ogg
+assets/sfx/sfx_hit_flesh_2.ogg
+assets/sfx/sfx_hit_flesh_3.ogg
+assets/sfx/sfx_jump.ogg
+assets/sfx/sfx_land.ogg
+assets/sfx/sfx_pickup.ogg
+assets/sfx/sfx_player_hurt.ogg
+assets/sfx/sfx_slash_1.ogg
+assets/sfx/sfx_slash_2.ogg
+assets/sfx/sfx_slash_3.ogg
+assets/sfx/sfx_step_1.ogg
+assets/sfx/sfx_step_2.ogg
+assets/sfx/sfx_string_snap_1.ogg
+assets/sfx/sfx_string_snap_2.ogg
+assets/sfx/sfx_string_strain.ogg
+assets/sfx/sfx_ui_back.ogg
+assets/sfx/sfx_ui_close.ogg
+assets/sfx/sfx_ui_confirm.ogg
+assets/sfx/sfx_ui_error.ogg
+assets/sfx/sfx_ui_move.ogg
+assets/sfx/sfx_ui_open.ogg
+assets/sfx/sfx_ui_page.ogg
+stream assets/music/music_hub_full_of_memories.ogg
+stream assets/music/music_forest_abandoned_souls.ogg
+stream assets/music/music_boss_demonic_onslaught.ogg

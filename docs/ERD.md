@@ -176,6 +176,8 @@ erDiagram
         string id PK "boss.hexer"
         string name_id
         string name_en
+        string title_id
+        string title_en
         string arena_room_id FK, UK
         string sprite_set
         int max_hp
@@ -194,6 +196,8 @@ erDiagram
         int stagger_ticks
         float speed_scale
         string music_layer
+        string key_light_color
+        float key_light_scale
     }
     boss_attacks {
         string id PK
@@ -330,6 +334,11 @@ Isi: `area.ember_camp`, `area.gloomwood`, `area.rotmire`, `area.crypt`, `area.sp
 | `drift_x` | float | | gerak sendiri px/s (kabut), boleh 0 |
 | `tint` | color | | |
 | `blend` | enum `blend_mode` | | `alpha`, `additive` |
+| `src_y` | int | | baris awal potongan dari gambar sumber, bawaan 0 (ditambahkan 23 Des 2026 untuk lapis depan yang dipotong dari lukisan latar) |
+| `scale` | int | | 1 atau 2, pembesaran bilangan bulat, bawaan 1 |
+| `blur` | bool | | lapis dikaburkan 1 px saat dimuat, bawaan false |
+
+`texture` boleh berupa `procedural:<nama>` (kabut, cahaya) untuk tekstur yang dibuat kode saat dimuat; tidak perlu baris lisensi karena tidak berasal dari paket.
 
 Nilai bawaan semua area (`docs/ART_DIRECTION.md` bagian 7): langit 0,02; siluet jauh 0,12; siluet tengah 0,28; dinding belakang 0,48; dekat 0,72; lapis main 1,0 (tilemap, bukan baris); lapis depan 1,35.
 
@@ -362,6 +371,7 @@ Nilai bawaan semua area (`docs/ART_DIRECTION.md` bagian 7): langit 0,02; siluet 
 | `required_ability_id` | string null | FK → `abilities.id` | kemampuan untuk melewati |
 | `required_bosses` | int | | jumlah bos yang harus sudah kalah, 0 sampai 3 (Gerbang Menara: 3) |
 | `one_way` | bool | | tautan satu arah (jalan pintas yang dibuka dari satu sisi) |
+| `sealed` | bool | | jalan ke ruang yang belum ada di build ini (`areas.planned_rooms`); digambar tertutup dengan petunjuk syaratnya, tanpa pasangan dan tanpa R2 |
 
 **`entity_spawns`**: penempatan apa pun di ruang. Dibuat di LDtk; dimuat sebagai turunan `Entity` lewat `EntityFactory`.
 
@@ -393,6 +403,9 @@ Nilai bawaan semua area (`docs/ART_DIRECTION.md` bagian 7): langit 0,02; siluet 
 | `aggro_range_px` | int | | |
 | `knockback_resist` | float | | 0 sampai 1 |
 | `shard_drop`, `ember_per_hit` | int | | ≥ 0 |
+| `body` | rect | | kotak tabrakan relatif terhadap kaki, menghadap kanan (ditambahkan 23 Des 2026) |
+| `hurtbox` | rect | | kotak kena, lebih kecil dari sprite (pilar 2) |
+| `attack_range_px` | int | | jarak mulai mengayun, bawaan 32 |
 
 Isi: goblin, mushroom, flying_eye, slime, fire_worm, rat, skeleton, ghost, bat, mimic, skeleton_elite, goblin_elite.
 
@@ -450,6 +463,8 @@ Isi: `boss.hexer` (Sang Penenung), `boss.ember_worm` (Cacing Bara, mini), `boss.
 | `stagger_ticks` | int | | waktu limbung saat benang putus, 30 sampai 120 |
 | `speed_scale` | float | | 1,0 sampai 1,4 |
 | `music_layer` | string | | lapis musik yang dinyalakan |
+| `key_light_color` | string | | `#RRGGBB`, cahaya kunci arena selama fase ini |
+| `key_light_scale` | float | | kekuatan cahaya kunci, 1,0 = seperti ruang |
 
 **`boss_attacks`**: serangan yang bisa dipilih dalam satu fase. Data bingkainya diambil dari `attacks` lewat `attack_id`; tabel ini menambah aturan pemilihan dan jendela hukuman.
 
@@ -564,6 +579,17 @@ Isi: Langkah Kabut (`dash_iframes`, 12 tick, 2 slot), Bilah Panjang (`slash_reac
 | `touch_side` | enum | | `left`, `right` |
 | `key_bindings` | string | | daftar pasangan aksi dan tombol yang sudah diserialisasi |
 
+### 3.3 Catatan irisan hub dan Hutan Kelam (23 Des 2026)
+
+Yang sudah dibaca game dari `content/` dan berbeda dari rancangan di atas:
+
+- **`rooms.props`**: dekor yang digambar kode atau diambil dari aset Gothicvania, kolom `kind`, `x`, `y`, `flip`. Perkemahan: `tent`, `big_tent`, `cart`, `lamp_post` (lampu bertiang dengan genangan cahaya di tanah), `lantern`, `crates`, `log_seat`, `stone_ring`, `woodpile`, `banner`, `rack`, `signpost`, `bench`. Hutan: `statue`, `grave_1` sampai `grave_4`, `grave_cross`, `dead_tree`, `mossy_tree`, `bush`, `column`, `cage`. Bukan entitas: tidak punya tabrakan dan tidak disimpan.
+- **Tile ruang**: `.` udara, `#` tanah padat (hanya menempel ke tepi ruang atau undakan, tidak pernah gundukan kecil yang mengambang), `S` batu pahatan padat (tiang jembatan, tangga, dan tembok runtuh), `L` batang pohon tumbang padat (satu baris), `^` duri (bahaya; pahlawan terluka dan kembali ke pijakan aman terakhir), `F` dinding palsu (padat di mata, tembus saat dilewati; menyembunyikan rahasia). Lempeng batu tipis yang melayang digantung rantai dari kanopi.
+- **`entity_spawns.kind`** menambah `pickup` (FK `pickup_id`) dan `shop` (lapak Peta, tanpa NPC).
+- **`pickups`** saat ini: dua `shard_cache` (25 dan 45 Keping) dan satu `charm` (Jimat Lidah Bara di tebing `room.wood_02`). Diambil sekali, dicatat sebagai `save_flags` `pickup_taken`.
+- **`abilities`** berisi ketiga kemampuan dengan `hint_id` (teks kartu hadiah). Baru Lesat yang diberikan bos; dua lainnya hanya menjadi syarat jalan tertutup.
+- **Berkas simpanan** (`src/data/SaveCodec.cpp`): `SSAV`, versi u16, cadangan u16, panjang isi u32, isi, CRC32 isi. Versi 2. Slot di `slot_N.sav` dengan cadangan `slot_N.bak` yang hanya ditimpa bila berkas lama masih utuh. Desktop di `%APPDATA%/Shadowstring` (Linux: `~/.local/share/shadowstring`), web di `/saves` (IDBFS) dengan `FS.syncfs` setelah setiap simpan. Migrasi v1 → v2 dan pemulihan dari cadangan diuji di `tests/test_save.cpp`.
+
 ## 4. Aturan integritas
 
 ### 4.1 Saat build (`tools/content_build --validate`)
@@ -585,6 +611,12 @@ Build gagal dengan pesan yang menyebut tabel, baris, dan cara memperbaikinya. Se
 | R11 | `abilities.sort_order` berurutan 1 sampai 3; setiap kemampuan jadi hadiah tepat satu bos; tepat satu bos `is_final` tanpa hadiah | Lintas tabel |
 | R12 | Setiap kunci aset (`texture`, `sprite_set`, `music_track`, `palette_lut`, `projectile_sprite`) ada di `assets/` **dan** punya baris di `assets/CREDITS.md` dengan lisensi CC0, CC BY, CC BY-SA, atau OFL | Cocokkan dengan tabel kredit |
 | R13 | Ruang minimal 30 × 17 tile; `map_x`, `map_y` ruang tidak tumpang tindih | Per ruang |
+| R14 | **Bisa dilewati**: dari setiap pintu samping, setiap pintu samping lain yang tidak disegel terjangkau dengan lompatan yang nyaman (kecepatan lompat 89 %, lari 90 %, tanpa koreksi sudut), dan setiap pickup, Perapian, dan lapak berdiri di pijakan yang terjangkau. Pickup yang hanya terjangkau dengan Lesat dicatat sebagai alasan untuk kembali | Simulasi busur lompat per pijakan (`src/world/Traversal.cpp`), sama dengan fisika pemain |
+| R15 | **Tanpa jebakan**: dari setiap pijakan yang terjangkau selalu ada jalan kembali ke sebuah pintu | Graf pijakan yang sama, ditelusuri mundur |
+| R16 | Ruang minimal selebar dan setinggi satu layar, supaya kamera tidak pernah menampilkan kekosongan | Per ruang |
+| R17 | Pintu samping yang berpasangan punya lantai di baris peta yang sama (`map_y + span_to`), supaya pahlawan keluar dan masuk di ketinggian yang sama | Per pasangan tautan |
+
+Kedua rute di `tests/routes/` direkam dengan input papan ketik saja dan diputar ulang oleh `tests/test_traversal.cpp`: dari Perapian perkemahan ke Gerbang Menara, kembali, lalu seluruh hutan sampai arena; dan setelah Sang Penenung kalah, dari arena pulang ke perkemahan sambil mengambil dua rahasia Lesat.
 
 ### 4.2 Saat memuat simpanan (`SaveSystem::load`)
 

@@ -8,7 +8,24 @@ Proyek [SCRIPTA Team](https://scripta.web.id).
 
 ## Status
 
-Riset, model data, dan fondasi desain selesai. Tahap berikutnya: build desktop dan web dari kerangka kosong, lalu gerak inti.
+Irisan yang bisa dimainkan (desktop dan web):
+
+- **Perkemahan Bara** (2 ruang): perapian untuk istirahat (pulihkan nyawa, isi Bara, simpan, musuh kembali), lapak Peta tanpa NPC, gerbang Menara dan sumur ke Makam yang tertutup jujur dengan syaratnya.
+- **Hutan Kelam** (6 ruang, `wood_01` sampai `wood_05` dan arena): mengajarkan lompat, bertarung, lalu Lesat; Goblin, Jamur Racun, Mata Terbang; parit duri, dinding palsu, kantong Keping, dan Jimat di tebing `wood_02`.
+- **Sang Penenung**, bos pertama, tiga fase dengan benang yang putus, hadiah Lesat.
+- **Simpanan tiga slot**: format biner berversi dengan CRC32, cadangan, dan migrasi; berkas di desktop, IndexedDB (IDBFS) di web. Layar Pilih Catatan setelah judul.
+- **Jeda dan Peta**: lanjutkan, peta (bentuk asli tiap ruang pada ketinggiannya, pintu, perapian, bos, posisi), pengaturan (kurangi gerak, guncangan, volume utama, musik, dan efek suara), keluar ke judul.
+- **Suara**: efek digerakkan peristiwa (langkah pada bingkai kaki menapak, tebasan, kena, benang putus, perapian, gerbang), batas suara per jenis, musik per area dan bos dengan crossfade dan peredaman saat hit-stop. Di web memakai Web Audio sendiri; musik di-stream setelah bingkai pertama dan baru berbunyi setelah klik atau ketukan.
+- **Huruf**: Cinzel (judul, nama bos), IM Fell English (teks), Silkscreen (HUD), dirasterisasi sendiri jadi atlas piksel tajam.
+- **Dunia**: birai batu dengan tanah menggantung, batu dan akar di permukaan tanah, warna latar, cahaya kunci, dan penanda sendiri per ruang hutan (patung dan nisan, pohon berlumut dan sangkar, batang roboh, pilar gereja), petunjuk kamera dari data untuk parit duri `wood_03`.
+- **Validator konten** sebagai uji ctest: keterjangkauan bertahap per kemampuan, bebas kunci mati, pintu dua arah, setiap aset punya baris lisensi di `assets/CREDITS.md`.
+- **Web**: `?embed=1` untuk sematan (layar "Klik untuk bermain", jeda saat tab ditinggal), kontrol sentuh hanya di perangkat sentuh, diletakkan di margin samping bila cukup lebar (selain itu lebih kecil dan tembus pandang di sudut, mengikuti safe area); petunjuk di layar berganti jadi "Ketuk" dengan nama tombol sentuh.
+
+Ukuran build web (MinSizeRel, 24 Des 2026): `index.wasm` 843.552 B, `index.data` 1.361.767 B (sprite, huruf, efek suara), `index.js` 188.283 B, `index.html` 7.513 B; muatan awal 2,40 MB (sekitar 1,39 MB dengan gzip). Tiga lagu (4,68 MB, Ogg Vorbis) diambil terpisah setelah bingkai pertama, jadi tidak menahan layar judul.
+
+Uji: `ctest` menjalankan 68 kasus doctest (387 asersi) dan validator konten. `tools/web_check.cjs` dan `tools/web_save_check.cjs` memeriksa konsol pada profil baru, jalan dari hub ke arena, simpan, muat ulang, dan lanjut. Tangkapan ada di [docs/showcase](docs/showcase/README.md).
+
+Belum ada: area setelah Hutan Kelam (jalan ke sana tertutup dengan keterangan), Lompat Ganda dan Cengkeram, Jimat yang bisa dipasang, sprite perapian dari paket (api perapian dibuat dari partikel), dan pengaturan ulang tombol.
 
 ## Dokumen
 

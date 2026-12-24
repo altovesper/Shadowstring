@@ -52,17 +52,17 @@ Pemain: **Pahlawan**, sprite **Hero Knight** dari LuizMelo (CC0, itch.io), denga
 
 | Bagian | Teknologi | Versi | Kenapa |
 |---|---|---|---|
-| Bahasa | C++20 | dicek di tahap 0 | `std::span`, `std::variant`, concepts, designated initializers; didukung Emscripten dan MinGW |
-| Grafik, input, audio | raylib + raymath | 5.5 (dicek ulang di tahap 0) | Ringan, build web resmi lewat Emscripten, tanpa engine besar |
-| Build | CMake + FetchContent | dicek di tahap 0 | Satu skrip untuk desktop (Windows, Linux) dan Web |
-| Web | Emscripten → WebAssembly + WebGL | dicek di tahap 0 | Bisa dimainkan di iframe portofolio |
+| Bahasa | C++20 | GCC 16.2 (MinGW-w64 UCRT), Clang lewat Emscripten 7.0.5 | `std::span`, `std::variant`, concepts, designated initializers; didukung Emscripten dan MinGW |
+| Grafik, input, audio | raylib + raymath | 5.5 (dikunci; rilis terbaru 6.2, perpindahan ke 6.x ditunda sampai API-nya dicek) | Ringan, build web resmi lewat Emscripten, tanpa engine besar |
+| Build | CMake + FetchContent + Ninja | CMake 4.4.4, Ninja 1.13.2 | Satu skrip untuk desktop (Windows, Linux) dan Web |
+| Web | Emscripten → WebAssembly + WebGL | Emscripten 7.0.5 | Bisa dimainkan di iframe portofolio |
 | Level | LDtk (MIT), ekspor JSON | dicek di tahap 0 | Editor ruang, entitas, dan tautan; dibaca `tools/content_build` |
-| Data | nlohmann/json (MIT) | dicek di tahap 0 | Membaca LDtk dan tabel konten saat build; game membaca biner ringkas |
+| Data | nlohmann/json (MIT) | 3.12.0 | Membaca LDtk dan tabel konten saat build; game membaca biner ringkas |
 | Shader | GLSL ES 1.00 | - | Jalan di WebGL1 dan WebGL2: palet, cahaya dan kabut, kilat kena, siluet |
-| Uji | doctest (MIT) | dicek di tahap 0 | Fisika, tabrakan, data bingkai, simpan-muat, uji putar ulang input |
+| Uji | doctest (MIT) | 2.5.3 | Fisika, tabrakan, data bingkai, simpan-muat, uji putar ulang input |
 | CI/CD | GitHub Actions | - | Build desktop + web, uji, deploy ke GitHub Pages; salinan ke `scripta.web.id/play/shadowstring` |
 
-Sesuai `../AGENTS.md` bagian 12, setiap versi dicek di registri resminya pada tahap 0 dan tabel ini diperbarui dengan tanggal cek.
+Versi dicek 23 Des 2026: tag rilis di repo resmi (`git ls-remote --tags` untuk raylib, nlohmann/json, doctest) dan versi alat yang terpasang (`cmake --version`, `ninja --version`, `gcc --version`, `emcc --version`). LDtk belum dipakai: irisan pertama membaca ruang dari JSON yang ditulis tangan dengan bentuk tabel `rooms` dan `entity_spawns`.
 
 ### 4.1 Fitur kompleks yang dipamerkan
 

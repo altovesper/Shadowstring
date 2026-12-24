@@ -1,0 +1,39 @@
+{
+  "room": {"id": "room.camp_02", "area_id": "area.ember_camp", "backdrop_id": "backdrop.ember_camp", "ldtk_iid": "", "width_tiles": 40, "height_tiles": 20, "map_x": -40, "map_y": 0, "is_arena": false, "is_dark": false, "key_light_x": 300, "key_light_y": 40, "key_light_color": "#C98A4A", "key_light_radius": 220},
+  "tiles": [
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#.......................................",
+    "#.......................................",
+    "#.......................................",
+    "#.......................................",
+    "########################################",
+    "########################################",
+    "########################################",
+    "########################################"
+  ],
+  "room_links": [
+    {"id": "link.camp_02.right", "edge": "right", "span_from": 12, "span_to": 16, "target_room_id": "room.camp_01", "target_link_id": "link.camp_01.left"},
+    {"id": "link.camp_02.door", "edge": "door", "span_from": 6, "span_to": 12, "target_room_id": "room.spire_01", "target_link_id": "link.spire_01.door", "required_ability_id": "ability.wall_cling", "required_bosses": 3, "sealed": true},
+    {"id": "link.camp_02.bottom", "edge": "bottom", "span_from": 28, "span_to": 32, "target_room_id": "room.crypt_04", "target_link_id": "link.crypt_04.top", "required_ability_id": "ability.wall_cling", "sealed": true}
+  ],
+  "entity_spawns": [],
+  "props": [
+    {"kind": "lamp_post", "x": 226, "y": 256},
+    {"kind": "cart", "x": 318, "y": 256, "flip": true},
+    {"kind": "crates", "x": 396, "y": 256},
+    {"kind": "lamp_post", "x": 544, "y": 256, "flip": true},
+    {"kind": "tent", "x": 596, "y": 256, "flip": true},
+    {"kind": "bush", "x": 630, "y": 256}
+  ]
+}

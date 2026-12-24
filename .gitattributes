@@ -4,3 +4,4 @@ assets/** linguist-vendored
 *.png binary
 *.ogg binary
 *.wav binary
+*.ttf binary

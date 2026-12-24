@@ -1,0 +1,22 @@
+{
+  "enemy_types": [
+    {
+      "id": "enemy.goblin", "name_id": "Goblin", "name_en": "Goblin", "sprite_set": "luizmelo.goblin",
+      "max_hp": 3, "contact_damage": 1, "attack_id": "attack.goblin.slash", "behavior": "patrol",
+      "move_speed": 72, "aggro_range_px": 150, "knockback_resist": 0.1, "shard_drop": 6, "ember_per_hit": 1,
+      "body": [-7, -32, 14, 32], "hurtbox": [-8, -30, 16, 28], "attack_range_px": 34
+    },
+    {
+      "id": "enemy.mushroom", "name_id": "Jamur Racun", "name_en": "Poison Mushroom", "sprite_set": "luizmelo.mushroom",
+      "max_hp": 4, "contact_damage": 1, "attack_id": "attack.mushroom.spore", "behavior": "patrol",
+      "move_speed": 44, "aggro_range_px": 120, "knockback_resist": 0.5, "shard_drop": 8, "ember_per_hit": 1,
+      "body": [-8, -30, 16, 30], "hurtbox": [-9, -28, 18, 26], "attack_range_px": 30
+    },
+    {
+      "id": "enemy.flying_eye", "name_id": "Mata Terbang", "name_en": "Flying Eye", "sprite_set": "luizmelo.flying_eye",
+      "max_hp": 2, "contact_damage": 1, "attack_id": "attack.flying_eye.dive", "behavior": "flyer",
+      "move_speed": 58, "aggro_range_px": 170, "knockback_resist": 0.0, "shard_drop": 5, "ember_per_hit": 1,
+      "body": [-10, -26, 20, 22], "hurtbox": [-11, -28, 22, 24], "attack_range_px": 110
+    }
+  ]
+}

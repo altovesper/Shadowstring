@@ -1,0 +1,84 @@
+{
+  "backdrops": [
+    {
+      "id": "backdrop.ember_camp",
+      "area_id": "area.ember_camp",
+      "fog_color": "#3C2622",
+      "fog_density": 0.28,
+      "light_flicker": 0.06,
+      "parallax_layers": [
+        {"id": "layer.ember_camp.sky", "z_order": 0, "texture": "assets/backgrounds/dark-forest/dark_forest_1.png", "depth_x": 0.02, "offset_y": -40, "tint": "#B89A8C"},
+        {"id": "layer.ember_camp.far", "z_order": 1, "texture": "assets/backgrounds/dark-forest/dark_forest_2.png", "depth_x": 0.12, "offset_y": -40, "tint": "#A88878"},
+        {"id": "layer.ember_camp.mid", "z_order": 2, "texture": "assets/backgrounds/dark-forest/dark_forest_3.png", "depth_x": 0.28, "offset_y": -40, "tint": "#9C7A68"},
+        {"id": "layer.ember_camp.smoke", "z_order": 3, "texture": "procedural:mist", "depth_x": 0.36, "offset_y": 140, "drift_x": 3.0, "tint": "#8A5A3690"},
+        {"id": "layer.ember_camp.near", "z_order": 4, "texture": "assets/backgrounds/dark-forest/dark_forest_4.png", "depth_x": 0.48, "offset_y": -40, "tint": "#8C6A58"},
+        {"id": "layer.ember_camp.closest", "z_order": 5, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 0.72, "offset_y": -40, "tint": "#7A5A4A"},
+        {"id": "layer.ember_camp.front", "z_order": 6, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 1.35, "depth_y": 0.1, "offset_y": 236, "src_y": 276, "scale": 2, "blur": true, "tint": "#1E1416E0"}
+      ]
+    },
+    {
+      "id": "backdrop.gloomwood",
+      "area_id": "area.gloomwood",
+      "fog_color": "#626981",
+      "fog_density": 0.35,
+      "light_flicker": 0.0,
+      "parallax_layers": [
+        {"id": "layer.gloomwood.sky", "z_order": 0, "texture": "assets/backgrounds/dark-forest/dark_forest_1.png", "depth_x": 0.02, "offset_y": -40},
+        {"id": "layer.gloomwood.far", "z_order": 1, "texture": "assets/backgrounds/dark-forest/dark_forest_2.png", "depth_x": 0.12, "offset_y": -40},
+        {"id": "layer.gloomwood.mid", "z_order": 2, "texture": "assets/backgrounds/dark-forest/dark_forest_3.png", "depth_x": 0.28, "offset_y": -40},
+        {"id": "layer.gloomwood.mist", "z_order": 3, "texture": "procedural:mist", "depth_x": 0.36, "offset_y": 150, "drift_x": 5.0, "tint": "#8C93A6A0"},
+        {"id": "layer.gloomwood.near", "z_order": 4, "texture": "assets/backgrounds/dark-forest/dark_forest_4.png", "depth_x": 0.48, "offset_y": -40},
+        {"id": "layer.gloomwood.closest", "z_order": 5, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 0.72, "offset_y": -40},
+        {"id": "layer.gloomwood.front", "z_order": 6, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 1.35, "depth_y": 0.1, "offset_y": 236, "src_y": 276, "scale": 2, "blur": true, "tint": "#202945E0"}
+      ]
+    },
+    {
+      "id": "backdrop.hexer_1",
+      "area_id": "area.gloomwood",
+      "fog_color": "#626981",
+      "fog_density": 0.35,
+      "light_flicker": 0.0,
+      "parallax_layers": [
+        {"id": "layer.hexer_1.sky", "z_order": 0, "texture": "assets/backgrounds/dark-forest/dark_forest_1.png", "depth_x": 0.02, "offset_y": -40},
+        {"id": "layer.hexer_1.far", "z_order": 1, "texture": "assets/backgrounds/dark-forest/dark_forest_2.png", "depth_x": 0.12, "offset_y": -40},
+        {"id": "layer.hexer_1.mid", "z_order": 2, "texture": "assets/backgrounds/dark-forest/dark_forest_3.png", "depth_x": 0.28, "offset_y": -40},
+        {"id": "layer.hexer_1.mist", "z_order": 3, "texture": "procedural:mist", "depth_x": 0.36, "offset_y": 150, "drift_x": 5.0, "tint": "#8C93A6A0"},
+        {"id": "layer.hexer_1.near", "z_order": 4, "texture": "assets/backgrounds/dark-forest/dark_forest_4.png", "depth_x": 0.48, "offset_y": -40},
+        {"id": "layer.hexer_1.closest", "z_order": 5, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 0.72, "offset_y": -40},
+        {"id": "layer.hexer_1.front", "z_order": 6, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 1.35, "depth_y": 0.1, "offset_y": 236, "src_y": 276, "scale": 2, "blur": true, "tint": "#202945E0"}
+      ]
+    },
+    {
+      "id": "backdrop.hexer_2",
+      "area_id": "area.gloomwood",
+      "fog_color": "#454A66",
+      "fog_density": 0.46,
+      "light_flicker": 0.0,
+      "parallax_layers": [
+        {"id": "layer.hexer_2.sky", "z_order": 0, "texture": "assets/backgrounds/dark-forest/dark_forest_1.png", "depth_x": 0.02, "offset_y": -40},
+        {"id": "layer.hexer_2.far", "z_order": 1, "texture": "assets/backgrounds/dark-forest/dark_forest_2.png", "depth_x": 0.12, "offset_y": -40},
+        {"id": "layer.hexer_2.mid", "z_order": 2, "texture": "assets/backgrounds/dark-forest/dark_forest_3.png", "depth_x": 0.28, "offset_y": -40},
+        {"id": "layer.hexer_2.mist", "z_order": 3, "texture": "procedural:mist", "depth_x": 0.36, "offset_y": 150, "drift_x": 5.0, "tint": "#6E7594A0"},
+        {"id": "layer.hexer_2.near", "z_order": 4, "texture": "assets/backgrounds/dark-forest/dark_forest_4.png", "depth_x": 0.48, "offset_y": -40},
+        {"id": "layer.hexer_2.closest", "z_order": 5, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 0.72, "offset_y": -40},
+        {"id": "layer.hexer_2.front", "z_order": 6, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 1.35, "depth_y": 0.1, "offset_y": 236, "src_y": 276, "scale": 2, "blur": true, "tint": "#202945E0"}
+      ]
+    },
+    {
+      "id": "backdrop.hexer_3",
+      "area_id": "area.gloomwood",
+      "fog_color": "#5A2A36",
+      "fog_density": 0.42,
+      "light_flicker": 0.0,
+      "parallax_layers": [
+        {"id": "layer.hexer_3.sky", "z_order": 0, "texture": "assets/backgrounds/dark-forest/dark_forest_1.png", "depth_x": 0.02, "offset_y": -40},
+        {"id": "layer.hexer_3.far", "z_order": 1, "texture": "assets/backgrounds/dark-forest/dark_forest_2.png", "depth_x": 0.12, "offset_y": -40},
+        {"id": "layer.hexer_3.mid", "z_order": 2, "texture": "assets/backgrounds/dark-forest/dark_forest_3.png", "depth_x": 0.28, "offset_y": -40},
+        {"id": "layer.hexer_3.mist", "z_order": 3, "texture": "procedural:mist", "depth_x": 0.36, "offset_y": 150, "drift_x": 5.0, "tint": "#8A4A52A8"},
+        {"id": "layer.hexer_3.near", "z_order": 4, "texture": "assets/backgrounds/dark-forest/dark_forest_4.png", "depth_x": 0.48, "offset_y": -40},
+        {"id": "layer.hexer_3.closest", "z_order": 5, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 0.72, "offset_y": -40},
+        {"id": "layer.hexer_3.front", "z_order": 6, "texture": "assets/backgrounds/dark-forest/dark_forest_5.png", "depth_x": 1.35, "depth_y": 0.1, "offset_y": 236, "src_y": 276, "scale": 2, "blur": true, "tint": "#202945E0"}
+      ]
+    }
+  ]
+}

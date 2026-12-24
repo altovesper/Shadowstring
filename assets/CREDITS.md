@@ -6,8 +6,11 @@ Third-party art used by Shadowstring. Every pack was downloaded free of charge o
 
 - "Battle Effects" by pimen (https://pimen.itch.io/pixel-battle-effects), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 - "Cutting and Healing" by pimen (https://pimen.itch.io/cutting-and-healing), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+- "Full of memories" by Alexandr Zhelanov (https://opengameart.org/content/full-of-memories), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Re-encoded to OGG Vorbis.
+- "Forest of Abandoned Souls" by Alexandr Zhelanov (https://opengameart.org/content/forest-of-abandoned-souls), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Re-encoded to OGG Vorbis.
+- "Demonic Onslaught" by Alexandr Zhelanov (https://opengameart.org/content/demonic-onslaught), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Re-encoded to OGG Vorbis.
 
-Packs under CC0 need no credit; they are listed below anyway.
+Fonts under the SIL Open Font License 1.1 ship with their `OFL.txt` beside them. Packs under CC0 need no credit; they are listed below anyway.
 
 ## Hero
 
@@ -210,3 +213,184 @@ Packs under CC0 need no credit; they are listed below anyway.
 - Folder: `assets/weapons/fantasy-weapons-set/`
 - Files kept (10, 14.8 KiB): `PNG/1.png`, `PNG/10.png`, `PNG/2.png`, `PNG/3.png`, `PNG/4.png`, `PNG/5.png`, `PNG/6.png`, `PNG/7.png`, `PNG/8.png`, `PNG/9.png`
 - Note: The PSD sources and the two PDFs in the archive were left out.
+
+## Fonts
+
+Loaded at start and rasterised into pixel atlases at the sizes the game draws (`src/ui/Text.cpp`). IBM Plex Mono from the same batch is not used in the game and is not shipped.
+
+### Cinzel
+
+- Author: Natanael Gama (The Cinzel Project Authors)
+- Page: https://fonts.google.com/specimen/Cinzel (files from https://github.com/google/fonts/tree/main/ofl/cinzel)
+- License line in `OFL.txt`: "This Font Software is licensed under the SIL Open Font License, Version 1.1."; `METADATA.pb` license field: "OFL"
+- License: SIL Open Font License 1.1 (OFL)
+- Downloaded: 23 Dec 2026
+- Folder: `assets/fonts/cinzel/`
+- Files kept (2): `Cinzel[wght].ttf` (variable; the default 400 instance is what loads), `OFL.txt`
+- Use: titles, area name cards, boss name card
+- Changes: none
+
+### IM Fell English
+
+- Author: Igino Marini
+- Page: https://fonts.google.com/specimen/IM+Fell+English (files from https://github.com/google/fonts/tree/main/ofl/imfellenglish)
+- License line in `OFL.txt`: "This Font Software is licensed under the SIL Open Font License, Version 1.1."; `METADATA.pb` license field: "OFL"
+- License: SIL Open Font License 1.1 (OFL; Reserved Font Name "IM FELL")
+- Downloaded: 23 Dec 2026
+- Folder: `assets/fonts/im-fell-english/`
+- Files kept (2): `IMFeENrm28P.ttf` (Regular), `OFL.txt`
+- Use: sentences (notices, hints, ability text)
+- Changes: none
+
+### Silkscreen
+
+- Author: Jason Kottke (The Silkscreen Project Authors)
+- Page: https://fonts.google.com/specimen/Silkscreen (files from https://github.com/google/fonts/tree/main/ofl/silkscreen)
+- License line in `OFL.txt`: "This Font Software is licensed under the SIL Open Font License, Version 1.1."; `METADATA.pb` license field: "OFL"
+- License: SIL Open Font License 1.1 (OFL)
+- Downloaded: 23 Dec 2026
+- Folder: `assets/fonts/silkscreen/`
+- Files kept (2): `Silkscreen-Regular.ttf`, `OFL.txt`
+- Use: HUD, labels, menus, key hints (8 and 16 px)
+- Changes: none
+
+## Sound effects
+
+All picked files sit in `assets/sfx/` under new names; `assets/sfx/MAP.md` maps each one to its source file. The Kenney `License.txt` files are kept in `assets/sfx/licenses/`.
+
+### Impact Sounds
+
+- Author: Kenney
+- Page: https://kenney.nl/assets/impact-sounds
+- License line on the page: "CC0 License"; in the pack's `License.txt`: "License: (Creative Commons Zero, CC0)"
+- License: CC0 1.0 Universal (public domain dedication)
+- Downloaded: 23 Dec 2026
+- File: `assets/sfx/sfx_hit_armor_1.ogg`
+- File: `assets/sfx/sfx_hit_armor_2.ogg`
+- File: `assets/sfx/sfx_enemy_death_1.ogg`
+- File: `assets/sfx/sfx_player_hurt.ogg`
+- File: `assets/sfx/sfx_land.ogg`
+- File: `assets/sfx/sfx_boss_impact_1.ogg`
+- File: `assets/sfx/sfx_boss_impact_2.ogg`
+- File: `assets/sfx/sfx_step_1.ogg`
+- File: `assets/sfx/sfx_step_2.ogg`
+- Changes: copied and renamed
+
+### RPG Audio
+
+- Author: Kenney
+- Page: https://kenney.nl/assets/rpg-audio
+- License line on the page: "CC0 License"; in the pack's `License.txt`: "License: (Creative Commons Zero, CC0)"
+- License: CC0 1.0 Universal (public domain dedication)
+- Downloaded: 23 Dec 2026
+- File: `assets/sfx/sfx_hit_flesh_1.ogg`
+- File: `assets/sfx/sfx_hit_flesh_2.ogg`
+- File: `assets/sfx/sfx_hit_flesh_3.ogg`
+- File: `assets/sfx/sfx_enemy_death_2.ogg`
+- File: `assets/sfx/sfx_jump.ogg`
+- File: `assets/sfx/sfx_pickup.ogg`
+- File: `assets/sfx/sfx_coin.ogg`
+- File: `assets/sfx/sfx_coin_2.ogg`
+- File: `assets/sfx/sfx_door_open.ogg`
+- File: `assets/sfx/sfx_door_close.ogg`
+- File: `assets/sfx/sfx_door_seal.ogg`
+- File: `assets/sfx/sfx_string_strain.ogg`
+- File: `assets/sfx/sfx_ui_page.ogg`
+- Changes: copied and renamed
+
+### Interface Sounds
+
+- Author: Kenney
+- Page: https://kenney.nl/assets/interface-sounds
+- License line on the page: "CC0 License"; in the pack's `License.txt`: "License: (Creative Commons Zero, CC0)"
+- License: CC0 1.0 Universal (public domain dedication)
+- Downloaded: 23 Dec 2026
+- File: `assets/sfx/sfx_heal.ogg`
+- File: `assets/sfx/sfx_string_snap_1.ogg`
+- File: `assets/sfx/sfx_string_snap_2.ogg`
+- File: `assets/sfx/sfx_ui_move.ogg`
+- File: `assets/sfx/sfx_ui_confirm.ogg`
+- File: `assets/sfx/sfx_ui_back.ogg`
+- File: `assets/sfx/sfx_ui_open.ogg`
+- File: `assets/sfx/sfx_ui_close.ogg`
+- File: `assets/sfx/sfx_ui_error.ogg`
+- Changes: copied and renamed
+
+### Swishes Sound Pack
+
+- Author: artisticdude
+- Page: https://opengameart.org/content/swishes-sound-pack
+- License line on the page: license field "CC0"
+- License: CC0 1.0 Universal (public domain dedication)
+- Downloaded: 23 Dec 2026
+- File: `assets/sfx/sfx_slash_1.ogg`
+- File: `assets/sfx/sfx_slash_2.ogg`
+- File: `assets/sfx/sfx_slash_3.ogg`
+- File: `assets/sfx/sfx_dash.ogg`
+- Changes: encoded from WAV to OGG Vorbis (quality 5) and renamed
+
+### Fireplace Sound loop
+
+- Author: PagDev
+- Page: https://opengameart.org/content/fireplace-sound-loop
+- License line on the page: license field "CC0"
+- License: CC0 1.0 Universal (public domain dedication)
+- Downloaded: 23 Dec 2026
+- File: `assets/sfx/sfx_campfire_light.ogg`
+- File: `assets/sfx/sfx_campfire_loop.ogg`
+- Changes: `sfx_campfire_light.ogg` is the first 3 s with a 0.4 s fade-in and 0.8 s fade-out, mono, OGG Vorbis q4; `sfx_campfire_loop.ogg` is the full 29.3 s loop, mono, OGG Vorbis q3
+
+## Music
+
+Streamed, not preloaded: the web build fetches these after the first frame (see `content/gamedata.txt`).
+
+### Full of memories
+
+- Author: Alexandr Zhelanov
+- Page: https://opengameart.org/content/full-of-memories
+- License line on the page: license field "CC-BY 4.0"
+- License: CC BY 4.0
+- Downloaded: 23 Dec 2026
+- File: `assets/music/music_hub_full_of_memories.ogg` (1:25)
+- Use: Perkemahan Bara (camp hub)
+- Changes: re-encoded with ffmpeg to OGG Vorbis 96 kbps nominal, 44.1 kHz stereo; no edits to the music
+
+### Forest of Abandoned Souls
+
+- Author: Alexandr Zhelanov
+- Page: https://opengameart.org/content/forest-of-abandoned-souls
+- License line on the page: license field "CC-BY 4.0"
+- License: CC BY 4.0
+- Downloaded: 23 Dec 2026
+- File: `assets/music/music_forest_abandoned_souls.ogg` (2:59)
+- Use: Hutan Kelam
+- Changes: re-encoded with ffmpeg to OGG Vorbis 96 kbps nominal, 44.1 kHz stereo
+
+### Demonic Onslaught
+
+- Author: Alexandr Zhelanov
+- Page: https://opengameart.org/content/demonic-onslaught
+- License line on the page: license field "CC-BY 4.0"
+- License: CC BY 4.0
+- Downloaded: 23 Dec 2026
+- File: `assets/music/music_boss_demonic_onslaught.ogg` (3:00)
+- Use: boss fight (Sang Penenung)
+- Changes: re-encoded with ffmpeg to OGG Vorbis 96 kbps nominal, 44.1 kHz stereo (from 48 kHz)
+
+## Derived
+
+Files we made from the packs above. Each keeps the source pack's license.
+
+### Hero dash, recoloured
+
+- Source: Hero Knight 2 by LuizMelo, `assets/hero/hero-knight-2/Sprites/Dash.png` (CC0 1.0)
+- File: `assets/derived/hero-dash.png` (4 frames, 140 x 140)
+- Change: the purple and orange of Hero Knight 2 are mapped onto the Hero Knight palette (steel greys, dark red scarf) so the dash matches the rest of the hero's animations. Made by `tools/derive_hero_dash.py`.
+- License: CC0 1.0 Universal
+
+### Built at load time
+
+Not stored as files, listed so every pixel on screen has a source:
+- Foreground silhouette of Hutan Kelam: the lower band of Val_DeMar's `dark_forest_5.png` (CC0), scaled 2x, warm pixels removed, blurred and tinted (`src/world/Backdrop.cpp`).
+- Mist band, moonlight shafts and light glow: generated in code (`proceduralTexture` in `src/world/Backdrop.cpp`).
+- Campfire logs and flame particles: drawn in code (`src/entities/Campfire.cpp`, `src/fx/Particles.cpp`).
