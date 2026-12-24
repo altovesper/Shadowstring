@@ -182,12 +182,14 @@ Aturan paralaks:
 
 Landing adalah **malam di Hutan Kelam yang dilihat dari luar panggung.**
 
-1. **Hero**: enam lapis Hutan Kelam (5 lapis Val_DeMar + lapis depan turunan) yang bergeser menyamping saat halaman digulir, seakan pembaca berjalan masuk ke hutan. Sang Penenung tergantung tiga benang crimson di kanan; Hero Knight berdiri di tanah di kiri. Wordmark dan satu kalimat janji di kiri atas, tombol "Lihat tempat main" berwarna `ember`.
+1. **Hero** (diperbarui 24 Des 2026): satu adegan pertunjukan bayang di tengah Hutan Kelam. Lapis Val_DeMar menjadi set; sebuah kelir berdiri di tengah hutan sebagai satu-satunya bidang hangat. Api unggun di depannya melempar bayang Pahlawan dan Sang Penenung ke kain, lebih besar dari aslinya. Lengan Sang Dalang yang berlengan baju gelap turun dari atas bingkai dan jari-jarinya yang kurus menggenggam palang kendali, disinari dari bawah; api unggun menjadi pusat adegan dan menghangatkan Pahlawan serta rumput di dekatnya; dan tiga benang adalah tali verlet sehingga boneka berayun saat tangan bergerak (tangan ikut condong ke arah penunjuk). Wordmark di kiri mula-mula redup lalu tertangkap cahaya api, berkedip bersama api. Satu pembukaan (api menyala, palang turun, teks muncul), selebihnya gerak ambien: kabut, bara, kedip lampu, napas kamera. "Main sekarang" membuka game di tempat yang sama; bingkainya tumbuh dari kelir, dan daftar kontrol muncul di bawah bingkai selama bermain.
 2. **Yang bisa dilakukan**: tiga fitur unggulan, masing-masing dengan potongan animasi asli dari paket (bukan ikon): memutus benang bos, enam lapis paralaks (diagram lapis yang bisa dilihat terurai), dan rasa gerak (tabel coyote time, jump buffer, hit-stop dari `FONDASI.md`).
-3. **Kelir (tempat game)**: bingkai berbentuk layar yang disinari dari belakang, dengan siluet Sang Penenung dan Pahlawan, status jujur "Build WebAssembly belum ada", ukuran target, dan kontrol. Saat build siap, `<canvas>` Emscripten dipasang di elemen yang sama.
-4. **Cara dibuat**: diagram kelas dari sumber Mermaid, ringkasan ERD (konten vs simpanan, baris menjadi objek), dan spesifikasi rasa main.
+3. **Prolog** (diperbarui 24 Des 2026): kelir selebar layar yang dimainkan oleh gulir, satu adegan per baris prolog: penonton di depan kelir, tangan Sang Dalang dan boneka, benang yang putus, lampu padam dan benang turun, makhluk yang menari pada benang, api di Perkemahan Bara, Pahlawan memungut pedang. Semua tokoh adalah siluet dari lembar sprite game. Teks besar IM Fell miring di bawah kelir.
+4. **Cara dibuat**: diagram kelas dari sumber Mermaid, ringkasan ERD (konten vs simpanan, baris menjadi objek), dan spesifikasi rasa main. Bagian ini dibuka seperti sisi belakang kelir: palang kayu dan cahaya lampu yang tembus kain, lalu latar malam yang sedikit lebih terang dari bagian lain.
 5. **Aset dan kredit**: setiap paket dengan pembuat, lisensi, dan perannya.
-6. **Penutup SCRIPTA** dan kaki halaman.
+6. **Penutup SCRIPTA** dan kaki halaman: layar kelir terakhir dengan bayang Sang Penenung tergantung tiga benang, teks bertinta di atas kain yang disinari.
+
+Bahasa visual setelah prolog (24 Des 2026): semua gambar tampil di **bingkai kelir** (tiang dan palang kayu, garis bara di sisi dalam); Dunia disusun sebagai daftar babak di samping satu layar, dengan benang crimson di babak yang dipilih; tiga bos rancangan tergantung dari satu palang; akhir kisah tampil sebagai satu layar yang menyala dengan bayang Pahlawan dan benang di punggungnya. Crimson tetap hanya untuk benang.
 
 ### 9.2 Kritik: apakah ini akan dikira templat?
 

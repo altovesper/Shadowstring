@@ -37,6 +37,9 @@ Belum ada: area setelah Hutan Kelam (jalan ke sana tertutup dengan keterangan), 
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Diagram kelas, pola, kepemilikan objek, urutan update |
 | [docs/ERD.md](docs/ERD.md) | Model data, tabel per entitas, aturan integritas |
 | [docs/FLOW.md](docs/FLOW.md) | Alur layar, gerbang dunia, siklus bos |
+| [docs/LORE.md](docs/LORE.md) | Kisah: prolog, sejarah Panggung, area, bos, akhir |
+| [docs/LANDING_RESEARCH.md](docs/LANDING_RESEARCH.md) | Riset landing game dan keputusan desainnya |
+| [site/README.md](site/README.md) | Landing page: struktur, build game, uji lokal |
 
 ## Lisensi
 

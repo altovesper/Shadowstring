@@ -2,212 +2,329 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Shadowstring: A Shadow-Puppet Metroidvania</title>
-  <meta name="description" content="Metroidvania dark fantasy yang dimainkan di browser. Sang Dalang menggantung monster pada benang bayang; kamu memutusnya. Proyek contoh SCRIPTA Team, C++ dan raylib.">
+  <meta name="description" content="Metroidvania dark fantasy yang dimainkan langsung di browser. Sang Dalang menggantung setiap makhluk di negeri ini pada benang bayang; kamu memutusnya. Proyek contoh SCRIPTA Team, C++20 dan raylib lewat WebAssembly.">
   <meta name="theme-color" content="#0B0E1A">
   <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://img.itch.zone">
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IM+Fell+English:ital@0;1&family=Silkscreen&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css?v=4">
+  <link rel="preload" href="assets/fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fell-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/site.css?v=7">
 </head>
 <body>
-<a class="skip" href="#isi">Lompat ke isi</a>
+<a class="skip" href="#kisah">Lompat ke isi</a>
 
-<!-- Colour keys for the pack preview GIFs: each removes one flat background
-     colour so the sprites can stand in our scenes. sil-* turns the sprite
-     into an ink silhouette for the lit screen. -->
-<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
-  <defs>
-    <filter id="key-teal" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
-      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 -.1098 0 1 0 0 -.2196 0 0 1 0 -.2314 0 0 0 0 1" result="a"/>
-      <feColorMatrix in="SourceGraphic" type="matrix" values="-1 0 0 0 .1098 0 -1 0 0 .2196 0 0 -1 0 .2314 0 0 0 0 1" result="b"/>
-      <feComposite in="a" in2="b" operator="arithmetic" k2="1" k3="1" result="d"/>
-      <feColorMatrix in="d" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 14 14 14 0 0" result="m"/>
-      <feComposite in="SourceGraphic" in2="m" operator="in"/>
-    </filter>
-    <filter id="key-teal2" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
-      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 -.0941 0 1 0 0 -.2157 0 0 1 0 -.2314 0 0 0 0 1" result="a"/>
-      <feColorMatrix in="SourceGraphic" type="matrix" values="-1 0 0 0 .0941 0 -1 0 0 .2157 0 0 -1 0 .2314 0 0 0 0 1" result="b"/>
-      <feComposite in="a" in2="b" operator="arithmetic" k2="1" k3="1" result="d"/>
-      <feColorMatrix in="d" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 14 14 14 0 0" result="m"/>
-      <feComposite in="SourceGraphic" in2="m" operator="in"/>
-    </filter>
-    <filter id="key-blue" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
-      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 -.2078 0 1 0 0 -.3686 0 0 1 0 -.4667 0 0 0 0 1" result="a"/>
-      <feColorMatrix in="SourceGraphic" type="matrix" values="-1 0 0 0 .2078 0 -1 0 0 .3686 0 0 -1 0 .4667 0 0 0 0 1" result="b"/>
-      <feComposite in="a" in2="b" operator="arithmetic" k2="1" k3="1" result="d"/>
-      <feColorMatrix in="d" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 14 14 14 0 0" result="m"/>
-      <feComposite in="SourceGraphic" in2="m" operator="in"/>
-    </filter>
-    <filter id="key-tan" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
-      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 -.5412 0 1 0 0 -.4863 0 0 1 0 -.4118 0 0 0 0 1" result="a"/>
-      <feColorMatrix in="SourceGraphic" type="matrix" values="-1 0 0 0 .5412 0 -1 0 0 .4863 0 0 -1 0 .4118 0 0 0 0 1" result="b"/>
-      <feComposite in="a" in2="b" operator="arithmetic" k2="1" k3="1" result="d"/>
-      <feColorMatrix in="d" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 14 14 14 0 0" result="m"/>
-      <feComposite in="SourceGraphic" in2="m" operator="in"/>
-    </filter>
-    <filter id="sil-blue" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
-      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 -.2078 0 1 0 0 -.3686 0 0 1 0 -.4667 0 0 0 0 1" result="a"/>
-      <feColorMatrix in="SourceGraphic" type="matrix" values="-1 0 0 0 .2078 0 -1 0 0 .3686 0 0 -1 0 .4667 0 0 0 0 1" result="b"/>
-      <feComposite in="a" in2="b" operator="arithmetic" k2="1" k3="1" result="d"/>
-      <feColorMatrix in="d" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 14 14 14 0 0" result="m"/>
-      <feFlood flood-color="#0B0E1A"/>
-      <feComposite in2="m" operator="in"/>
-    </filter>
-    <filter id="sil-teal" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
-      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 -.1098 0 1 0 0 -.2196 0 0 1 0 -.2314 0 0 0 0 1" result="a"/>
-      <feColorMatrix in="SourceGraphic" type="matrix" values="-1 0 0 0 .1098 0 -1 0 0 .2196 0 0 -1 0 .2314 0 0 0 0 1" result="b"/>
-      <feComposite in="a" in2="b" operator="arithmetic" k2="1" k3="1" result="d"/>
-      <feColorMatrix in="d" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 14 14 14 0 0" result="m"/>
-      <feFlood flood-color="#0B0E1A"/>
-      <feComposite in2="m" operator="in"/>
-    </filter>
-    <radialGradient id="kelir-grad" cx="50%" cy="38%" r="70%">
-      <stop offset="0" stop-color="#FFD9A0"/><stop offset=".42" stop-color="#F0A04B"/>
-      <stop offset=".8" stop-color="#7A321A"/><stop offset="1" stop-color="#26110C"/>
-    </radialGradient>
-  </defs>
-</svg>
+<!-- Shared SVG defs: the lit-screen gradient (the only gradient in the
+     palette) and a filter that turns a sprite into an ink silhouette. -->
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="sil" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feFlood flood-color="#0B0E1A"/><feComposite in2="SourceAlpha" operator="in"/></filter><radialGradient id="kelir" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#FFD9A0"/><stop offset=".42" stop-color="#F0A04B"/><stop offset=".8" stop-color="#7A321A"/><stop offset="1" stop-color="#26110C"/></radialGradient><radialGradient id="campglow"><stop offset="0" stop-color="#F0A04B" stop-opacity=".9"/><stop offset="1" stop-color="#F0A04B" stop-opacity="0"/></radialGradient></defs></svg>
 
-<header class="top">
-  <a class="top__brand" href="#atas" aria-label="Shadowstring, kembali ke atas">
-    <img src="assets/brand/shadowstring-lockup.svg" alt="" width="200" height="38">
-  </a>
-  <nav class="top__nav" aria-label="Bagian halaman">
-    <a href="#gamenya">Gamenya</a>
-    <a href="#main">Main</a>
-    <a href="#cara-dibuat">Cara dibuat</a>
-    <a href="#kredit">Kredit</a>
-  </nav>
-</header>
+<!-- ===================================================== 1. Hero: the game -->
+<section class="hero" id="atas" aria-labelledby="hero-title" data-hero>
+  <!-- Live scene (js/stage.js): the game's forest layers, a lit screen in the
+       clearing, the Puppeteer's hand on the control bar, the Penenung on three
+       swinging strings, the Pahlawan by the fire. Drawn at 270 px tall, the
+       game's own pixel scale. Not a video. -->
+  <canvas class="hero__stage" data-stage aria-hidden="true"></canvas>
+  <div class="hero__shade" aria-hidden="true"></div>
 
-<main id="isi">
+  <header class="top">
+    <a class="top__brand" href="#atas" aria-label="Shadowstring, ke atas">
+      <img src="assets/brand/shadowstring-mark.svg" alt="" width="28" height="40">
+    </a>
+    <nav class="top__nav" aria-label="Bagian halaman">
+      <a href="#kisah">Kisah</a>
+      <a href="#dunia">Dunia</a>
+      <a href="#cara-dibuat">Cara dibuat</a>
+      <a href="#kredit">Kredit</a>
+      <a href="https://github.com/altovesper/Shadowstring">GitHub</a>
+    </nav>
+  </header>
 
-<!-- 1. Hero: the six-layer Hutan Kelam scene, built from the real pack layers.
-     TODO(assets): the layer PNGs and sprite GIFs are hotlinked from the pack
-     pages on img.itch.zone. Swap to files under site/assets/packs/ once the
-     owner approves the download and assets/CREDITS.md is written. -->
-<section class="hero" id="atas" aria-labelledby="hero-title">
-  <div class="scene" aria-hidden="true">
-    <div class="layer l1" data-depth="0.02"></div>
-    <div class="layer l2" data-depth="0.12"></div>
-    <div class="layer l3" data-depth="0.28"></div>
-    <div class="layer l4" data-depth="0.48"></div>
-    <div class="layer l5" data-depth="0.72"></div>
-    <div class="actors" data-depth="1">
-      <svg class="actor actor--warden" viewBox="195 40 285 440" overflow="visible">
-        <g class="sway">
-          <g class="strings">
-            <line x1="272" y1="-1600" x2="272" y2="52"/>
-            <line x1="214" y1="-1600" x2="214" y2="262"/>
-            <line x1="446" y1="-1600" x2="446" y2="70"/>
-          </g>
-          <svg x="195" y="40" width="285" height="440" viewBox="195 40 285 440">
-            <image href="https://img.itch.zone/aW1nLzE2MDU2Njg5LmdpZg==/original/T6AvE8.gif" x="0" y="0" width="630" height="500" filter="url(#key-blue)" preserveAspectRatio="none"/>
-          </svg>
-        </g>
-      </svg>
-      <svg class="actor actor--knight" viewBox="100 0 420 296">
-        <image href="https://img.itch.zone/aW1nLzMwNzY5MjkuZ2lm/original/ahXF4I.gif" x="0" y="0" width="525" height="416" filter="url(#key-teal)" preserveAspectRatio="none"/>
-      </svg>
-    </div>
-    <div class="layer l6" data-depth="1.35"></div>
-    <div class="scrim"></div>
-  </div>
-
-  <div class="hero__copy wrap">
-        <h1 id="hero-title" class="hero__title">
-      <img src="assets/brand/shadowstring-wordmark.svg" alt="Shadowstring" width="860" height="85">
+  <div class="hero__copy" data-hero-copy>
+    <h1 id="hero-title" class="hero__title">
+      <span class="hero__mark">
+        <img src="assets/brand/shadowstring-wordmark.svg" alt="Shadowstring" width="964" height="85">
+        <span class="hero__glint" aria-hidden="true"></span>
+      </span>
       <span class="hero__sub">A Shadow-Puppet Metroidvania</span>
     </h1>
-    <p class="hero__lede">Sang Dalang menggantung setiap monster di negeri ini pada benang bayang. Kamu memegang satu-satunya pedang yang bisa memutusnya.</p>
-    <div class="hero__actions">
-      <a class="btn" href="#main">Lihat tempat main</a>
-      <a class="link" href="#cara-dibuat">Cara dibuat</a>
+    <p class="hero__line">Sang Dalang menolak akhir ceritanya. Kamu penjaga tali terakhir, dan lakon ini belum ditutup.</p>
+    <div class="hero__cta">
+      <button class="play-btn" type="button" data-play>
+        <svg viewBox="0 0 20 24" width="14" height="18" aria-hidden="true"><path d="M2 1v22L19 12z" fill="currentColor"/></svg>
+        <span>Main sekarang</span>
+      </button>
+      <a class="hero__link" href="#kisah">Baca kisahnya</a>
     </div>
-    <p class="hero__meta">Ditulis dengan C++20 dan raylib, dimainkan di browser lewat WebAssembly tanpa instal. Proyek contoh SCRIPTA Team.</p>
+    <p class="hero__fine">Langsung di browser, tanpa instal. Unduhan 2,3 MB baru dimulai saat kamu menekan tombol.</p>
   </div>
-  <p class="hero__caption">Di gambar: Hutan Kelam, lima lapis Val_DeMar + satu lapis depan. Penjaga Makam tergantung tiga benang; Pahlawan di tanah, menunggu.</p>
+
+  <!-- The player. The iframe is created only after "Main sekarang", so the
+       wasm and data files are not requested before that click. It opens out
+       of the lit screen in the scene. -->
+  <div class="player" data-player hidden>
+    <div class="player__frame" data-frame>
+      <div class="player__load" data-load>
+        <p>Menyalakan lampu kelir</p>
+        <span class="player__bar"><i data-load-bar></i></span>
+      </div>
+      <div class="player__err" data-err hidden>
+        <p class="player__err-head">Build game belum ada di folder ini</p>
+        <p>Halaman ini mencari <code>play/index.html</code> dan tidak menemukannya. Di situs yang dipasang, CI menaruh build WebAssembly di sana; di salinan lokal, salin isi <code>build-web</code> ke <code>site/play/</code>.</p>
+      </div>
+    </div>
+    <div class="player__bar-row" data-player-row>
+      <h2 class="sr">Kontrol</h2>
+      <ul class="legend" aria-label="Kontrol papan ketik">
+        <li><kbd>A</kbd><kbd>D</kbd> Gerak</li>
+        <li><kbd>Spasi</kbd> Lompat</li>
+        <li><kbd>J</kbd> Tebas</li>
+        <li><kbd>K</kbd> Lesat</li>
+        <li><kbd>L</kbd> Pulih, tahan</li>
+        <li><kbd>Tab</kbd> Peta</li>
+        <li><kbd>Esc</kbd> Jeda</li>
+      </ul>
+      <p class="legend__pad">Gamepad juga bisa. Simpanan tersimpan di peramban ini.</p>
+      <div class="player__actions">
+        <button class="tool" type="button" data-fullscreen aria-label="Layar penuh">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          <span class="tool__label">Layar penuh</span>
+        </button>
+        <button class="tool" type="button" data-exit aria-label="Keluar dari game">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          <span class="tool__label">Keluar</span>
+        </button>
+      </div>
+    </div>
+  </div>
 </section>
 
-<!-- 2. What the game is, and the three things it does well -->
-<section class="section" id="gamenya" aria-labelledby="gamenya-title">
+<main>
+
+<!-- ===================================================== 2. Story -->
+<!-- The prologue as a shadow play (js/show.js): scrolling is the clock, one
+     scene per line. Silhouettes are cut from the game's sprite sheets. -->
+<section class="story" id="kisah" aria-labelledby="kisah-title" data-story>
+  <div class="story__pin">
+    <canvas class="story__stage" data-show aria-hidden="true"></canvas>
+    <div class="story__text">
+      <h2 id="kisah-title" class="sr">Prolog</h2>
+      <ol class="prologue" data-lines>
+        <li>Dahulu, setiap malam di negeri ini berakhir di depan sebuah kelir.</li>
+        <li>Sang Dalang menyalakan lampu, dan bayang-bayang menjadi cerita yang bisa ditutup.</li>
+        <li>Suatu malam ia menolak lakon terakhir, lalu memutus dirinya dari panggung.</li>
+        <li>Lampu padam. Benangnya turun ke dunia, mencari punggung untuk dikaitkan.</li>
+        <li>Kini setiap makhluk di negeri ini menari untuk tangan yang tidak terlihat.</li>
+        <li>Di Perkemahan Bara, sisa terakhir lampu itu masih menyala.</li>
+        <li>Di sana tergeletak pedang yang dulu memutus tali tirai, menunggu tangan yang mau memegangnya.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+<section class="section lore" aria-labelledby="lore-title">
+  <div class="wrap lore__grid">
+    <h2 id="lore-title">Panggung tua, dan dalang yang turun darinya</h2>
+    <div class="lore__body">
+      <p class="lead">Negeri ini dulu berduka dengan cara yang aneh. Apa pun yang terjadi hari itu dimainkan malamnya di sebuah kelir raksasa di tepi dunia, dan apa yang sudah dimainkan menjadi cerita yang bisa ditutup.</p>
+      <p>Sang Dalang tidak pernah terlihat, hanya tangannya dan benang-benang tipis ke setiap boneka. Orang tua bilang ia sendiri digantung dari atas oleh cerita yang lebih tua, dan bahwa tugasnya bukan memilih akhir, tetapi menjaganya. Lalu tiba lakon tentang Panggung itu sendiri, yang ditutup dengan lampu dipadamkan. Ia memainkannya sampai adegan penutup, lalu berhenti, memutus benang di punggungnya, dan turun.</p>
+      <p>Benang yang dulu menggerakkan boneka kulit ia celup dalam bayang lampu yang sekarat. <b>Benang bayang</b> tidak butuh boneka; ia mengait apa saja yang punya punggung.</p>
+    </div>
+    <aside class="lore__hero">
+      <h3>Kenapa Pahlawan turun</h3>
+      <p>Di setiap pertunjukan ada satu orang yang tidak pernah dilihat penonton: penjaga tali, yang memutus tali tirai saat lakon selesai. Pahlawan adalah yang terakhir. Ia tidak punya benang di punggungnya, dan pedangnya tajam hanya untuk satu hal.</p>
+      <p>Ia tidak turun untuk menjadi pahlawan. Lakon terakhir belum ditutup, dan menutup lakon adalah pekerjaannya.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ===================================================== 3. The world -->
+<section class="section world" id="dunia" aria-labelledby="dunia-title">
   <div class="wrap">
-    <div class="intro">
-      <div>
-        <h2 id="gamenya-title">Metroidvania pendek yang bisa dibuka di satu tab</h2>
-      </div>
-      <div class="intro__body">
-        <p>Turun dari Perkemahan Bara, telusuri empat area yang saling tersambung, kalahkan bos yang tergantung benang, dan bawa pulang kemampuan yang membuka jalan lama. Seluruh perjalanan selesai dalam sekali duduk.</p>
-        <dl class="facts">
-          <div><dt>Area</dt><dd>4 + hub</dd></div>
-          <div><dt>Ruang</dt><dd>24</dd></div>
-          <div><dt>Bos</dt><dd>3 + akhir</dd></div>
-          <div><dt>Lama main</dt><dd>25–35 mnt</dd></div>
-        </dl>
-        <p class="note">Angka rencana irisan demo dari dokumen desain (<code>docs/FONDASI.md</code>), belum hasil game jadi.</p>
-      </div>
+    <div class="head">
+      <h2 id="dunia-title">Lima tempat, satu menara</h2>
+      <p>Hub dan Hutan Kelam sudah bisa dimainkan di build ini. Tiga area lain masih rancangan; tempatnya ditulis jujur, dengan pratinjau shader palet yang sudah dikunci untuk game.</p>
     </div>
 
-    <div class="cbar" aria-hidden="true"></div>
+    <div class="stage" data-areas>
+      <div class="stage__list" role="tablist" aria-label="Lima area" data-tablist hidden>
+        <button class="stage__tab" type="button" role="tab" id="tab-hub" aria-controls="area-hub" aria-selected="true" tabindex="0"><span class="stage__num" aria-hidden="true">I</span><span class="stage__name">Perkemahan Bara</span><span class="stage__state">Bisa dimainkan</span></button>
+        <button class="stage__tab" type="button" role="tab" id="tab-hutan" aria-controls="area-hutan" aria-selected="false" tabindex="-1"><span class="stage__num" aria-hidden="true">II</span><span class="stage__name">Hutan Kelam</span><span class="stage__state">Bisa dimainkan</span></button>
+        <button class="stage__tab stage__tab--plan" type="button" role="tab" id="tab-rawa" aria-controls="area-rawa" aria-selected="false" tabindex="-1"><span class="stage__num" aria-hidden="true">III</span><span class="stage__name">Rawa Busuk</span><span class="stage__state">Rancangan</span></button>
+        <button class="stage__tab stage__tab--plan" type="button" role="tab" id="tab-makam" aria-controls="area-makam" aria-selected="false" tabindex="-1"><span class="stage__num" aria-hidden="true">IV</span><span class="stage__name">Makam &amp; Katedral</span><span class="stage__state">Rancangan</span></button>
+        <button class="stage__tab stage__tab--plan" type="button" role="tab" id="tab-menara" aria-controls="area-menara" aria-selected="false" tabindex="-1"><span class="stage__num" aria-hidden="true">V</span><span class="stage__name">Menara Dalang</span><span class="stage__state">Rancangan</span></button>
+      </div>
+      <div class="areas">
+        <article class="area" id="area-hub" aria-labelledby="h-hub">
+          <figure class="area__shot frame">
+            <img src="assets/shots/hub.webp" alt="Pahlawan duduk di perapian Perkemahan Bara, cahaya api hangat di tengah hutan biru" width="1200" height="675" loading="lazy">
+          </figure>
+          <div class="area__text">
+            <h3 id="h-hub">Perkemahan Bara</h3>
+            <p>Segelintir yang selamat berkemah di sekitar bara terakhir lampu Panggung, di bawah gerbang menara yang kisinya dianyam benang. Satu-satunya cahaya hangat di negeri ini.</p>
+            <p class="state">Bisa dimainkan: 2 ruang, perapian, lapak Peta, gerbang yang tertutup dengan syaratnya.</p>
+          </div>
+        </article>
+        <article class="area" id="area-hutan" aria-labelledby="h-hutan">
+          <figure class="area__shot frame">
+            <img src="assets/shots/forest-wood02.webp" alt="Tebing bertingkat di Hutan Kelam, Mata Terbang berjaga dekat birai" width="1200" height="675" loading="lazy">
+          </figure>
+          <div class="area__text">
+            <h3 id="h-hutan">Hutan Kelam</h3>
+            <p>Dulu hanya latar babak pertama, dilukis di kain dan digulung tiap pagi. Saat lampu padam, lukisan itu tak pernah digulung lagi, dan pelan-pelan menjadi nyata. Makhluknya bergerak sedikit terlambat dari kehendaknya sendiri.</p>
+            <p class="state">Bisa dimainkan: 6 ruang, Goblin, Jamur Racun, Mata Terbang, satu Jimat tersembunyi, arena Sang Penenung.</p>
+          </div>
+        </article>
+        <article class="area area--plan" id="area-rawa" aria-labelledby="h-rawa">
+          <figure class="area__shot area__lut">
+            <div class="frame">
+            <canvas width="480" height="270" data-lut="#090F0E,#0F1B1A,#18292A,#26393A,#36493F,#4E5E4A,#6B7558,#949A73" role="img" aria-label="Pratinjau shader palet: lapis Hutan Kelam diwarnai dengan palet Rawa Busuk"></canvas></div>
+            <figcaption><span class="lut-strip" aria-hidden="true"><span style="background:#090F0E"></span><span style="background:#0F1B1A"></span><span style="background:#18292A"></span><span style="background:#26393A"></span><span style="background:#36493F"></span><span style="background:#4E5E4A"></span><span style="background:#6B7558"></span><span style="background:#949A73"></span><b style="background:#A3B84A"></b></span>Pratinjau shader palet: lapis Hutan Kelam lewat delapan tingkat warna Rawa Busuk. Ruangnya belum dibangun.</figcaption>
+          </figure>
+          <div class="area__text">
+            <h3 id="h-rawa">Rawa Busuk</h3>
+            <p>Minyak lampu yang tumpah dari bawah Panggung membusuk menjadi rawa hijau yang tak pernah kering. Apa pun yang tenggelam di sini tidak membusuk; ia hanya menunggu benang berikutnya.</p>
+            <p class="state state--plan">Belum dibangun. Rancangan: 5 ruang, dibuka dengan Lesat.</p>
+          </div>
+        </article>
+        <article class="area area--plan" id="area-makam" aria-labelledby="h-makam">
+          <figure class="area__shot area__lut">
+            <div class="frame">
+            <canvas width="480" height="270" data-lut="#0A0B14,#12152A,#1E2440,#2E3654,#454D68,#636C86,#8A93AB,#C9D3E8" role="img" aria-label="Pratinjau shader palet: lapis Hutan Kelam diwarnai dengan palet Makam dan Katedral"></canvas></div>
+            <figcaption><span class="lut-strip" aria-hidden="true"><span style="background:#0A0B14"></span><span style="background:#12152A"></span><span style="background:#1E2440"></span><span style="background:#2E3654"></span><span style="background:#454D68"></span><span style="background:#636C86"></span><span style="background:#8A93AB"></span><span style="background:#C9D3E8"></span><b style="background:#8E2A2A"></b></span>Pratinjau shader palet: lapis Hutan Kelam lewat delapan tingkat warna Makam dan Katedral. Ruangnya belum dibangun.</figcaption>
+          </figure>
+          <div class="area__text">
+            <h3 id="h-makam">Makam &amp; Katedral</h3>
+            <p>Boneka yang lakonnya selesai dulu dikuburkan dengan doa. Kini kerangka bangkit dengan benang di tulang punggungnya, dan cahaya bulan lewat kaca patri adalah satu-satunya yang masih jujur.</p>
+            <p class="state state--plan">Belum dibangun. Rancangan: 6 ruang, dibuka dengan Lompat Ganda.</p>
+          </div>
+        </article>
+        <article class="area area--plan" id="area-menara" aria-labelledby="h-menara">
+          <figure class="area__shot area__lut">
+            <div class="frame">
+            <canvas width="480" height="270" data-lut="#0D090D,#170E14,#24121A,#3A1A20,#4E2328,#6B3434,#8E5048,#C9A08A" role="img" aria-label="Pratinjau shader palet: lapis Hutan Kelam diwarnai dengan palet Menara Dalang"></canvas></div>
+            <figcaption><span class="lut-strip" aria-hidden="true"><span style="background:#0D090D"></span><span style="background:#170E14"></span><span style="background:#24121A"></span><span style="background:#3A1A20"></span><span style="background:#4E2328"></span><span style="background:#6B3434"></span><span style="background:#8E5048"></span><span style="background:#C9A08A"></span><b style="background:#B8332E"></b></span>Pratinjau shader palet: lapis Hutan Kelam lewat delapan tingkat warna Menara Dalang. Ruangnya belum dibangun.</figcaption>
+          </figure>
+          <div class="area__text">
+            <h3 id="h-menara">Menara Dalang</h3>
+            <p>Dibangun dari rangka Panggung sendiri: katrol, rantai, dan tali tirai yang ditumpuk sampai menembus awan. Di puncaknya, di depan kelir raksasa, Sang Dalang masih memainkan lakonnya.</p>
+            <p class="state state--plan">Belum dibangun. Gerbang terbuka setelah tiga bos kalah dan Cengkeram didapat.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
 
-    <!-- Feature 1: cut the strings (interactive) -->
-    <article class="feature" aria-labelledby="f1-title">
-      <figure class="feature__visual kelir-demo">
-        <div class="kelir kelir--demo" data-phase="0">
-          <svg class="kelir__stage" viewBox="0 0 400 300" role="img" aria-labelledby="demo-alt">
-            <title id="demo-alt">Siluet Sang Penenung tergantung tiga benang di depan layar yang disinari</title>
-            <rect width="400" height="300" fill="url(#kelir-grad)"/>
-            <g class="demo-boss">
-              <g class="demo-strings">
-                <g class="dstring" data-i="0"><line class="up" x1="238" y1="-20" x2="238" y2="6"/><line class="stub" x1="238" y1="6" x2="238" y2="25"/></g>
-                <g class="dstring" data-i="1"><line class="up" x1="220" y1="-20" x2="220" y2="132"/><line class="stub" x1="220" y1="132" x2="220" y2="165"/></g>
-                <g class="dstring" data-i="2"><line class="up" x1="171" y1="-20" x2="171" y2="90"/><line class="stub" x1="171" y1="90" x2="171" y2="122"/></g>
-              </g>
-              <svg x="125" y="-10" width="170" height="214" viewBox="215 40 270 340">
-                <image href="https://img.itch.zone/aW1nLzQxMzUxMjMuZ2lm/original/%2FnE0t4.gif" x="0" y="0" width="630" height="500" filter="url(#sil-blue)" preserveAspectRatio="none"/>
-              </svg>
-            </g>
-            <rect class="floor" x="0" y="270" width="400" height="30" fill="#0B0E1A" opacity=".55"/>
+<section class="section bosses" aria-labelledby="bos-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="bos-title">Mereka yang tergantung</h2>
+      <p>Setiap bos dulu seseorang, sebelum benang. Satu benang untuk satu fase; memutusnya mengganti cahaya, musik, dan serangan.</p>
+    </div>
+
+    <article class="boss boss--main" aria-labelledby="b1">
+      <div class="boss__text">
+        <h3 id="b1">Sang Penenung</h3>
+        <p class="boss__role">Menunggu di Hutan Kelam. Tiga fase; kalahkan dia untuk mendapat Lesat.</p>
+        <p>Dulu penenun tirai Panggung, yang di luar pertunjukan menjahit luka penduduk hutan. Ketika hutan mulai mati, ia sendiri yang meminta benang lebih kuat kepada Sang Dalang. Ia yang pertama dikait, dan karena itu yang paling lama tergantung. Setiap benang yang putus darinya terdengar seperti jahitan yang dibuka.</p>
+        <p class="state">Bisa dilawan di build ini.</p>
+      </div>
+      <ol class="film" aria-label="Pertarungan Sang Penenung dalam empat tangkapan">
+        <li><figure><img src="assets/shots/boss-intro.webp" alt="Kartu kelir: siluet Sang Penenung tergantung tiga benang" width="1200" height="675" loading="lazy"><figcaption>Diturunkan dari benangnya</figcaption></figure></li>
+        <li><figure><img src="assets/shots/boss-string-cut.webp" alt="Benang pertama putus dengan percikan, bilah nyawa bos turun" width="1200" height="675" loading="lazy"><figcaption>Benang pertama putus, 18 tick hit-stop</figcaption></figure></li>
+        <li><figure><img src="assets/shots/boss-phase2.webp" alt="Fase dua: cahaya redup, bola bayang ditembakkan" width="1200" height="675" loading="lazy"><figcaption>Fase 2: cahaya turun, bola bayang</figcaption></figure></li>
+        <li><figure><img src="assets/shots/boss-defeat.webp" alt="Benang terakhir putus dalam gerak lambat, cahaya crimson" width="1200" height="675" loading="lazy"><figcaption>Benang terakhir, gerak lambat 0,4×</figcaption></figure></li>
+      </ol>
+    </article>
+
+    <div class="boss-row">
+      <div class="boss-row__beam" aria-hidden="true"></div>
+      <article class="boss boss--plan" aria-labelledby="b2">
+        <svg class="boss__kelir" viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="url(#kelir)"/><g class="bk-str"><line x1="110" y1="-2" x2="112" y2="56"/><line x1="132" y1="-2" x2="130" y2="58"/></g><svg x="78" y="40" width="90" height="90" viewBox="0 0 90 90" overflow="hidden"><image href="assets/game/worm-idle.png" width="810" height="90" filter="url(#sil)" preserveAspectRatio="none"/></svg><rect y="140" width="240" height="10" fill="#0B0E1A"/></svg>
+        <h3 id="b2">Cacing Bara</h3>
+        <p class="boss__role">Menunggu di Rawa Busuk. Dua fase; hadiahnya Lompat Ganda.</p>
+        <p>Dulu cacing kecil di sumbu lampu Panggung yang menjaga nyala tetap rata. Ia turun ke rawa mencari api yang hilang, dan benang memberinya terlalu banyak. Ia sudah lupa untuk apa ia menyala.</p>
+        <p class="state state--plan">Belum ada di build ini.</p>
+      </article>
+      <article class="boss boss--plan" aria-labelledby="b3">
+        <svg class="boss__kelir" viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="url(#kelir)"/><g class="bk-str"><line x1="108" y1="-2" x2="110" y2="50"/><line x1="122" y1="-2" x2="122" y2="40"/><line x1="136" y1="-2" x2="134" y2="52"/></g><svg x="48" y="-6" width="140" height="140" viewBox="0 0 140 140" overflow="hidden"><image href="assets/game/warden-idle.png" width="1400" height="140" filter="url(#sil)" preserveAspectRatio="none"/></svg><rect y="140" width="240" height="10" fill="#0B0E1A"/></svg>
+        <h3 id="b3">Penjaga Makam</h3>
+        <p class="boss__role">Menunggu di Makam &amp; Katedral. Tiga fase; hadiahnya Cengkeram.</p>
+        <p>Penggali kubur yang paling percaya bahwa setiap cerita harus selesai. Sang Dalang menjanjikan bahwa tak ada lagi yang perlu dikuburkan. Kini ia membangkitkan semua yang pernah ia kubur.</p>
+        <p class="state state--plan">Belum ada di build ini.</p>
+      </article>
+      <article class="boss boss--plan boss--final" aria-labelledby="b4">
+        <svg class="boss__kelir" viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="url(#kelir)"/><g class="bk-bar"><line x1="120" y1="-2" x2="120" y2="34"/><line x1="78" y1="34" x2="162" y2="34"/><circle cx="76" cy="34" r="2.5"/><circle cx="164" cy="34" r="2.5"/></g><g class="bk-str"><line x1="92" y1="34" x2="92" y2="118"/><line x1="120" y1="34" x2="120" y2="96"/><line x1="148" y1="34" x2="148" y2="122"/></g><rect y="140" width="240" height="10" fill="#0B0E1A"/></svg>
+        <h3 id="b4">Sang Dalang</h3>
+        <p class="boss__role">Menunggu di puncak Menara Dalang. Tiga fase, lalu cerita selesai.</p>
+        <p>Bukan raja jahat dan bukan iblis: seorang pencerita yang terlalu mencintai ceritanya untuk membiarkannya selesai. Di fase terakhir ia pindah ke balik kelir, dan tangannya menembus kain.</p>
+        <p class="state state--plan">Belum ada di build ini. Rupanya belum diputuskan.</p>
+      </article>
+    </div>
+
+    <figure class="ending">
+      <svg class="ending__screen" viewBox="0 0 600 200" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+        <rect width="600" height="200" fill="url(#kelir)"/>
+        <line class="ending__str" x1="458" y1="-4" x2="456" y2="146"/>
+        <svg x="380" y="95" width="150" height="150" viewBox="0 0 180 180" overflow="hidden"><image href="assets/game/hero-idle.png" width="1980" height="180" filter="url(#sil)" preserveAspectRatio="none"/></svg>
+        <rect y="190" width="600" height="10" fill="#0B0E1A"/>
+      </svg>
+      <figcaption class="ending__text">Saat benang terakhir putus, lampu di belakang kelir menyala sekali, cukup untuk memperlihatkan bayangan semua orang di menara. Termasuk bayangan Pahlawan, dan satu benang yang naik dari punggungnya.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ===================================================== 4. Signature features -->
+<section class="section features" aria-labelledby="fitur-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="fitur-title">Tiga hal yang membuatnya terasa</h2>
+    </div>
+
+    <article class="feature" aria-labelledby="f1">
+      <figure class="feature__visual">
+        <div class="demo-kelir" data-demo data-phase="0">
+          <svg class="demo-kelir__screen" viewBox="0 0 400 260" aria-hidden="true">
+            <rect width="400" height="260" fill="url(#kelir)"/>
+            <g class="dstr" data-i="0"><line class="up" x1="176" y1="-4" x2="176" y2="60"/><line class="down" x1="176" y1="60" x2="176" y2="118"/></g>
+            <g class="dstr" data-i="1"><line class="up" x1="202" y1="-4" x2="202" y2="40"/><line class="down" x1="202" y1="40" x2="202" y2="73"/></g>
+            <g class="dstr" data-i="2"><line class="up" x1="226" y1="-4" x2="226" y2="56"/><line class="down" x1="226" y1="56" x2="222" y2="101"/></g>
+            <g class="demo-kelir__fig"><svg x="64" y="-2" width="250" height="250" viewBox="0 0 250 250" overflow="hidden"><image href="assets/game/hexer-idle.png" width="2000" height="250" filter="url(#sil)" preserveAspectRatio="none"/></svg></g>
+            <rect y="236" width="400" height="24" fill="#0B0E1A" opacity=".6"/>
           </svg>
-          <p class="kelir__label">Fase <span data-phase-num>1</span> dari 3</p>
+          <p class="demo-kelir__label">Fase <span data-phase-num>1</span> dari 3</p>
         </div>
-        <figcaption>
-          <button class="btn btn--small" type="button" data-cut>Tebas benang</button>
-          <span class="demo-status" aria-live="polite" data-status>Tiga benang. Fase 1: tombak bayang dan lingkar duri.</span>
+        <figcaption class="demo-ctl">
+          <button class="tool tool--ember" type="button" data-cut>Tebas benang</button>
+          <span aria-live="polite" data-status>Tiga benang. Fase 1: tombak bayang dan lingkar duri.</span>
         </figcaption>
       </figure>
       <div class="feature__text">
-        <h3 id="f1-title">Putus benangnya, ganti fasenya</h3>
-        <p>Setiap bos tergantung benang bayang dari luar layar, satu benang untuk satu fase. Saat HP bos melewati ambang, satu benang putus: dunia membeku 18 tick, bos limbung setengah detik, lalu cahaya dan serangannya berganti.</p>
-        <p>Telegraf serangan dan jendela hukuman tidak hanya dirasakan saat uji main. Keduanya diperiksa saat build, dan build gagal bila ada serangan yang terlalu cepat untuk dibaca.</p>
+        <h3 id="f1">Putus benangnya, ganti fasenya</h3>
+        <p>Saat HP bos melewati ambang, satu benang putus: dunia membeku 18 tick, bos limbung setengah detik, lalu cahaya dan serangannya berganti. Telegraf serangan dan jendela hukuman diperiksa saat build; build gagal bila ada serangan yang terlalu cepat untuk dibaca.</p>
         <table class="mini">
-          <caption class="sr">Batas yang diperiksa saat build</caption>
+          <caption class="sr">Batas keadilan bos yang diperiksa saat build</caption>
           <tbody>
-            <tr><th scope="row">Telegraf minimum, fase 1</th><td>36 tick · 300 ms</td></tr>
-            <tr><th scope="row">Telegraf minimum, fase 2–3</th><td>24 tick · 200 ms</td></tr>
-            <tr><th scope="row">Jendela hukuman minimum</th><td>30 tick · 250 ms</td></tr>
-            <tr><th scope="row">Hit-stop benang putus</th><td>18 tick · 150 ms</td></tr>
+            <tr><th scope="row">Telegraf minimum, fase 1</th><td>36 tick</td><td>300 ms</td></tr>
+            <tr><th scope="row">Telegraf minimum, fase 2 dan 3</th><td>24 tick</td><td>200 ms</td></tr>
+            <tr><th scope="row">Jendela hukuman minimum</th><td>30 tick</td><td>250 ms</td></tr>
+            <tr><th scope="row">Hit-stop benang putus</th><td>18 tick</td><td>150 ms</td></tr>
           </tbody>
         </table>
       </div>
     </article>
 
-    <!-- Feature 2: six parallax layers (interactive) -->
-    <article class="feature feature--flip" aria-labelledby="f2-title">
+    <article class="feature feature--flip" aria-labelledby="f2">
       <figure class="feature__visual">
         <div class="pview" data-pview>
-          <div class="pview__layer l1" data-f="0.02"></div>
-          <div class="pview__layer l2" data-f="0.12"></div>
-          <div class="pview__layer l3" data-f="0.28"></div>
-          <div class="pview__layer l4" data-f="0.48"></div>
-          <div class="pview__layer l5" data-f="0.72"></div>
+          <div class="pview__layer" data-f="0.02" style="--img:url(../assets/game/forest-1.png)"></div>
+          <div class="pview__layer" data-f="0.12" style="--img:url(../assets/game/forest-2.png)"></div>
+          <div class="pview__layer" data-f="0.28" style="--img:url(../assets/game/forest-3.png)"></div>
+          <div class="pview__layer" data-f="0.48" style="--img:url(../assets/game/forest-4.png)"></div>
+          <div class="pview__layer" data-f="0.72" style="--img:url(../assets/game/forest-5.png)"></div>
           <div class="pview__ground" data-f="1"></div>
-          <div class="pview__layer l6" data-f="1.35"></div>
+          <div class="pview__layer pview__layer--front" data-f="1.35" style="--img:url(../assets/game/forest-5.png)"></div>
         </div>
         <figcaption class="pview__ctl">
           <label for="cam">Geser kamera</label>
@@ -216,56 +333,43 @@
         </figcaption>
       </figure>
       <div class="feature__text">
-        <h3 id="f2-title">Enam lapis, satu hutan</h3>
-        <p>Setiap ruang punya lima lapis latar dan satu lapis depan yang lewat di depan kamera. Faktor kedalaman tiap lapis disimpan sebagai data ruang, bukan angka di kode, dan setiap offset dibulatkan ke piksel utuh supaya pixel art tidak bergetar.</p>
-        <ol class="layers">
-          <li><span>L1 Langit</span><code>0,02</code></li>
-          <li><span>L2 Siluet jauh</span><code>0,12</code></li>
-          <li><span>L3 Siluet tengah</span><code>0,28</code></li>
-          <li><span>L4 Dinding belakang</span><code>0,48</code></li>
-          <li><span>L5 Pohon dekat</span><code>0,72</code></li>
-          <li><span>Lapis main</span><code>1,00</code></li>
-          <li><span>L6 Depan</span><code>1,35</code></li>
+        <h3 id="f2">Enam lapis, satu hutan</h3>
+        <p>Lima lapis latar dan satu lapis depan yang lewat di depan kamera. Faktor kedalaman tiap lapis disimpan sebagai baris <code>parallax_layers</code>, bukan angka di kode, dan validator menolak backdrop yang lapis jauhnya bergerak lebih cepat dari lapis dekat. Setiap offset dibulatkan ke piksel utuh supaya pixel art tidak bergetar.</p>
+        <ol class="layers" aria-label="Faktor kedalaman tiap lapis">
+          <li style="--f:0.015"><span>L1 Langit</span><i aria-hidden="true"></i><code>0,02</code></li>
+          <li style="--f:0.089"><span>L2 Siluet jauh</span><i aria-hidden="true"></i><code>0,12</code></li>
+          <li style="--f:0.207"><span>L3 Siluet tengah</span><i aria-hidden="true"></i><code>0,28</code></li>
+          <li style="--f:0.356"><span>L4 Dinding belakang</span><i aria-hidden="true"></i><code>0,48</code></li>
+          <li style="--f:0.533"><span>L5 Pohon dekat</span><i aria-hidden="true"></i><code>0,72</code></li>
+          <li style="--f:0.741"><span>Lapis main</span><i aria-hidden="true"></i><code>1,00</code></li>
+          <li style="--f:1.000"><span>L6 Depan</span><i aria-hidden="true"></i><code>1,35</code></li>
         </ol>
       </div>
     </article>
 
-    <!-- Feature 3: movement feel -->
-    <article class="feature" aria-labelledby="f3-title">
+    <article class="feature" aria-labelledby="f3">
       <figure class="feature__visual">
-        <div class="stage-panel">
-          <svg class="stage-panel__sprite" viewBox="0 0 490 236" role="img" aria-labelledby="hk2-alt">
-            <title id="hk2-alt">Animasi Hero Knight 2: diam, lari, lompat, Lesat, dan tebas</title>
-            <svg x="0" y="0" width="490" height="92" viewBox="76 100 490 92">
-              <image href="https://img.itch.zone/aW1hZ2UvNjE4NTEyLzMzMjQ0NDYuZ2lm/original/9ZaAmU.gif" x="0" y="0" width="630" height="500" filter="url(#key-teal2)" preserveAspectRatio="none"/>
-            </svg>
-            <svg x="0" y="100" width="490" height="132" viewBox="76 262 490 132">
-              <image href="https://img.itch.zone/aW1hZ2UvNjE4NTEyLzMzMjQ0NDYuZ2lm/original/9ZaAmU.gif" x="0" y="0" width="630" height="500" filter="url(#key-teal2)" preserveAspectRatio="none"/>
-            </svg>
-          </svg>
-          <div class="ticks" role="img" aria-label="Tebas 28 tick: startup 6, aktif 8, pemulihan 14; bisa dibatalkan di tick 18">
-            <div class="ticks__row">
-              <span class="t-start" style="--n:6"></span><span class="t-active" style="--n:8"></span><span class="t-rec" style="--n:14"></span>
-              <i class="ticks__cancel" style="--at:18"></i>
-            </div>
-            <div class="ticks__legend">
-              <span>Startup 6</span><span>Aktif 8</span><span>Pemulihan 14</span><span class="ticks__c">batal di tick 18</span>
-            </div>
+        <img class="feature__shot" src="assets/shots/engine-debug.webp" alt="Lapisan debug: badan putih, hurtbox hijau, hitbox merah, jangkauan aggro biru, angka bingkai" width="1200" height="675" loading="lazy">
+        <div class="ticks" role="img" aria-label="Tebas 28 tick: startup 6, aktif 8, pemulihan 14; bisa dibatalkan di tick 18">
+          <div class="ticks__row">
+            <span class="t-start" style="--n:6"></span><span class="t-active" style="--n:8"></span><span class="t-rec" style="--n:14"></span>
+            <i class="ticks__cancel" style="--at:18"></i>
+          </div>
+          <div class="ticks__legend">
+            <span><i class="sw sw--start"></i>Startup 6</span><span><i class="sw sw--active"></i>Aktif 8</span><span><i class="sw sw--rec"></i>Pemulihan 14</span><span class="ticks__c">Batal di tick 18</span>
           </div>
         </div>
-        <figcaption class="cap">Tebas, satu kotak = 1 tick (8,33 ms). Sprite: Hero Knight 2, LuizMelo, CC0.</figcaption>
       </figure>
       <div class="feature__text">
-        <h3 id="f3-title">Gerak yang jujur</h3>
-        <p>Logika berjalan 120 kali per detik dan input dibaca tiap tick. Lompatan tetap terhitung sesaat setelah lewat tepi, tombol yang ditekan sebelum mendarat tidak hilang, dan hurtbox Pahlawan lebih kecil dari gambarnya. Saat kalah, yang salah adalah keputusanmu, bukan kontrolnya.</p>
+        <h3 id="f3">Data bingkai, bukan perasaan</h3>
+        <p>Setiap serangan milik pemain, musuh, dan bos dibaca dari tabel yang sama: startup, aktif, pemulihan, dan kotak yang menyala di tick tertentu. Lapisan debug di gambar menunjukkan apa yang dilihat mesin: hurtbox Pahlawan lebih kecil dari gambarnya, hitbox Tebas sedikit lebih lebar dari bilahnya.</p>
         <table class="mini">
-          <caption class="sr">Nilai awal rasa gerak</caption>
+          <caption class="sr">Nilai rasa gerak</caption>
           <tbody>
-            <tr><th scope="row">Coyote time</th><td>12 tick · 100 ms</td></tr>
-            <tr><th scope="row">Jump buffer</th><td>16 tick · 133 ms</td></tr>
-            <tr><th scope="row">Hit-stop saat memukul</th><td>6 tick · 50 ms</td></tr>
-            <tr><th scope="row">Hurtbox Pahlawan</th><td>10 × 22 px</td></tr>
-            <tr><th scope="row">Lesat</th><td>360 px/s · 14 tick</td></tr>
+            <tr><th scope="row">Coyote time</th><td>12 tick</td><td>100 ms</td></tr>
+            <tr><th scope="row">Jump buffer</th><td>16 tick</td><td>133 ms</td></tr>
+            <tr><th scope="row">Hit-stop saat memukul</th><td>6 tick</td><td>50 ms</td></tr>
+            <tr><th scope="row">Hurtbox Pahlawan</th><td colspan="2">10 × 22 px</td></tr>
           </tbody>
         </table>
       </div>
@@ -273,194 +377,91 @@
   </div>
 </section>
 
-<!-- 3. The lit screen where the WebAssembly build will mount -->
-<section class="section section--kelir" id="main" aria-labelledby="main-title">
+<!-- ===================================================== 5. How it is built -->
+<section class="section build" id="cara-dibuat" aria-labelledby="build-title">
   <div class="wrap">
-    <div class="intro intro--tight">
-      <div>
-        <h2 id="main-title">Kelir: tempat game dipasang</h2>
-      </div>
-      <p class="intro__body">Game berjalan di kanvas WebGL di dalam layar ini, di resolusi 480 × 270 yang diperbesar bilangan bulat. Halaman yang sama bisa disematkan di situs lain lewat <code>?embed=1</code>, dan mode <code>?mode=lakon-ulang</code> langsung membuka pertarungan empat bos berturut-turut.</p>
+    <div class="head">
+      <h2 id="build-title">Cara dibuat</h2>
+      <p>C++20 di atas raylib, tanpa engine besar, dikompilasi ke desktop dan ke WebAssembly. Semua isi game adalah baris data yang divalidasi saat build, lalu dibuat menjadi objek oleh pabrik.</p>
     </div>
 
-    <div class="play">
-      <!-- The Emscripten canvas mounts into [data-wasm-mount] when the
-           build exists (stage 1 in AGENTS.md). Keep the 16:9 box. -->
-      <div class="play__screen" data-wasm-mount>
-        <svg class="play__art" viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <rect width="480" height="270" fill="url(#kelir-grad)"/>
-          <g class="play__strings">
-            <line x1="332" y1="-10" x2="332" y2="46"/>
-            <line x1="308" y1="-10" x2="308" y2="134"/>
-            <line x1="406" y1="-10" x2="406" y2="22"/><line class="stub" x1="406" y1="36" x2="409" y2="53"/>
-          </g>
-          <svg x="300" y="40" width="120" height="185" viewBox="195 40 285 440">
-            <image href="https://img.itch.zone/aW1nLzE2MDU2Njg5LmdpZg==/original/T6AvE8.gif" x="0" y="0" width="630" height="500" filter="url(#sil-blue)" preserveAspectRatio="none"/>
-          </svg>
-          <svg x="40" y="125" width="200" height="141" viewBox="100 0 420 296">
-            <image href="https://img.itch.zone/aW1nLzMwNzY5MjkuZ2lm/original/ahXF4I.gif" x="0" y="0" width="525" height="416" filter="url(#sil-teal)" preserveAspectRatio="none"/>
-          </svg>
-          <rect x="0" y="262" width="480" height="8" fill="#0B0E1A"/>
-        </svg>
-        <p class="play__tag">Kelir · 480 × 270</p>
-        <div class="play__state">
-          <p class="play__head">Build WebAssembly belum ada</p>
-          <p>Game sedang di tahap dokumen dan aset. Begitu build pertama jadi, layar ini menampilkan "Klik untuk bermain", lalu Perkemahan Bara.</p>
-        </div>
-      </div>
+    <dl class="figures">
+      <div><dt>Uji doctest</dt><dd>55 <small>kasus, 285 asersi</small></dd></div>
+      <div><dt>Aturan validator konten</dt><dd>13</dd></div>
+      <div><dt>Build web yang dimainkan di atas</dt><dd>2,3 MB <small>1,3 MB gzip</small></dd></div>
+      <div><dt>Logika per detik</dt><dd>120 <small>tick</small></dd></div>
+      <div><dt>Resolusi internal</dt><dd>480 × 270</dd></div>
+    </dl>
+    <p class="note">Jumlah uji dari README cabang engine, 23 Des 2026. Ukuran build diukur dari berkas <code>index.wasm</code>, <code>index.data</code>, <code>index.js</code>, dan <code>index.html</code> yang dipakai halaman ini; target unduhan awal ≤ 15 MB.</p>
 
-      <aside class="play__side" aria-label="Kontrol dan target web">
-        <h3 class="h-small">Kontrol</h3>
-        <table class="keys">
-          <thead><tr><th scope="col">Aksi</th><th scope="col">Papan ketik</th><th scope="col">Gamepad</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Gerak</th><td><kbd>A</kbd> <kbd>D</kbd></td><td>Stik kiri</td></tr>
-            <tr><th scope="row">Lompat</th><td><kbd>Spasi</kbd></td><td>A</td></tr>
-            <tr><th scope="row">Tebas</th><td><kbd>J</kbd></td><td>X</td></tr>
-            <tr><th scope="row">Lesat</th><td><kbd>K</kbd></td><td>RB</td></tr>
-            <tr><th scope="row">Pulih</th><td><kbd>L</kbd> tahan</td><td>B tahan</td></tr>
-          </tbody>
-        </table>
-        <h3 class="h-small">Target web</h3>
-        <ul class="targets">
-          <li><span>Unduhan awal</span><b>≤ 15 MB</b></li>
-          <li><span>Layar judul di 4G</span><b>&lt; 3 detik</b></li>
-          <li><span>Logika / gambar</span><b>120 Hz / 60 fps</b></li>
-          <li><span>Simpanan</span><b>3 slot, IndexedDB</b></li>
-        </ul>
-      </aside>
-    </div>
-  </div>
-</section>
+    <figure class="diagram" aria-labelledby="class-cap">
+      <figcaption class="diagram__cap">
+        <h3 id="class-cap">Diagram kelas</h3>
+        <p>Pewarisan dangkal (paling dalam <code>Entity</code> → <code>Actor</code> → <code>Enemy</code> → <code>Boss</code>), polimorfisme lewat <code>update</code> dan <code>draw</code> virtual, kemampuan sebagai komponen, sumber daya raylib dibungkus RAII. Pabrik di kanan membaca baris dari <code>ContentDb</code>.</p>
+      </figcaption>
+      <div class="diagram__scroll" tabindex="0" aria-label="Diagram kelas, bisa digeser">
+<!-- diagram:class -->
+<svg class="dg cls" viewBox="0 0 1180 800" role="img" aria-label="Diagram kelas Shadowstring: inti, dunia, entitas, kemampuan, pabrik"><defs><marker id="cls-tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1 1L13 7L1 13Z" class="mk mk--hollow"/></marker><marker id="cls-comp" viewBox="0 0 18 10" refX="1" refY="5" markerWidth="18" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1 5L9 1L17 5L9 9Z" class="mk mk--fill"/></marker><marker id="cls-agg" viewBox="0 0 18 10" refX="1" refY="5" markerWidth="18" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1 5L9 1L17 5L9 9Z" class="mk mk--hollow"/></marker><marker id="cls-arr" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1 1L11 6L1 11" class="mk"/></marker></defs><rect x="8" y="40" width="892" height="752" class="z"/><text x="20" y="28" class="z__title">Game</text><text x="888" y="28" class="z__sub" text-anchor="end">C++20, raylib 5.5</text><rect x="912" y="40" width="260" height="752" class="z z--save"/><text x="924" y="28" class="z__title">Data dan pabrik</text><path d="M214,90 H244" class="e" marker-start="url(#cls-comp)"/><path d="M434,90 H464" class="e" marker-start="url(#cls-agg)"/><path d="M779,190 V160 H559" class="e"/><path d="M559,190 V124" class="e" marker-end="url(#cls-tri)"/><path d="M464,220 H434" class="e" marker-start="url(#cls-comp)"/><path d="M244,220 H214" class="e" marker-start="url(#cls-comp)"/><path d="M119,288 V330" class="e" marker-start="url(#cls-comp)"/><text x="126" y="318" class="e__label">6..*</text><path d="M214,250 H229 V360 H244" class="e" marker-start="url(#cls-agg)"/><text x="234" y="350" class="e__label">*</text><path d="M339,450 V411" class="e" marker-end="url(#cls-tri)"/><path d="M244,480 H214" class="e" marker-start="url(#cls-comp)"/><path d="M119,580 V566 H339" class="e"/><path d="M339,580 V531" class="e" marker-end="url(#cls-tri)"/><path d="M464,610 H434" class="e" marker-end="url(#cls-tri)"/><path d="M654,600 H669 V480 H684" class="e" marker-start="url(#cls-comp)"/><text x="674" y="474" class="e__label">1..3</text><path d="M654,620 H684" class="e" marker-start="url(#cls-comp)"/><path d="M119,661 V700" class="e" marker-start="url(#cls-comp)"/><path d="M214,730 H244" class="e" marker-start="url(#cls-agg)"/><path d="M821,724 V712 H449 V730 H434" class="e" marker-end="url(#cls-tri)"/><path d="M529,724 V712" class="e"/><path d="M675,724 V712" class="e"/><path d="M924,190 H910 V92 H924" class="e e--dash" marker-end="url(#cls-arr)"/><path d="M924,290 H910 V190" class="e e--dash"/><path d="M924,390 H910 V190" class="e e--dash"/><path d="M924,490 H910 V190" class="e e--dash"/><path d="M924,584 H910 V190" class="e e--dash"/><g class="b"><rect x="24" y="60" width="190" height="81" class="b__body"/><rect x="24" y="60" width="190" height="24" class="b__head"/><text x="34" y="76" class="b__name">Game</text><text x="34" y="97" class="b__row b__row--n">-clock: FixedClock</text><text x="34" y="114" class="b__row b__row--n">-scenes: SceneStack</text><text x="34" y="131" class="b__row b__row--n">+run()</text></g><g class="b"><rect x="244" y="60" width="190" height="81" class="b__body"/><rect x="244" y="60" width="190" height="24" class="b__head"/><text x="254" y="76" class="b__name">SceneStack</text><text x="254" y="97" class="b__row b__row--n">+push(Scene)</text><text x="254" y="114" class="b__row b__row--n">+tick(InputFrame)</text><text x="254" y="131" class="b__row b__row--n">+render(alpha)</text></g><g class="b b--abs"><rect x="464" y="60" width="190" height="64" class="b__body"/><rect x="464" y="60" width="190" height="24" class="b__head"/><text x="646" y="76" class="b__note" text-anchor="end">abstrak</text><text x="474" y="76" class="b__name">Scene</text><text x="474" y="97" class="b__row b__row--n">+tick(InputFrame)*</text><text x="474" y="114" class="b__row b__row--n">+render(alpha)*</text></g><g class="b"><rect x="24" y="190" width="190" height="98" class="b__body"/><rect x="24" y="190" width="190" height="24" class="b__head"/><text x="34" y="206" class="b__name">Room</text><text x="34" y="227" class="b__row b__row--n">-layers: ParallaxLayer[]</text><text x="34" y="244" class="b__row b__row--n">-entities: unique_ptr[]</text><text x="34" y="261" class="b__row b__row--n">+spawn(Entity)</text><text x="34" y="278" class="b__row b__row--n">+removeDead()</text></g><g class="b"><rect x="244" y="190" width="190" height="98" class="b__body"/><rect x="244" y="190" width="190" height="24" class="b__head"/><text x="254" y="206" class="b__name">WorldSim</text><text x="254" y="227" class="b__row b__row--n">-room: unique_ptr&lt;Room&gt;</text><text x="254" y="244" class="b__row b__row--n">-player: unique_ptr</text><text x="254" y="261" class="b__row b__row--n">-pools: ObjectPool</text><text x="254" y="278" class="b__row b__row--n">+tick(TickContext)</text></g><g class="b"><rect x="464" y="190" width="190" height="64" class="b__body"/><rect x="464" y="190" width="190" height="24" class="b__head"/><text x="474" y="206" class="b__name">WorldScene</text><text x="474" y="227" class="b__row b__row--n">-sim: WorldSim</text><text x="474" y="244" class="b__row b__row--n">+tick(InputFrame)</text></g><g class="b"><rect x="684" y="190" width="190" height="64" class="b__body"/><rect x="684" y="190" width="190" height="24" class="b__head"/><text x="694" y="206" class="b__name">BossRushScene</text><text x="694" y="227" class="b__row b__row--n">-sim: WorldSim</text><text x="694" y="244" class="b__row b__row--n">-splits: RunRecord</text></g><g class="b"><rect x="24" y="330" width="190" height="81" class="b__body"/><rect x="24" y="330" width="190" height="24" class="b__head"/><text x="34" y="346" class="b__name">ParallaxLayer</text><text x="34" y="367" class="b__row b__row--n">depth_x, depth_y</text><text x="34" y="384" class="b__row b__row--n">drift_x</text><text x="34" y="401" class="b__row b__row--n">+draw(cameraX)</text></g><g class="b b--abs"><rect x="244" y="330" width="190" height="81" class="b__body"/><rect x="244" y="330" width="190" height="24" class="b__head"/><text x="426" y="346" class="b__note" text-anchor="end">abstrak</text><text x="254" y="346" class="b__name">Entity</text><text x="254" y="367" class="b__row b__row--n">+update(Tick)*</text><text x="254" y="384" class="b__row b__row--n">+draw(alpha)*</text><text x="254" y="401" class="b__row b__row--n">alive: bool</text></g><g class="b b--val"><rect x="24" y="450" width="190" height="98" class="b__body"/><rect x="24" y="450" width="190" height="24" class="b__head"/><text x="206" y="466" class="b__note" text-anchor="end">nilai</text><text x="34" y="466" class="b__name">Komponen</text><text x="34" y="487" class="b__row b__row--n">PhysicsBody</text><text x="34" y="504" class="b__row b__row--n">Hurtbox, Hitbox</text><text x="34" y="521" class="b__row b__row--n">Animator</text><text x="34" y="538" class="b__row b__row--n">Health</text></g><g class="b"><rect x="244" y="450" width="190" height="81" class="b__body"/><rect x="244" y="450" width="190" height="24" class="b__head"/><text x="254" y="466" class="b__name">Actor</text><text x="254" y="487" class="b__row b__row--n">-controller: Controller</text><text x="254" y="504" class="b__row b__row--n">-fsm: StateMachine</text><text x="254" y="521" class="b__row b__row--n">+apply(Command)</text></g><g class="b"><rect x="684" y="450" width="190" height="64" class="b__body"/><rect x="684" y="450" width="190" height="24" class="b__head"/><text x="694" y="466" class="b__name">BossPhase</text><text x="694" y="487" class="b__row b__row--n">hp_threshold_pct</text><text x="694" y="504" class="b__row b__row--n">attacks: BossAttack[]</text></g><g class="b"><rect x="24" y="580" width="190" height="81" class="b__body"/><rect x="24" y="580" width="190" height="24" class="b__head"/><text x="34" y="596" class="b__name">Player</text><text x="34" y="617" class="b__row b__row--n">-abilities: AbilitySet</text><text x="34" y="634" class="b__row b__row--n">-ember, shards</text><text x="34" y="651" class="b__row b__row--n">+heal()</text></g><g class="b"><rect x="244" y="580" width="190" height="64" class="b__body"/><rect x="244" y="580" width="190" height="24" class="b__head"/><text x="254" y="596" class="b__name">Enemy</text><text x="254" y="617" class="b__row b__row--n">-type: EnemyArchetype</text><text x="254" y="634" class="b__row b__row--n">-ai: AiController</text></g><g class="b"><rect x="464" y="580" width="190" height="81" class="b__body"/><rect x="464" y="580" width="190" height="24" class="b__head"/><text x="474" y="596" class="b__name">Boss</text><text x="474" y="617" class="b__row b__row--n">-phases: BossPhase[]</text><text x="474" y="634" class="b__row b__row--n">-strings: ShadowStrings</text><text x="474" y="651" class="b__row b__row--n">+cutString()</text></g><g class="b"><rect x="684" y="580" width="190" height="64" class="b__body"/><rect x="684" y="580" width="190" height="24" class="b__head"/><text x="694" y="596" class="b__name">ShadowStrings</text><text x="694" y="617" class="b__row b__row--n">anchors, springs</text><text x="694" y="634" class="b__row b__row--n">+snap(index)</text></g><g class="b"><rect x="24" y="700" width="190" height="64" class="b__body"/><rect x="24" y="700" width="190" height="24" class="b__head"/><text x="34" y="716" class="b__name">AbilitySet</text><text x="34" y="737" class="b__row b__row--n">-owned: unique_ptr[]</text><text x="34" y="754" class="b__row b__row--n">+has(id)</text></g><g class="b b--abs"><rect x="244" y="700" width="190" height="64" class="b__body"/><rect x="244" y="700" width="190" height="24" class="b__head"/><text x="426" y="716" class="b__note" text-anchor="end">abstrak</text><text x="254" y="716" class="b__name">Ability</text><text x="254" y="737" class="b__row b__row--n">+tryActivate(Player)*</text><text x="254" y="754" class="b__row b__row--n">+tick(Player)*</text></g><g class="b"><rect x="464" y="724" width="130" height="47" class="b__body"/><rect x="464" y="724" width="130" height="24" class="b__head"/><text x="474" y="740" class="b__name">Dash</text><text x="474" y="761" class="b__row b__row--n">Lesat</text></g><g class="b"><rect x="610" y="724" width="130" height="47" class="b__body"/><rect x="610" y="724" width="130" height="24" class="b__head"/><text x="620" y="740" class="b__name">DoubleJump</text><text x="620" y="761" class="b__row b__row--n">Lompat Ganda</text></g><g class="b"><rect x="756" y="724" width="130" height="47" class="b__body"/><rect x="756" y="724" width="130" height="24" class="b__head"/><text x="766" y="740" class="b__name">WallCling</text><text x="766" y="761" class="b__row b__row--n">Cengkeram</text></g><g class="b"><rect x="924" y="60" width="232" height="64" class="b__body"/><rect x="924" y="60" width="232" height="24" class="b__head"/><text x="934" y="76" class="b__name">ContentDb</text><text x="934" y="97" class="b__row b__row--n">tabel baris POD</text><text x="934" y="114" class="b__row b__row--n">+room(id), +attack(id)</text></g><g class="b"><rect x="924" y="160" width="232" height="64" class="b__body"/><rect x="924" y="160" width="232" height="24" class="b__head"/><text x="934" y="176" class="b__name">RoomFactory</text><text x="934" y="197" class="b__row b__row--n">+build(RoomRow)</text><text x="934" y="214" class="b__row b__row--m">→ unique_ptr&lt;Room&gt;</text></g><g class="b"><rect x="924" y="260" width="232" height="64" class="b__body"/><rect x="924" y="260" width="232" height="24" class="b__head"/><text x="934" y="276" class="b__name">EntityFactory</text><text x="934" y="297" class="b__row b__row--n">+create(SpawnRow)</text><text x="934" y="314" class="b__row b__row--m">→ unique_ptr&lt;Entity&gt;</text></g><g class="b"><rect x="924" y="360" width="232" height="64" class="b__body"/><rect x="924" y="360" width="232" height="24" class="b__head"/><text x="934" y="376" class="b__name">BossFactory</text><text x="934" y="397" class="b__row b__row--n">+build(BossRow)</text><text x="934" y="414" class="b__row b__row--m">→ Boss + BossPhase</text></g><g class="b"><rect x="924" y="460" width="232" height="64" class="b__body"/><rect x="924" y="460" width="232" height="24" class="b__head"/><text x="934" y="476" class="b__name">AbilityFactory</text><text x="934" y="497" class="b__row b__row--n">+make(class_key)</text><text x="934" y="514" class="b__row b__row--m">→ unique_ptr&lt;Ability&gt;</text></g><g class="b"><rect x="924" y="560" width="232" height="47" class="b__body"/><rect x="924" y="560" width="232" height="24" class="b__head"/><text x="934" y="576" class="b__name">AttackLibrary</text><text x="934" y="597" class="b__row b__row--n">attacks → FrameData</text></g></svg>
+<!-- /diagram:class -->
+      </div>
+      <p class="diagram__legend"><span class="lg lg--inh"></span>mewarisi <span class="lg lg--comp"></span>memiliki <span class="lg lg--agg"></span>memegang <span class="lg lg--dep"></span>membaca</p>
+    </figure>
 
-<!-- 4. How it is built -->
-<section class="section" id="cara-dibuat" aria-labelledby="build-title">
-  <div class="wrap">
-    <div class="intro">
-      <div>
-        <h2 id="build-title">Objek di kode, baris di data</h2>
+    <figure class="diagram" aria-labelledby="erd-cap">
+      <figcaption class="diagram__cap">
+        <h3 id="erd-cap">Model data (ERD)</h3>
+        <p>Tidak ada server, tetapi data dirancang relasional supaya integritasnya diperiksa mesin. Kiri: konten hanya-baca yang ditulis di JSON dan LDtk, divalidasi, lalu dikemas menjadi <code>content.bin</code>. Kanan: simpanan per slot dengan CRC32, cadangan, dan migrasi, di IndexedDB saat di web. Simpanan menunjuk konten lewat kunci string yang stabil, jadi simpanan lama tetap cocok dengan build baru.</p>
+      </figcaption>
+      <div class="diagram__scroll" tabindex="0" aria-label="Diagram ERD, bisa digeser">
+<!-- diagram:erd -->
+<svg class="dg erd" viewBox="0 0 1180 880" role="img" aria-label="ERD Shadowstring: tabel konten di kiri, tabel simpanan di kanan"><defs><marker id="erd-one" viewBox="0 0 12 12" refX="1" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M6 1V11" class="mk"/></marker><marker id="erd-many" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1 7H13M13 1L5 7L13 13" class="mk"/></marker></defs><rect x="8" y="56" width="884" height="812" class="z"/><text x="20" y="44" class="z__title">Konten, hanya-baca</text><text x="880" y="44" class="z__sub" text-anchor="end">JSON + LDtk → validator → content.bin</text><rect x="930" y="56" width="238" height="812" class="z z--save"/><text x="942" y="44" class="z__title">Simpanan, baca-tulis</text><path d="M210,88 H244" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M117,174 V226" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M117,324 V376" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M210,276 H227 V160 H244" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M337,191 V246" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M337,416 V361" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M430,104 H464" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M557,266 V208" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M464,446 H449 V186 H464" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M557,546 V497" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M684,140 H650" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M337,76 V62 H777 V76" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-one)"/><path d="M777,174 V226" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M777,324 V376" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M777,526 V474" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M777,641 V696" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M684,556 H667 V310 H650" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M1054,208 V266" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M1154,150 H1160 V446 H1154" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-one)"/><path d="M954,170 H942 V576 H954" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><path d="M1054,627 V676" class="e" marker-start="url(#erd-one)" marker-end="url(#erd-many)"/><text x="782" y="58" class="e__label">arena</text><text x="342" y="404" class="e__label">membuka</text><g class="b"><rect x="24" y="76" width="186" height="98" class="b__body"/><rect x="24" y="76" width="186" height="24" class="b__head"/><text x="34" y="92" class="b__name">areas</text><text x="202" y="113" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="34" y="113" class="b__row b__row--pk">id</text><text x="34" y="130" class="b__row b__row--n">sort_order</text><text x="34" y="147" class="b__row b__row--n">is_hub</text><text x="34" y="164" class="b__row b__row--n">palette_lut</text></g><g class="b"><rect x="24" y="226" width="186" height="98" class="b__body"/><rect x="24" y="226" width="186" height="24" class="b__head"/><text x="34" y="242" class="b__name">backdrops</text><text x="202" y="263" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="34" y="263" class="b__row b__row--pk">id</text><text x="202" y="280" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="34" y="280" class="b__row b__row--fk">area_id</text><text x="34" y="297" class="b__row b__row--n">fog_color</text><text x="34" y="314" class="b__row b__row--n">fog_density</text></g><g class="b"><rect x="24" y="376" width="186" height="115" class="b__body"/><rect x="24" y="376" width="186" height="24" class="b__head"/><text x="34" y="392" class="b__name">parallax_layers</text><text x="202" y="413" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="34" y="413" class="b__row b__row--pk">id</text><text x="202" y="430" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="34" y="430" class="b__row b__row--fk">backdrop_id</text><text x="34" y="447" class="b__row b__row--n">z_order</text><text x="34" y="464" class="b__row b__row--n">depth_x</text><text x="34" y="481" class="b__row b__row--n">drift_x</text></g><g class="b"><rect x="244" y="76" width="186" height="115" class="b__body"/><rect x="244" y="76" width="186" height="24" class="b__head"/><text x="254" y="92" class="b__name">rooms</text><text x="422" y="113" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="254" y="113" class="b__row b__row--pk">id</text><text x="422" y="130" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="254" y="130" class="b__row b__row--fk">area_id</text><text x="422" y="147" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="254" y="147" class="b__row b__row--fk">backdrop_id</text><text x="254" y="164" class="b__row b__row--n">is_arena</text><text x="254" y="181" class="b__row b__row--n">key_light_color</text></g><g class="b"><rect x="244" y="246" width="186" height="115" class="b__body"/><rect x="244" y="246" width="186" height="24" class="b__head"/><text x="254" y="262" class="b__name">room_links</text><text x="422" y="283" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="254" y="283" class="b__row b__row--pk">id</text><text x="422" y="300" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="254" y="300" class="b__row b__row--fk">room_id</text><text x="422" y="317" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="254" y="317" class="b__row b__row--fk">target_link_id</text><text x="422" y="334" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="254" y="334" class="b__row b__row--fk">required_ability_id</text><text x="254" y="351" class="b__row b__row--n">sealed</text></g><g class="b"><rect x="244" y="416" width="186" height="81" class="b__body"/><rect x="244" y="416" width="186" height="24" class="b__head"/><text x="254" y="432" class="b__name">abilities</text><text x="422" y="453" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="254" y="453" class="b__row b__row--pk">id</text><text x="254" y="470" class="b__row b__row--n">sort_order</text><text x="254" y="487" class="b__row b__row--n">class_key</text></g><g class="b"><rect x="464" y="76" width="186" height="132" class="b__body"/><rect x="464" y="76" width="186" height="24" class="b__head"/><text x="474" y="92" class="b__name">entity_spawns</text><text x="642" y="113" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="474" y="113" class="b__row b__row--pk">id</text><text x="642" y="130" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="474" y="130" class="b__row b__row--fk">room_id</text><text x="474" y="147" class="b__row b__row--n">kind</text><text x="642" y="164" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="474" y="164" class="b__row b__row--fk">enemy_type_id</text><text x="642" y="181" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="474" y="181" class="b__row b__row--fk">boss_id</text><text x="642" y="198" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="474" y="198" class="b__row b__row--fk">pickup_id</text></g><g class="b"><rect x="464" y="266" width="186" height="98" class="b__body"/><rect x="464" y="266" width="186" height="24" class="b__head"/><text x="474" y="282" class="b__name">enemy_types</text><text x="642" y="303" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="474" y="303" class="b__row b__row--pk">id</text><text x="642" y="320" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="474" y="320" class="b__row b__row--fk">attack_id</text><text x="474" y="337" class="b__row b__row--n">behavior</text><text x="474" y="354" class="b__row b__row--n">max_hp</text></g><g class="b"><rect x="464" y="416" width="186" height="81" class="b__body"/><rect x="464" y="416" width="186" height="24" class="b__head"/><text x="474" y="432" class="b__name">pickups</text><text x="642" y="453" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="474" y="453" class="b__row b__row--pk">id</text><text x="474" y="470" class="b__row b__row--n">kind</text><text x="642" y="487" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="474" y="487" class="b__row b__row--fk">charm_id</text></g><g class="b"><rect x="464" y="546" width="186" height="81" class="b__body"/><rect x="464" y="546" width="186" height="24" class="b__head"/><text x="474" y="562" class="b__name">charms</text><text x="642" y="583" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="474" y="583" class="b__row b__row--pk">id</text><text x="474" y="600" class="b__row b__row--n">modifier</text><text x="474" y="617" class="b__row b__row--n">slot_cost</text></g><g class="b"><rect x="684" y="76" width="186" height="98" class="b__body"/><rect x="684" y="76" width="186" height="24" class="b__head"/><text x="694" y="92" class="b__name">bosses</text><text x="862" y="113" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="694" y="113" class="b__row b__row--pk">id</text><text x="862" y="130" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="694" y="130" class="b__row b__row--fk">arena_room_id</text><text x="862" y="147" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="694" y="147" class="b__row b__row--fk">reward_ability_id</text><text x="694" y="164" class="b__row b__row--n">max_hp</text></g><g class="b"><rect x="684" y="226" width="186" height="98" class="b__body"/><rect x="684" y="226" width="186" height="24" class="b__head"/><text x="694" y="242" class="b__name">boss_phases</text><text x="862" y="263" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="694" y="263" class="b__row b__row--pk">id</text><text x="862" y="280" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="694" y="280" class="b__row b__row--fk">boss_id</text><text x="694" y="297" class="b__row b__row--n">hp_threshold_pct</text><text x="694" y="314" class="b__row b__row--n">speed_scale</text></g><g class="b"><rect x="684" y="376" width="186" height="98" class="b__body"/><rect x="684" y="376" width="186" height="24" class="b__head"/><text x="694" y="392" class="b__name">boss_attacks</text><text x="862" y="413" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="694" y="413" class="b__row b__row--pk">id</text><text x="862" y="430" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="694" y="430" class="b__row b__row--fk">phase_id</text><text x="862" y="447" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="694" y="447" class="b__row b__row--fk">attack_id</text><text x="694" y="464" class="b__row b__row--n">punish_ticks</text></g><g class="b"><rect x="684" y="526" width="186" height="115" class="b__body"/><rect x="684" y="526" width="186" height="24" class="b__head"/><text x="694" y="542" class="b__name">attacks</text><text x="862" y="563" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="694" y="563" class="b__row b__row--pk">id</text><text x="694" y="580" class="b__row b__row--n">startup_ticks</text><text x="694" y="597" class="b__row b__row--n">active_ticks</text><text x="694" y="614" class="b__row b__row--n">recovery_ticks</text><text x="694" y="631" class="b__row b__row--n">hit_stop_ticks</text></g><g class="b"><rect x="684" y="696" width="186" height="98" class="b__body"/><rect x="684" y="696" width="186" height="24" class="b__head"/><text x="694" y="712" class="b__name">attack_hitboxes</text><text x="862" y="733" class="b__tag b__tag--pkfk" text-anchor="end">PK FK</text><text x="694" y="733" class="b__row b__row--pkfk">attack_id</text><text x="862" y="750" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="694" y="750" class="b__row b__row--pk">idx</text><text x="694" y="767" class="b__row b__row--n">from_tick, to_tick</text><text x="694" y="784" class="b__row b__row--n">x, y, w, h</text></g><g class="b"><rect x="954" y="76" width="200" height="132" class="b__body"/><rect x="954" y="76" width="200" height="24" class="b__head"/><text x="964" y="92" class="b__name">save_slots</text><text x="1146" y="113" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="964" y="113" class="b__row b__row--pk">slot</text><text x="964" y="130" class="b__row b__row--n">format_version</text><text x="964" y="147" class="b__row b__row--x">last_campfire_id</text><text x="964" y="164" class="b__row b__row--m">→ entity_spawns</text><text x="964" y="181" class="b__row b__row--n">hp, ember, shards</text><text x="964" y="198" class="b__row b__row--n">checksum_crc32</text></g><g class="b"><rect x="954" y="266" width="200" height="98" class="b__body"/><rect x="954" y="266" width="200" height="24" class="b__head"/><text x="964" y="282" class="b__name">save_flags</text><text x="1146" y="303" class="b__tag b__tag--pkfk" text-anchor="end">PK FK</text><text x="964" y="303" class="b__row b__row--pkfk">slot</text><text x="1146" y="320" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="964" y="320" class="b__row b__row--pk">kind</text><text x="1146" y="337" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="964" y="337" class="b__row b__row--pk">content_id</text><text x="964" y="354" class="b__row b__row--m">→ konten menurut kind</text></g><g class="b"><rect x="954" y="416" width="200" height="81" class="b__body"/><rect x="954" y="416" width="200" height="24" class="b__head"/><text x="964" y="432" class="b__name">save_shades</text><text x="1146" y="453" class="b__tag b__tag--pkfk" text-anchor="end">PK FK</text><text x="964" y="453" class="b__row b__row--pkfk">slot</text><text x="964" y="470" class="b__row b__row--x">room_id → rooms</text><text x="964" y="487" class="b__row b__row--n">shards</text></g><g class="b"><rect x="954" y="546" width="200" height="81" class="b__body"/><rect x="954" y="546" width="200" height="24" class="b__head"/><text x="964" y="562" class="b__name">boss_rush_runs</text><text x="1146" y="583" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="964" y="583" class="b__row b__row--pk">id</text><text x="1146" y="600" class="b__tag b__tag--fk" text-anchor="end">FK</text><text x="964" y="600" class="b__row b__row--fk">slot</text><text x="964" y="617" class="b__row b__row--n">total_ms</text></g><g class="b"><rect x="954" y="676" width="200" height="98" class="b__body"/><rect x="954" y="676" width="200" height="24" class="b__head"/><text x="964" y="692" class="b__name">boss_rush_splits</text><text x="1146" y="713" class="b__tag b__tag--pkfk" text-anchor="end">PK FK</text><text x="964" y="713" class="b__row b__row--pkfk">run_id</text><text x="1146" y="730" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="964" y="730" class="b__row b__row--pk">seq</text><text x="964" y="747" class="b__row b__row--x">boss_id → bosses</text><text x="964" y="764" class="b__row b__row--n">time_ms</text></g><g class="b"><rect x="954" y="800" width="200" height="47" class="b__body"/><rect x="954" y="800" width="200" height="24" class="b__head"/><text x="1146" y="816" class="b__note" text-anchor="end">tanpa relasi</text><text x="964" y="816" class="b__name">settings</text><text x="1146" y="837" class="b__tag b__tag--pk" text-anchor="end">PK</text><text x="964" y="837" class="b__row b__row--pk">id = 1</text></g></svg>
+<!-- /diagram:erd -->
       </div>
-      <div class="intro__body">
-        <p>Shadowstring ditulis dalam C++20 di atas raylib, tanpa engine besar. Kelas dibuat dangkal: perilaku bersama lewat fungsi virtual <code>update</code> dan <code>draw</code>, kemampuan dipasang sebagai komponen, sumber daya raylib dibungkus RAII. Semua isi game, dari ruang sampai data bingkai serangan, adalah baris data yang divalidasi saat build lalu dibuat menjadi objek oleh pabrik.</p>
-      </div>
-    </div>
-
-    <figure class="panel diagram" aria-labelledby="diagram-cap">
-      <div class="diagram__head">
-        <h3 class="h-small" id="diagram-cap">Diagram kelas</h3>
-        <span class="diagram__meta">dirender dari sumber Mermaid di halaman ini</span>
-      </div>
-      <div class="diagram__grid">
-        <div class="diagram__body" data-diagram data-state="idle">
-          <div class="diagram__loading" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <p class="diagram__error">Diagram tidak termuat karena pustaka Mermaid tidak terjangkau. Sumbernya tetap bisa dibaca di bawah.</p>
-        </div>
-        <dl class="oop">
-          <div><dt>Pewarisan dangkal</dt><dd>Rantai terpanjang hanya tiga langkah, <code>Entity</code> → <code>Actor</code> → <code>Enemy</code> → <code>Boss</code>. Selebihnya komposisi.</dd></div>
-          <div><dt>Polimorfisme</dt><dd><code>Room</code> hanya memanggil <code>update</code> dan <code>draw</code> virtual; ia tidak tahu apakah isinya Goblin atau bos.</dd></div>
-          <div><dt>Komposisi</dt><dd>Lesat, Lompat Ganda, dan Cengkeram adalah objek <code>Ability</code> yang dipasang ke <code>AbilitySet</code> saat didapat, bukan cabang <code>if</code> di <code>Player</code>.</dd></div>
-          <div><dt>Enkapsulasi</dt><dd><code>Boss</code> menyimpan fase dan benangnya sendiri; dunia luar hanya melihat <code>cutString()</code>.</dd></div>
-          <div><dt>RAII</dt><dd>Tekstur, suara, dan shader raylib dibungkus kelas yang melepasnya di destruktor; tidak ada <code>Unload*</code> manual.</dd></div>
-        </dl>
-      </div>
-      <details class="src">
-        <summary>Lihat sumber Mermaid</summary>
-        <pre><code data-diagram-src>classDiagram
-  direction TB
-  class Game {
-    -FixedClock clock
-    -SceneStack scenes
-    +run()
-  }
-  class Scene {
-    &lt;&lt;abstract&gt;&gt;
-    +update(Tick)*
-    +draw(float alpha)*
-  }
-  class Entity {
-    &lt;&lt;abstract&gt;&gt;
-    +update(Tick)*
-    +draw(float alpha)*
-  }
-  class Ability {
-    &lt;&lt;abstract&gt;&gt;
-    +tryActivate(Player)*
-  }
-  class Boss {
-    -vector~BossPhase~ phases
-    -vector~ShadowString~ strings
-    +cutString()
-  }
-  class EntityFactory {
-    +create(SpawnRow) unique_ptr~Entity~
-  }
-  Game *-- SceneStack
-  SceneStack o-- Scene
-  Scene &lt;|-- WorldScene
-  Scene &lt;|-- BossRushScene
-  WorldScene *-- Room
-  Room *-- "6..*" ParallaxLayer
-  Room o-- "*" Entity
-  Entity &lt;|-- Actor
-  Actor &lt;|-- Player
-  Actor &lt;|-- Enemy
-  Enemy &lt;|-- Boss
-  Actor *-- PhysicsBody
-  Player *-- AbilitySet
-  AbilitySet o-- Ability
-  Ability &lt;|-- Dash
-  Ability &lt;|-- DoubleJump
-  Ability &lt;|-- WallCling
-  Boss *-- "1..*" BossPhase
-  Boss *-- "1..*" ShadowString
-  EntityFactory ..&gt; ContentDb : reads rows
-  EntityFactory ..&gt; Entity : creates</code></pre>
-      </details>
+      <p class="diagram__legend"><span class="lg lg--pk">PK</span>kunci utama <span class="lg lg--fk">FK</span>kunci asing <span class="lg lg--rel"></span>satu ke banyak <span class="lg lg--x">→ tabel</span>menunjuk tabel di sisi lain</p>
     </figure>
 
     <div class="split">
-      <section class="panel" aria-labelledby="erd-title">
-        <h3 class="h-small" id="erd-title">Model data (ERD)</h3>
-        <p>Tidak ada server. Data dibagi dua dan keduanya dirancang relasional supaya integritasnya bisa diperiksa.</p>
-        <dl class="erd">
-          <div>
-            <dt>Konten, hanya-baca</dt>
-            <dd>Dibuat di LDtk dan tabel JSON, divalidasi dan dikonversi ke biner saat build.</dd>
-            <dd class="erd__tables"><code>areas</code> <code>rooms</code> <code>room_exits</code> <code>parallax_layers</code> <code>abilities</code> <code>enemy_types</code> <code>spawns</code> <code>bosses</code> <code>boss_phases</code> <code>attacks</code> <code>attack_hitboxes</code></dd>
+      <section class="panel" aria-labelledby="rules-title" data-pager data-size="5">
+        <h3 id="rules-title" class="h-small">Diperiksa saat build</h3>
+        <table class="rules">
+          <caption class="sr">Aturan integritas konten</caption>
+          <tbody>
+            <tr><th scope="row">R1</th><td>Setiap PK unik, setiap FK menunjuk baris yang ada</td></tr>
+            <tr><th scope="row">R2</th><td>Pintu dua arah: tautan tujuan menunjuk balik, tepi berlawanan</td></tr>
+            <tr><th scope="row">R3</th><td>Semua ruang terjangkau dari Perkemahan Bara</td></tr>
+            <tr><th scope="row">R4</th><td>Bebas kunci mati untuk setiap urutan kemampuan</td></tr>
+            <tr><th scope="row">R5</th><td>Spawn tepat satu jenis; bos hanya di ruang arena</td></tr>
+            <tr><th scope="row">R6</th><td>Perapian kurang dari 10 detik dari setiap arena</td></tr>
+            <tr><th scope="row">R7</th><td>Hitbox berada di dalam jendela aktif serangannya</td></tr>
+            <tr><th scope="row">R8</th><td>Keadilan bos: telegraf dan jendela hukuman minimum</td></tr>
+            <tr><th scope="row">R9</th><td>Fase bos berurutan, ambang HP turun tegas</td></tr>
+            <tr><th scope="row">R10</th><td>Paralaks: ≥ 5 lapis jauh, ≥ 1 lapis depan, urut kedalaman</td></tr>
+            <tr><th scope="row">R11</th><td>Setiap kemampuan jadi hadiah tepat satu bos</td></tr>
+            <tr><th scope="row">R12</th><td>Setiap aset punya baris lisensi di CREDITS.md</td></tr>
+            <tr><th scope="row">R13</th><td>Ruang minimal 30 × 17 tile, tidak bertumpuk di peta</td></tr>
+          </tbody>
+        </table>
+        <div class="pager">
+          <p class="pager__info" data-pager-info aria-live="polite">Baris 1–5 dari 13</p>
+          <div class="pager__btns">
+            <button type="button" class="tool" data-pager-prev>Sebelumnya</button>
+            <button type="button" class="tool" data-pager-next>Berikutnya</button>
           </div>
-          <div>
-            <dt>Simpanan, baca-tulis</dt>
-            <dd>Satu berkas biner berversi per slot, dengan CRC dan migrasi berurutan; di web lewat IndexedDB.</dd>
-            <dd class="erd__tables"><code>save_slots</code> <code>player_states</code> <code>unlocked_abilities</code> <code>visited_rooms</code> <code>defeated_bosses</code> <code>dropped_shades</code> <code>boss_rush_runs</code></dd>
-          </div>
-        </dl>
-        <h4 class="h-tiny">Baris menjadi objek</h4>
-        <ol class="chain">
-          <li><code>spawns</code> baris <code>room.gloomwood_03</code>, jenis <code>enemy.goblin</code></li>
-          <li><code>EntityFactory::create()</code> membaca <code>enemy_types</code> dan <code>attacks</code></li>
-          <li><code>std::unique_ptr&lt;Enemy&gt;</code> dimiliki <code>Room</code>, dilepas saat ruang ditinggalkan</li>
-        </ol>
-        <h4 class="h-tiny">Diperiksa saat build</h4>
-        <ul class="checks">
-          <li>Setiap pintu punya pasangan di ruang tujuan</li>
-          <li>Semua ruang terjangkau untuk setiap urutan kemampuan, tanpa kunci mati</li>
-          <li>Perapian kurang dari 10 detik dari setiap arena bos</li>
-          <li>Setiap aset punya baris lisensi di <code>assets/CREDITS.md</code></li>
-        </ul>
+        </div>
       </section>
 
       <section class="panel" aria-labelledby="loop-title">
-        <h3 class="h-small" id="loop-title">Loop dan rasa main</h3>
+        <h3 id="loop-title" class="h-small">Loop waktu tetap</h3>
         <pre class="loop"><code>tiap frame:
   akumulasi += waktu_frame
   selama akumulasi ≥ 1/120 s:
     input  → perintah
     jika hit-stop: lewati dunia
-    dunia.update(tick)      <span>// fisika, serangan, bos</span>
+    dunia.update(tick)   <span>// fisika, serangan, bos</span>
     akumulasi −= 1/120 s
   gambar(alpha = akumulasi · 120)</code></pre>
         <table class="spec">
-          <caption class="sr">Spesifikasi rasa main</caption>
+          <caption class="sr">Hit-stop dan guncangan per kejadian</caption>
           <thead><tr><th scope="col">Kejadian</th><th scope="col">Hit-stop</th><th scope="col">Guncangan</th></tr></thead>
           <tbody>
             <tr><th scope="row">Memukul musuh</th><td>6 tick</td><td>0,10</td></tr>
@@ -470,95 +471,82 @@
             <tr><th scope="row">Bos kalah</th><td>30 tick</td><td>0,80</td></tr>
           </tbody>
         </table>
-        <p class="note">Hit-stop membekukan dunia, tetapi kamera, guncangan, partikel, dan UI tetap jalan. Guncangan memakai model trauma, nol di mode tanpa gerak.</p>
       </section>
     </div>
+
+    <ol class="chain" aria-label="Satu baris spawn menjadi objek">
+      <li><b>Baris</b><code>entity_spawns</code> di <code>room.wood_03</code>, jenis <code>enemy.goblin</code></li>
+      <li><b>Pabrik</b><code>EntityFactory::create()</code> membaca <code>enemy_types</code> dan <code>attacks</code></li>
+      <li><b>Objek</b><code>std::unique_ptr&lt;Enemy&gt;</code> dimiliki <code>Room</code>, dilepas saat ruang ditinggalkan</li>
+    </ol>
   </div>
 </section>
 
-<!-- 5. Assets and credits -->
+<!-- ===================================================== 6. Credits -->
 <section class="section" id="kredit" aria-labelledby="kredit-title">
   <div class="wrap">
-    <div class="intro intro--tight">
-      <div>
-        <h2 id="kredit-title">Dibangun dari paket terbuka</h2>
-      </div>
-      <p class="intro__body">Cerita, sistem, kode, dan semua nama di game ini buatan sendiri. Sprite, latar, efek, suara, dan musik memakai paket gratis berlisensi terbuka, lalu disatukan dengan shader palet. Tidak ada paket berbayar dan tidak ada aset buatan AI.</p>
+    <div class="head">
+      <h2 id="kredit-title">Dibangun dari paket terbuka</h2>
+      <p>Cerita, sistem, kode, dan semua nama buatan sendiri. Sprite, latar, efek, suara, musik, dan huruf memakai paket gratis berlisensi terbuka, disatukan dengan shader palet. Tidak ada paket berbayar dan tidak ada gambar dari generator.</p>
     </div>
-
-    <div class="plates">
-      <figure class="plate">
-        <svg viewBox="100 0 420 296" role="img" aria-label="Hero Knight"><image href="https://img.itch.zone/aW1nLzMwNzY5MjkuZ2lm/original/ahXF4I.gif" width="525" height="416" filter="url(#key-teal)" preserveAspectRatio="none"/></svg>
-        <figcaption><b>Pahlawan</b> Hero Knight</figcaption>
-      </figure>
-      <figure class="plate">
-        <svg viewBox="215 40 250 420" role="img" aria-label="Evil Wizard 2"><image href="https://img.itch.zone/aW1nLzQxMzUxMjMuZ2lm/original/%2FnE0t4.gif" width="630" height="500" filter="url(#key-blue)" preserveAspectRatio="none"/></svg>
-        <figcaption><b>Sang Penenung</b> Evil Wizard 2</figcaption>
-      </figure>
-      <figure class="plate">
-        <svg viewBox="100 10 430 370" role="img" aria-label="Fire Worm"><image href="https://img.itch.zone/aW1nLzUwNjIxNjQuZ2lm/original/UouD8Y.gif" width="630" height="500" filter="url(#key-tan)" preserveAspectRatio="none"/></svg>
-        <figcaption><b>Cacing Bara</b> Fire Worm</figcaption>
-      </figure>
-      <figure class="plate">
-        <svg viewBox="100 36 436 432" role="img" aria-label="Monsters Creatures Fantasy"><image href="https://img.itch.zone/aW1nLzI5Njc3MzAuZ2lm/original/aYv6md.gif" width="630" height="500" filter="url(#key-tan)" preserveAspectRatio="none"/></svg>
-        <figcaption><b>Musuh Hutan</b> Monsters Creatures Fantasy</figcaption>
-      </figure>
-    </div>
-
     <div class="panel credits" data-pager data-size="5">
       <table class="credits__table">
         <caption class="sr">Daftar aset dan lisensinya</caption>
         <thead><tr><th scope="col">Paket</th><th scope="col">Pembuat</th><th scope="col">Lisensi</th><th scope="col">Dipakai untuk</th></tr></thead>
         <tbody>
-          <tr><td>Hero Knight</td><td>LuizMelo</td><td>CC0</td><td>Pahlawan</td></tr>
-          <tr><td>Hero Knight 2</td><td>LuizMelo</td><td>CC0</td><td>Animasi Lesat</td></tr>
-          <tr><td>Monsters Creatures Fantasy 1 dan 2</td><td>LuizMelo</td><td>CC0</td><td>Musuh biasa di empat area</td></tr>
-          <tr><td>Evil Wizard 2</td><td>LuizMelo</td><td>CC0</td><td>Sang Penenung</td></tr>
-          <tr><td>Evil Wizard 3</td><td>LuizMelo</td><td>CC0</td><td>Penjaga Makam</td></tr>
+          <tr><td>Hero Knight, Hero Knight 2</td><td>LuizMelo</td><td>CC0</td><td>Pahlawan, animasi Lesat</td></tr>
+          <tr><td>Monsters Creatures Fantasy 1 dan 2</td><td>LuizMelo</td><td>CC0</td><td>Musuh biasa</td></tr>
+          <tr><td>Evil Wizard 2, Evil Wizard 3</td><td>LuizMelo</td><td>CC0</td><td>Sang Penenung, Penjaga Makam</td></tr>
           <tr><td>Fire Worm</td><td>LuizMelo</td><td>CC0</td><td>Cacing Api, Cacing Bara</td></tr>
-          <tr><td>Dark Forest</td><td>Val_DeMar</td><td>CC0</td><td>Hutan Kelam, Perkemahan Bara</td></tr>
-          <tr><td>Gothicvania Cemetery, Church, Swamp, Town</td><td>ansimuz</td><td>CC0, salinan OpenGameArt</td><td>Rawa, Makam, Menara; diwarnai ulang</td></tr>
-          <tr><td>Free Pixel Effects</td><td>cs5475</td><td>CC0</td><td>Tebasan dan percikan</td></tr>
-          <tr><td>Impact Sounds, RPG Audio</td><td>Kenney</td><td>CC0</td><td>Efek suara</td></tr>
-          <tr><td>Musik area dan bos</td><td>Alexandr Zhelanov</td><td>CC BY 4.0</td><td>Musik</td></tr>
-          <tr><td>Pelat wayang (1919)</td><td>KITLV, Soelardi</td><td>CC BY 4.0</td><td>Dekor bingkai cerita</td></tr>
-          <tr><td>Cinzel, IM Fell English, Silkscreen, IBM Plex Mono</td><td>Para perancang huruf</td><td>SIL OFL 1.1</td><td>Huruf game dan situs</td></tr>
+          <tr><td>Dark Forest</td><td>Val_DeMar</td><td>CC0</td><td>Hutan Kelam, Perkemahan Bara, adegan hero</td></tr>
+          <tr><td>Gothicvania Cemetery, Church, Swamp</td><td>ansimuz</td><td>CC0</td><td>Rawa, Makam, Menara; diwarnai ulang</td></tr>
+          <tr><td>Battle Effects, Cutting and Healing</td><td>pimen</td><td>CC BY 4.0</td><td>Efek tebasan dan pulih</td></tr>
+          <tr><td>Free Pixel Effects, Smoke Puff</td><td>cs5475, Aidan_Walker</td><td>CC0</td><td>Percikan, asap</td></tr>
+          <tr><td>Impact Sounds, RPG Audio, Interface Sounds</td><td>Kenney</td><td>CC0</td><td>Efek suara</td></tr>
+          <tr><td>Swishes, Fireplace loop</td><td>artisticdude, PagDev</td><td>CC0</td><td>Tebasan, perapian</td></tr>
+          <tr><td>Full of Memories, Forest of Abandoned Souls, Demonic Onslaught</td><td>Alexandr Zhelanov</td><td>CC BY 4.0</td><td>Musik hub, hutan, bos</td></tr>
+          <tr><td>Cinzel, IM Fell English, Silkscreen, IBM Plex Mono</td><td>Para perancang huruf</td><td>SIL OFL 1.1</td><td>Huruf game dan halaman ini, dipasang lokal</td></tr>
         </tbody>
       </table>
       <div class="pager">
-        <p class="pager__info" data-pager-info aria-live="polite">Baris 1–5 dari 13</p>
+        <p class="pager__info" data-pager-info aria-live="polite">Baris 1–5 dari 12</p>
         <div class="pager__btns">
-          <button type="button" class="pbtn" data-pager-prev>Sebelumnya</button>
-          <button type="button" class="pbtn" data-pager-next>Berikutnya</button>
+          <button type="button" class="tool" data-pager-prev>Sebelumnya</button>
+          <button type="button" class="tool" data-pager-next>Berikutnya</button>
         </div>
       </div>
     </div>
-    <p class="note">Gambar paket di halaman ini masih dimuat langsung dari halaman pembuatnya dan akan diganti berkas lokal setelah impor aset. Baris lisensi lengkap dicatat di <code>assets/CREDITS.md</code> saat impor.</p>
+    <p class="note">Baris lisensi lengkap, tanggal unduh, dan perubahan yang kami buat ada di <code>assets/CREDITS.md</code>.</p>
   </div>
 </section>
 
-<!-- 6. SCRIPTA closing -->
+<!-- ===================================================== 7. SCRIPTA closing -->
 <section class="closing" aria-labelledby="closing-title">
-  <div class="wrap closing__grid">
-    <img class="closing__emblem" src="assets/brand/shadowstring-emblem.svg" alt="Lencana Shadowstring: pedang bertali di jendela lancip yang disinari" width="240" height="320">
-    <div>
-      <h2 id="closing-title">Dibuat oleh SCRIPTA Team</h2>
-      <p>Shadowstring adalah proyek portofolio, bukan game komersial. Kami membuatnya untuk menunjukkan bahwa game sekelas metroidvania komersial bisa dirancang dan dibangun dengan alat dan aset terbuka: riset, model data, arsitektur, desain, sampai build web.</p>
-      <div class="closing__actions">
-        <a class="btn" href="https://scripta.web.id">Kenali SCRIPTA</a>
-        <a class="link" href="https://github.com/altovesper/Shadowstring">Kode di GitHub</a>
+  <div class="wrap">
+    <div class="closing__screen">
+      <svg class="closing__shadow" viewBox="78 40 96 250" aria-hidden="true">
+        <g class="closing__str"><line x1="103" y1="40" x2="103" y2="216"/><line x1="122" y1="40" x2="122" y2="190"/><line x1="149" y1="40" x2="149" y2="220"/></g>
+        <g transform="translate(261 0) scale(-1 1)"><svg y="113" width="250" height="250" viewBox="0 0 250 250" overflow="hidden"><image href="assets/game/hexer-idle.png" width="2000" height="250" filter="url(#sil)" preserveAspectRatio="none"/></svg></g>
+      </svg>
+      <div class="closing__text">
+        <h2 id="closing-title">Proyek contoh SCRIPTA Team</h2>
+        <p>Shadowstring adalah proyek portofolio, bukan game komersial. Kami membuatnya untuk menunjukkan bahwa game sekelas metroidvania komersial bisa dirancang dan dibangun dengan alat dan aset terbuka: riset, cerita, model data, arsitektur, desain, sampai build web yang kamu mainkan di atas.</p>
+        <div class="closing__actions">
+          <a class="btn-ink" href="https://scripta.web.id">Kenali SCRIPTA</a>
+          <a class="closing__link" href="https://github.com/altovesper/Shadowstring">Kode di GitHub</a>
+        </div>
       </div>
+      <a class="closing__scripta" href="https://scripta.web.id" aria-label="SCRIPTA Team">
+        <img src="assets/scripta-logo.png" alt="" width="96" height="92" loading="lazy">
+      </a>
     </div>
-    <a class="closing__scripta" href="https://scripta.web.id" aria-label="SCRIPTA Team">
-      <img src="assets/scripta-logo.png" alt="" width="96" height="92">
-    </a>
   </div>
 </section>
 </main>
 
 <footer class="foot">
   <div class="wrap foot__grid">
-    <a class="foot__scripta" href="https://scripta.web.id"><img src="assets/scripta-logo.png" alt="" width="36" height="35"><span>SCRIPTA Team</span></a>
+    <a class="foot__scripta" href="https://scripta.web.id"><img src="assets/scripta-logo.png" alt="" width="36" height="35" loading="lazy"><span>SCRIPTA Team</span></a>
     <p>Proyek contoh. Kode MIT; aset mengikuti lisensi masing-masing paket.</p>
     <nav class="foot__nav" aria-label="Tautan kaki halaman">
       <a href="#atas">Ke atas</a>
@@ -568,6 +556,9 @@
   </div>
 </footer>
 
-<script src="js/site.js?v=3" defer></script>
+<script src="js/px.js?v=2" defer></script>
+<script src="js/stage.js?v=3" defer></script>
+<script src="js/show.js?v=2" defer></script>
+<script src="js/site.js?v=6" defer></script>
 </body>
 </html>
