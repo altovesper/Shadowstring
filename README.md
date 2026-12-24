@@ -1,8 +1,8 @@
 # Shadowstring: A Shadow-Puppet Metroidvania
 
-Metroidvania di dunia wayang kulit, bisa dimainkan langsung di browser.
+Metroidvania dark fantasy yang bisa dimainkan langsung di browser.
 
-Sebuah wayang kecil terputus dari tangan dalangnya ketika lampu blencong mulai padam. Ia turun ke balik kelir, dunia bayangan yang runtuh, untuk menyalakan lampu itu kembali. Ditulis dalam C++ dengan raylib, dikompilasi ke desktop dan WebAssembly.
+Sang Dalang menggerakkan monster di negeri itu dengan benang bayang. Pahlawan memutus benang-benang itu satu per satu, dari Hutan Kelam sampai Menara Dalang. Ditulis dalam C++ dengan raylib, dikompilasi ke desktop dan WebAssembly. Aset memakai paket gratis berlisensi terbuka (CC0, CC BY, CC BY-SA, OFL).
 
 Proyek [SCRIPTA Team](https://scripta.web.id).
 
@@ -16,8 +16,10 @@ Riset, model data, dan fondasi desain selesai. Tahap berikutnya: build desktop d
 |---|---|
 | [AGENTS.md](AGENTS.md) | Isi produk, aturan, tumpukan, dan urutan kerja |
 | [docs/RISET_PASAR.md](docs/RISET_PASAR.md) | Masalah, sumber, pembanding, keputusan |
-| [docs/FONDASI.md](docs/FONDASI.md) | Persona, alur, arsitektur, bahasa, base design |
-| [docs/ERD.md](docs/ERD.md) | Model data dan aturan integritas |
+| [docs/FONDASI.md](docs/FONDASI.md) | Pilar, siklus main dan bos, kontrol, spesifikasi rasa main, aturan web |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Diagram kelas, pola, kepemilikan objek, urutan update |
+| [docs/ERD.md](docs/ERD.md) | Model data, tabel per entitas, aturan integritas |
+| [docs/FLOW.md](docs/FLOW.md) | Alur layar, gerbang dunia, siklus bos |
 
 ## Lisensi
 
