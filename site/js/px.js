@@ -41,6 +41,7 @@
     g.globalCompositeOperation = 'source-in';
     g.fillStyle = color;
     g.fillRect(0, 0, c.width, c.height);
+    c.ox = img.ox; c.oy = img.oy;
     return c;
   }
 
@@ -191,6 +192,29 @@
   };
   Fire.prototype.warm = function (n) { for (var i = 0; i < n; i++) this.tick(); this.paint(); };
 
+  // ------------------------------------------------------------ drawn flame
+  // A campfire flame built column by column from nested tongues: a dark rim,
+  // an ember body, a lamp-coloured heart and a white core. The shape moves in
+  // steps of 1/12 s like hand-drawn sprite frames, so it stays crisp.
+  var FLAME = [['#7A321A', 1.0, 1.0], ['#F0A04B', 0.86, 0.9], ['#FFD9A0', 0.56, 0.62], ['#FFF4DE', 0.3, 0.34]];
+  function flame(g, cx, by, hw, hh, t, heat) {
+    var tq = Math.floor(t * 12) / 12;
+    cx = Math.round(cx); by = Math.round(by);
+    for (var l = 0; l < FLAME.length; l++) {
+      var L = FLAME[l], w = Math.round(hw * L[1]), lift = l ? 0 : 1;
+      g.fillStyle = L[0];
+      for (var x = -w; x <= w; x++) {
+        var u = x / (w + 0.5);
+        var env = Math.pow(Math.max(0, 1 - u * u), 0.9);
+        var n = 0.5 * Math.sin(x * 0.95 + tq * 9.3 + l) + 0.35 * Math.sin(x * 0.41 - tq * 6.1) + 0.15 * Math.sin(tq * 17 + x * 2.3);
+        var h = Math.round(hh * L[2] * heat * env * (0.72 + 0.28 * n)) + lift;
+        if (h > 0) g.fillRect(cx + x, by - h, 1, h);
+        // a tongue tip breaking off above the outer flame
+        if (l === 1 && n > 0.62 && h > 6) g.fillRect(cx + x, by - h - 3 - Math.round(n * 2), 1, 2);
+      }
+    }
+  }
+
   // ------------------------------------------------------------------ embers
   function Embers(max, seed) { this.max = max; this.list = []; this.r = rng(seed || 3); }
   Embers.prototype.spawn = function (x, y, spread) {
@@ -220,42 +244,112 @@
     g.globalAlpha = 1;
   };
 
-  // ----------------------------------------------------- the Puppeteer's hand
-  // Drawn once with paths, then every pixel is snapped to fully opaque or
-  // empty, so the shape has hard pixel edges like the sprites around it.
-  // Origin of the returned sprite: the bottom of the handle at (16, 66).
-  function hand() {
-    var c = canvas(32, 68), g = c.getContext('2d', { willReadFrequently: true });
-    g.fillStyle = '#100c18';
-    g.beginPath(); g.moveTo(6, 0); g.lineTo(27, 0); g.lineTo(25, 41); g.lineTo(7, 43); g.closePath(); g.fill();
-    var grad = g.createLinearGradient(0, 36, 0, 58);
-    grad.addColorStop(0, '#3e3848'); grad.addColorStop(0.55, '#8b8190'); grad.addColorStop(1, '#cdbfae');
-    g.fillStyle = grad;
-    g.beginPath();
-    if (g.roundRect) g.roundRect(5, 38, 22, 19, 5); else g.rect(5, 38, 22, 19);
-    g.fill();
-    g.beginPath(); g.ellipse(6, 47, 3.6, 6.4, -0.25, 0, Math.PI * 2); g.fill();
-    var d = g.getImageData(0, 0, 32, 68), a = d.data, i;
-    for (i = 3; i < a.length; i += 4) a[i] = a[i] >= 110 ? 255 : 0;
-    g.putImageData(d, 0, 0);
-    // finger creases and a lit underside (the light comes from below)
-    g.fillStyle = '#4a4352';
-    for (var f = 0; f < 3; f++) g.fillRect(11 + f * 5, 48, 1, 8);
-    g.fillStyle = '#2a2433'; g.fillRect(8, 39, 18, 1);
-    var e = g.getImageData(0, 0, 32, 68), b = e.data;
-    var lit = [];
-    for (var y = 0; y < 67; y++) {
-      for (var x = 0; x < 32; x++) {
-        var p = (y * 32 + x) * 4;
-        if (!b[p + 3]) continue;
-        if (!b[p + 32 * 4 + 3]) lit.push(x, y, y > 40 ? '#F0A04B' : '#7A321A');
-        else if (x > 0 && !b[p - 4 + 3] && y > 30) lit.push(x, y, '#7A321A');
+  // ----------------------------------------------------- the Puppeteer's arm
+  // A long dark sleeve reaching down from above, a bare bony wrist, and a
+  // hand whose four fingers close over the middle of the control bar. Parts
+  // are drawn with paths, snapped to hard pixels, then shaded by part: the
+  // light comes from below (fire and lamp), so undersides and fingertips
+  // catch it and the back of the hand stays dark.
+  // c.ox, c.oy: where the middle of the control bar sits in the sprite.
+  // opts.arm: how far the sleeve reaches up above the wrist.
+  function hand(opts) {
+    var arm = (opts && opts.arm) || 150;
+    var W = 62, H = arm + 44, X = 20, Y = arm;      // X, Y: top of the wrist
+    var c = canvas(W, H), g = c.getContext('2d', { willReadFrequently: true });
+    var part = new Int8Array(W * H).fill(-1);
+    var SLEEVE = 7, FORE = 6, PALM = 0, THUMB = 1;
+    function stamp(k, fn) {
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = g.strokeStyle = '#fff';
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); fn(); 
+      var d = g.getImageData(0, 0, W, H).data;
+      for (var i = 0; i < part.length; i++) if (d[i * 4 + 3] >= 110) part[i] = k;
+    }
+    function poly(pts) {
+      g.moveTo(X + pts[0], Y + pts[1]);
+      for (var i = 2; i < pts.length; i += 2) g.lineTo(X + pts[i], Y + pts[i + 1]);
+      g.closePath(); g.fill();
+    }
+    function stroke(pts, w) {
+      g.lineWidth = w;
+      g.moveTo(X + pts[0], Y + pts[1]);
+      for (var i = 2; i < pts.length; i += 2) g.lineTo(X + pts[i], Y + pts[i + 1]);
+      g.stroke();
+    }
+    var lean = 0.17, top = -arm - 2, tx = 3 + arm * lean;
+    // bare forearm, thin, leaning up and to the right into the sleeve
+    stamp(FORE, function () { poly([-3, 1, 4, 1, 9, -22, 1, -22]); });
+    // the sleeve, wide at the cuff with a ragged hem
+    stamp(SLEEVE, function () {
+      poly([-7, -11, -4, -15, -1, -10, 3, -14, 6, -9, 10, -13, 13, -10, 15, -17,
+            tx + 9, top, tx - 9, top, -6, -20]);
+    });
+    // back of the hand, narrow at the wrist and wide across the knuckles
+    stamp(PALM, function () { poly([-3, -1, 4, -1, 6, 5, 11, 10, 12, 17, 9, 19, 3, 20, -3, 20, -9, 19, -12, 17, -10, 10, -5, 4]); });
+    stamp(THUMB, function () { stroke([-8, 8, -15, 14, -17, 22, -15, 29, -12, 32], 3.4); });
+    // four long fingers from the knuckles, curling over the bar
+    // [knuckle x, y, middle joint x, y, last joint x, y, tip x, y]
+    var F = [[-8.5, 18, -10, 27, -9.5, 35, -11, 39.5], [-3, 19, -3.5, 28.5, -3, 36, -4.5, 40.5],
+             [2.5, 19, 3, 28, 3.5, 35.5, 2, 40], [8, 17.5, 10, 25.5, 10.5, 32.5, 9, 36.5]];
+    F.forEach(function (f, i) { stamp(2 + i, function () { stroke(f, 3.4); }); });
+
+    // shade every pixel by its part
+    var SKIN = ['#1d1724', '#271f2c', '#352a35', '#4a3a3e', '#62494a', '#7d5f58'];
+    var img = g.createImageData(W, H), a = img.data;
+    function at(x, y) { return x < 0 || y < 0 || x >= W || y >= H ? -1 : part[y * W + x]; }
+    function put(x, y, hex) {
+      var p = (y * W + x) * 4;
+      a[p] = parseInt(hex.slice(1, 3), 16); a[p + 1] = parseInt(hex.slice(3, 5), 16);
+      a[p + 2] = parseInt(hex.slice(5, 7), 16); a[p + 3] = 255;
+    }
+    for (var y = 0; y < H; y++) {
+      for (var x = 0; x < W; x++) {
+        var k = at(x, y);
+        if (k < 0) continue;
+        var ly = y - Y, below = at(x, y + 1), left = at(x - 1, y);
+        if (k === SLEEVE) {
+          var col = '#0e0a13';
+          // folds running up the sleeve
+          var fx = x - (X + (ly + 12) * -lean);
+          if (ly < -16 && (((fx | 0) % 7 + 7) % 7 === 0)) col = '#19121f';
+          if (left < 0 || at(x - 1, y) !== SLEEVE) col = '#5a2a1a';
+          else if (at(x - 2, y) < 0) col = '#2a1820';
+          if (at(x + 1, y) < 0) col = '#241a2c';
+          if (ly > -20 && below !== SLEEVE) col = '#7A321A';
+          else if (ly > -22 && at(x, y + 2) !== SLEEVE) col = '#3a1a14';
+          put(x, y, col);
+          continue;
+        }
+        var s = Math.max(0, Math.min(5, Math.floor((ly + 16) / 10)));
+        var col2 = SKIN[s];
+        // a dark seam where one finger lies against the next
+        if (k >= THUMB && left >= 0 && left !== k && left !== SLEEVE && left !== FORE && !(left === PALM && k === THUMB)) col2 = '#120d16';
+        if (left < 0 && ly > 6) col2 = '#5a2a1a';
+        // undersides lit from below
+        if (below < 0 || below === SLEEVE) col2 = ly > 34 ? '#FFD9A0' : ly > 16 && k === PALM ? '#F0A04B' : ly > 28 ? '#c0703a' : col2;
+        else if ((at(x, y + 2) < 0) && ly > 33) col2 = '#9a5232';
+        put(x, y, col2);
       }
     }
-    for (i = 0; i < lit.length; i += 3) { g.fillStyle = lit[i + 2]; g.fillRect(lit[i], lit[i + 1], 1, 1); }
-    // the handle of the control bar, held in the fist
-    g.fillStyle = '#2b1c16'; g.fillRect(14, 54, 4, 14);
-    g.fillStyle = '#7A321A'; g.fillRect(14, 54, 1, 14);
+    // knuckles and finger joints: the bones show through
+    F.forEach(function (f) {
+      var kx = Math.round(X + f[0]), ky = Math.round(Y + f[1]);
+      put(kx, ky - 1, '#8a7268'); put(kx, ky, '#5e4a4a');
+      put(Math.round(X + f[2]), Math.round(Y + f[3]), '#8a6e64'); put(Math.round(X + f[2]), Math.round(Y + f[3]) + 1, '#271f2c');
+      put(Math.round(X + f[4]), Math.round(Y + f[5]), '#9a7a6a');
+    });
+    // tendons from the wrist to the first and third knuckles
+    [[-1, -9], [2, 2]].forEach(function (tdn) {
+      for (var yy = 3; yy < 16; yy++) {
+        var xx = Math.round(X + tdn[0] + (tdn[1] - tdn[0]) * (yy - 3) / 13);
+        if (part[(Y + yy) * W + xx] === PALM) put(xx, Y + yy, '#3f3441');
+      }
+    });
+    // the wrist bone
+    put(X + 3, Y + 1, '#4e424a'); put(X + 4, Y + 2, '#4e424a');
+    g.putImageData(img, 0, 0);
+    c.ox = X - 3; c.oy = Y + 36;
     return c;
   }
 
@@ -280,6 +374,6 @@
   window.SS = {
     load: load, loadAll: loadAll, canvas: canvas, silhouette: silhouette, rng: rng,
     line: line, polyline: polyline, kf: kf, flicker: flicker,
-    Rope: Rope, Fire: Fire, Embers: Embers, hand: hand, bar: bar, ring: ring
+    Rope: Rope, Fire: Fire, flame: flame, Embers: Embers, hand: hand, bar: bar, ring: ring
   };
 })();

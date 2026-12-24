@@ -142,7 +142,7 @@
       var blur = P > 2.4 ? Math.min(3, (P - 2.4) * 6) : 0;
       // the string the Puppeteer himself hung from; it parts at P = 2.4
       ctx.fillStyle = INK;
-      var wristY = barY - 66;
+      var wristY = barY - handSprite.oy;   // top of the sleeve
       if (P < 2.4) SS.line(ctx, px, S.y0 - 2, px, wristY);
       else {
         var up = kf(P, [[2.4, 1], [2.75, 0]]);
@@ -151,8 +151,8 @@
       ctx.save();
       if (hasFilter && blur) ctx.filter = 'blur(' + blur.toFixed(2) + 'px)';
       ctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(handSprite, Math.round(px) - 16, Math.round(barY) - 66);
       var ends = SS.bar(ctx, px, barY, 34, tilt, INK);
+      ctx.drawImage(handSprite, Math.round(px) - handSprite.ox, Math.round(barY) - handSprite.oy);
       ctx.restore();
       // the puppet below, dancing on three threads
       var feetY = barY + S.h * 0.55 + bob * 3;
@@ -359,7 +359,7 @@
     SS.loadAll(files).then(function (loaded) {
       img = loaded;
       Object.keys(img).forEach(function (k) { sil[k] = SS.silhouette(img[k], INK); });
-      handSprite = SS.silhouette(SS.hand(), INK);
+      handSprite = SS.silhouette(SS.hand({ arm: 26 }), INK);
       swordSprite = makeSword();
       t0 = performance.now();
       setMode();
