@@ -14,9 +14,9 @@
     "#......................................#",
     "#......................................#",
     "#.......................................",
-    "#..............#####....................",
     "#.......................................",
-    "####................###.................",
+    "#.......................................",
+    "#.......................................",
     "########################################",
     "########################################",
     "########################################",
@@ -27,11 +27,13 @@
     {"id": "link.camp_02.door", "edge": "door", "span_from": 6, "span_to": 12, "target_room_id": "room.spire_01", "target_link_id": "link.spire_01.door", "required_ability_id": "ability.wall_cling", "required_bosses": 3, "sealed": true},
     {"id": "link.camp_02.bottom", "edge": "bottom", "span_from": 28, "span_to": 32, "target_room_id": "room.crypt_04", "target_link_id": "link.crypt_04.top", "required_ability_id": "ability.wall_cling", "sealed": true}
   ],
-  "entity_spawns": [
-
-  ],
+  "entity_spawns": [],
   "props": [
-    {"kind": "lantern", "x": 416, "y": 256},
-    {"kind": "tent", "x": 544, "y": 256, "flip": true}
+    {"kind": "lantern", "x": 220, "y": 256},
+    {"kind": "crates", "x": 300, "y": 256},
+    {"kind": "woodpile", "x": 380, "y": 256, "flip": true},
+    {"kind": "lantern", "x": 540, "y": 256, "flip": true},
+    {"kind": "tent", "x": 590, "y": 256, "flip": true},
+    {"kind": "bush", "x": 628, "y": 256}
   ]
 }

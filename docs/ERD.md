@@ -583,8 +583,8 @@ Isi: Langkah Kabut (`dash_iframes`, 12 tick, 2 slot), Bilah Panjang (`slash_reac
 
 Yang sudah dibaca game dari `content/` dan berbeda dari rancangan di atas:
 
-- **`rooms.props`**: dekor hub yang digambar kode (`tent`, `bench`, `signpost`, `lantern`), kolom `kind`, `x`, `y`, `flip`. Bukan entitas: tidak punya tabrakan dan tidak disimpan.
-- **Tile ruang**: `.` udara, `#` padat, `^` duri (bahaya; pahlawan terluka dan kembali ke pijakan aman terakhir), `F` dinding palsu (padat di mata, tembus saat dilewati; menyembunyikan rahasia).
+- **`rooms.props`**: dekor yang digambar kode atau diambil dari aset Gothicvania, kolom `kind`, `x`, `y`, `flip`. Perkemahan: `tent`, `lantern`, `crates`, `log_seat`, `stone_ring`, `woodpile`, `banner`, `rack`, `signpost`, `bench`. Hutan: `statue`, `grave_1` sampai `grave_4`, `grave_cross`, `dead_tree`, `mossy_tree`, `bush`, `column`, `cage`. Bukan entitas: tidak punya tabrakan dan tidak disimpan.
+- **Tile ruang**: `.` udara, `#` tanah padat (hanya menempel ke tepi ruang atau undakan, tidak pernah gundukan kecil yang mengambang), `S` batu pahatan padat (tiang jembatan, tangga, dan tembok runtuh), `L` batang pohon tumbang padat (satu baris), `^` duri (bahaya; pahlawan terluka dan kembali ke pijakan aman terakhir), `F` dinding palsu (padat di mata, tembus saat dilewati; menyembunyikan rahasia). Lempeng batu tipis yang melayang digantung rantai dari kanopi.
 - **`entity_spawns.kind`** menambah `pickup` (FK `pickup_id`) dan `shop` (lapak Peta, tanpa NPC).
 - **`pickups`** saat ini: dua `shard_cache` (25 dan 45 Keping) dan satu `charm` (Jimat Lidah Bara di tebing `room.wood_02`). Diambil sekali, dicatat sebagai `save_flags` `pickup_taken`.
 - **`abilities`** berisi ketiga kemampuan dengan `hint_id` (teks kartu hadiah). Baru Lesat yang diberikan bos; dua lainnya hanya menjadi syarat jalan tertutup.
@@ -611,6 +611,12 @@ Build gagal dengan pesan yang menyebut tabel, baris, dan cara memperbaikinya. Se
 | R11 | `abilities.sort_order` berurutan 1 sampai 3; setiap kemampuan jadi hadiah tepat satu bos; tepat satu bos `is_final` tanpa hadiah | Lintas tabel |
 | R12 | Setiap kunci aset (`texture`, `sprite_set`, `music_track`, `palette_lut`, `projectile_sprite`) ada di `assets/` **dan** punya baris di `assets/CREDITS.md` dengan lisensi CC0, CC BY, CC BY-SA, atau OFL | Cocokkan dengan tabel kredit |
 | R13 | Ruang minimal 30 × 17 tile; `map_x`, `map_y` ruang tidak tumpang tindih | Per ruang |
+| R14 | **Bisa dilewati**: dari setiap pintu samping, setiap pintu samping lain yang tidak disegel terjangkau dengan lompatan yang nyaman (kecepatan lompat 89 %, lari 90 %, tanpa koreksi sudut), dan setiap pickup, Perapian, dan lapak berdiri di pijakan yang terjangkau. Pickup yang hanya terjangkau dengan Lesat dicatat sebagai alasan untuk kembali | Simulasi busur lompat per pijakan (`src/world/Traversal.cpp`), sama dengan fisika pemain |
+| R15 | **Tanpa jebakan**: dari setiap pijakan yang terjangkau selalu ada jalan kembali ke sebuah pintu | Graf pijakan yang sama, ditelusuri mundur |
+| R16 | Ruang minimal selebar dan setinggi satu layar, supaya kamera tidak pernah menampilkan kekosongan | Per ruang |
+| R17 | Pintu samping yang berpasangan punya lantai di baris peta yang sama (`map_y + span_to`), supaya pahlawan keluar dan masuk di ketinggian yang sama | Per pasangan tautan |
+
+Kedua rute di `tests/routes/` direkam dengan input papan ketik saja dan diputar ulang oleh `tests/test_traversal.cpp`: dari Perapian perkemahan ke Gerbang Menara, kembali, lalu seluruh hutan sampai arena; dan setelah Sang Penenung kalah, dari arena pulang ke perkemahan sambil mengambil dua rahasia Lesat.
 
 ### 4.2 Saat memuat simpanan (`SaveSystem::load`)
 
