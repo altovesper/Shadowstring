@@ -198,10 +198,11 @@ RoomData parseRoom(const json& doc) {
         prop.y = req<float>(p, "y", "props", row.id);
         prop.flip = opt(p, "flip", false);
         // Drawn in code (camp dressing, cage) or from pack art (landmarks).
-        static const std::array<const char*, 22> kKinds{
+        static const std::array<const char*, 25> kKinds{
             "tent",      "lantern",    "bench",       "signpost", "cage",     "statue",     "grave_1",    "grave_2",
             "grave_3",   "grave_4",    "dead_tree",   "mossy_tree", "fallen_tree", "column", "bush",     "grave_cross",
-            "crates",    "log_seat",   "stone_ring",  "woodpile", "banner",   "rack"};
+            "crates",    "log_seat",   "stone_ring",  "woodpile", "banner",   "rack",     "big_tent",   "cart",
+            "lamp_post"};
         if (std::find_if(kKinds.begin(), kKinds.end(), [&](const char* k) { return prop.kind == k; }) == kKinds.end())
             fail("props", row.id, "unknown prop kind '" + prop.kind + "'");
         room.props.push_back(std::move(prop));

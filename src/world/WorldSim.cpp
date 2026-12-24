@@ -931,10 +931,20 @@ void WorldSim::render(float alpha) {
             }
         }
         for (const PropRow& prop : room_->data().props) {
-            if (prop.kind != "lantern") continue;
-            Vec2 l = Vec2{prop.x, prop.y - 34.0f} - origin;
-            DrawTextureEx(*glow_, {roundPx(l.x - 30.0f), roundPx(l.y - 30.0f)}, 0.0f, 60.0f / static_cast<float>(glow_->width),
-                          rgba(palette::Ember, 0.3f));
+            if (prop.kind == "lantern") {
+                Vec2 l = Vec2{prop.x, prop.y - 34.0f} - origin;
+                DrawTextureEx(*glow_, {roundPx(l.x - 30.0f), roundPx(l.y - 30.0f)}, 0.0f, 60.0f / static_cast<float>(glow_->width),
+                              rgba(palette::Ember, 0.3f));
+            } else if (prop.kind == "lamp_post") {
+                // The lamp itself, then a flattened pool of light on the ground.
+                float f = prop.flip ? -1.0f : 1.0f;
+                Vec2 l = Vec2{prop.x + 12.0f * f, prop.y - 59.0f} - origin;
+                DrawTextureEx(*glow_, {roundPx(l.x - 36.0f), roundPx(l.y - 36.0f)}, 0.0f, 72.0f / static_cast<float>(glow_->width),
+                              rgba(palette::Ember, 0.34f));
+                Vec2 g = Vec2{prop.x + 12.0f * f, prop.y} - origin;
+                DrawTexturePro(*glow_, {0.0f, 0.0f, static_cast<float>(glow_->width), static_cast<float>(glow_->height)},
+                               {roundPx(g.x - 56.0f), roundPx(g.y - 12.0f), 112.0f, 24.0f}, {0.0f, 0.0f}, 0.0f, rgba(palette::Lamp, 0.26f));
+            }
         }
     }
     EndBlendMode();
@@ -1099,6 +1109,84 @@ void WorldSim::drawProps(Vec2 origin) const {
             DrawRectangle(x - 22, y - 9, 44, 5, lvl(4));
             DrawRectangle(x - 22, y - 9, 44, 1, lvl(5));
             DrawRectangle(x - 22, y - 9, 2, 5, lvl(5, 0.6f));
+        } else if (prop.kind == "big_tent") {
+            // The quartermaster's pavilion: two poles, a ridge, a scalloped
+            // awning, the front flap tied back on a dark inside with a bedroll.
+            constexpr float kHalf = 56.0f, kTop = 66.0f, kEave = 30.0f;
+            tri({fx(-kHalf + 10.0f), fy - kEave}, {fx(kHalf - 10.0f), fy - kEave}, {fx(0.0f), fy - kTop}, lvl(4));
+            tri({fx(0.0f), fy - kTop}, {fx(kHalf - 10.0f), fy - kEave}, {fx(kHalf + 6.0f), fy - kEave + 4.0f}, lvl(3));
+            tri({fx(0.0f), fy - kTop}, {fx(-kHalf - 6.0f), fy - kEave + 4.0f}, {fx(-kHalf + 10.0f), fy - kEave}, lvl(3));
+            DrawRectangle(static_cast<int>(std::min(fx(-kHalf + 4.0f), fx(kHalf - 4.0f))), y - static_cast<int>(kEave), static_cast<int>(2.0f * kHalf - 8.0f),
+                          static_cast<int>(kEave), lvl(3));
+            DrawRectangle(static_cast<int>(std::min(fx(-26.0f), fx(26.0f))), y - 26, 52, 26, lvl(1));
+            DrawRectangle(static_cast<int>(std::min(fx(-26.0f), fx(26.0f))), y - 26, 52, 3, lvl(0));
+            // A lamp burning low inside, hung from the ridge pole.
+            DrawLine(static_cast<int>(fx(-4.0f)), y - 26, static_cast<int>(fx(-4.0f)), y - 18, lvl(0));
+            DrawRectangle(static_cast<int>(fx(-4.0f)) - 2, y - 18, 5, 5, rgba(palette::Lamp, 0.85f));
+            tri({fx(-26.0f), fy - 27.0f}, {fx(-26.0f), fy}, {fx(-12.0f), fy}, lvl(4));
+            tri({fx(26.0f), fy - 27.0f}, {fx(12.0f), fy}, {fx(26.0f), fy}, lvl(4));
+            DrawRectangle(static_cast<int>(std::min(fx(-10.0f), fx(14.0f))), y - 5, 24, 5, lvl(2));
+            DrawRectangle(static_cast<int>(std::min(fx(-10.0f), fx(14.0f))), y - 5, 24, 1, lvl(5, 0.6f));
+            for (int i = -48; i <= 48; i += 8) {
+                int sx = static_cast<int>(fx(static_cast<float>(i)));
+                DrawRectangle(sx - 3, y - static_cast<int>(kEave), 7, 2, lvl(5, 0.8f));
+                DrawRectangle(sx - 2, y - static_cast<int>(kEave) + 2, 5, 1, lvl(5, 0.5f));
+            }
+            DrawLineV({fx(0.0f), fy - kTop - 6.0f}, {fx(0.0f), fy - kTop + 2.0f}, lvl(5));
+            DrawLineV({fx(-kHalf - 6.0f), fy - kEave + 4.0f}, {fx(-kHalf - 18.0f), fy}, lvl(2));
+            DrawLineV({fx(kHalf + 6.0f), fy - kEave + 4.0f}, {fx(kHalf + 18.0f), fy}, lvl(2));
+            DrawLineV({fx(0.0f), fy - kTop}, {fx(-kHalf + 10.0f), fy - kEave}, lvl(5, 0.7f));
+            // A pennant on the ridge pole, in the camp's ember.
+            tri({fx(0.0f), fy - kTop - 6.0f}, {fx(0.0f), fy - kTop - 1.0f}, {fx(9.0f), fy - kTop - 3.0f}, rgba(palette::Ember, 0.9f));
+            DrawRectangle(x - static_cast<int>(kHalf) - 4, y, static_cast<int>(2.0f * kHalf) + 8, 1, lvl(0, 0.7f));
+        } else if (prop.kind == "cart") {
+            // A handcart left by the fire: plank bed, sacks and a barrel,
+            // two spoked wheels, the shafts resting on the ground.
+            auto wheel = [&](float cx) {
+                int wx = static_cast<int>(fx(cx)), wy = y - 11;
+                DrawCircle(wx, wy, 11.0f, lvl(0));
+                DrawCircle(wx, wy, 9.0f, lvl(3));
+                DrawCircle(wx, wy, 7.0f, lvl(1));
+                for (int k = 0; k < 6; ++k) {
+                    float a = static_cast<float>(k) * 0.5236f;
+                    DrawLineV({static_cast<float>(wx), static_cast<float>(wy)},
+                              {static_cast<float>(wx) + std::cos(a) * 8.0f, static_cast<float>(wy) + std::sin(a) * 8.0f}, lvl(3));
+                }
+                DrawCircle(wx, wy, 2.0f, lvl(5));
+            };
+            int bedL = static_cast<int>(std::min(fx(-30.0f), fx(26.0f)));
+            DrawRectangle(bedL, y - 24, 56, 8, lvl(0));
+            DrawRectangle(bedL + 1, y - 23, 54, 6, lvl(4));
+            DrawRectangle(bedL + 1, y - 23, 54, 1, lvl(6, 0.6f));
+            for (int k = 1; k < 4; ++k) DrawRectangle(bedL + k * 14, y - 23, 1, 6, lvl(2));
+            DrawLineV({fx(26.0f), fy - 20.0f}, {fx(52.0f), fy - 1.0f}, lvl(3));
+            DrawLineV({fx(26.0f), fy - 18.0f}, {fx(50.0f), fy}, lvl(2));
+            // Load: two sacks and a small barrel.
+            DrawEllipse(static_cast<int>(fx(-18.0f)), y - 30, 9.0f, 7.0f, lvl(0));
+            DrawEllipse(static_cast<int>(fx(-18.0f)), y - 30, 8.0f, 6.0f, lvl(5));
+            DrawEllipse(static_cast<int>(fx(-4.0f)), y - 29, 7.0f, 6.0f, lvl(0));
+            DrawEllipse(static_cast<int>(fx(-4.0f)), y - 29, 6.0f, 5.0f, lvl(4));
+            DrawRectangle(static_cast<int>(fx(12.0f)) - 6, y - 40, 12, 16, lvl(0));
+            DrawRectangle(static_cast<int>(fx(12.0f)) - 5, y - 39, 10, 14, lvl(3));
+            DrawRectangle(static_cast<int>(fx(12.0f)) - 5, y - 35, 10, 1, lvl(1));
+            DrawRectangle(static_cast<int>(fx(12.0f)) - 5, y - 29, 10, 1, lvl(1));
+            wheel(-16.0f);
+            wheel(14.0f);
+        } else if (prop.kind == "lamp_post") {
+            // A tall post with a hooded lantern; its light pool is drawn
+            // with the other glows.
+            DrawRectangle(x - 2, y - 74, 3, 74, lvl(2));
+            DrawRectangle(x - 1, y - 74, 1, 74, lvl(4, 0.7f));
+            DrawRectangle(x - 4, y - 4, 9, 4, lvl(1));
+            DrawRectangle(x - 2, y - 74, static_cast<int>(14 * f), 2, lvl(2));
+            DrawLineV({fx(0.0f), fy - 62.0f}, {fx(8.0f), fy - 73.0f}, lvl(2));
+            int lx = static_cast<int>(fx(12.0f));
+            DrawLine(lx, y - 72, lx, y - 66, lvl(0));
+            tri({static_cast<float>(lx), fy - 69.0f}, {static_cast<float>(lx) - 6.0f * f, fy - 64.0f}, {static_cast<float>(lx) + 6.0f * f, fy - 64.0f}, lvl(1));
+            DrawRectangle(lx - 4, y - 64, 9, 10, lvl(0));
+            DrawRectangle(lx - 3, y - 63, 7, 8, rgba(palette::Lamp, 0.95f));
+            DrawRectangle(lx - 1, y - 63, 1, 8, lvl(0));
+            DrawRectangle(lx - 4, y - 54, 9, 2, lvl(1));
         } else if (prop.kind == "crates") {
             // Two supply crates, the small one set askew on the big one.
             auto crate = [&](int cx, int bottom, int w, int h) {
