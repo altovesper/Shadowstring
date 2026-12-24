@@ -124,8 +124,9 @@ RoomData parseRoom(const json& doc) {
         if (static_cast<int>(line.size()) != row.widthTiles)
             fail(table, row.id, "tile row " + std::to_string(y) + " is " + std::to_string(line.size()) +
                                     " wide, width_tiles says " + std::to_string(row.widthTiles));
-        if (line.find_first_not_of(".#^F") != std::string::npos)
-            fail(table, row.id, "tile row " + std::to_string(y) + " may only contain '.', '#', '^' (thorns) and 'F' (false wall)");
+        if (line.find_first_not_of(".#SL^F") != std::string::npos)
+            fail(table, row.id, "tile row " + std::to_string(y) +
+                                    " may only contain '.', '#' (earth), 'S' (stone), 'L' (log), '^' (thorns) and 'F' (false wall)");
     }
 
     for (const json& l : doc.value("room_links", json::array())) {
@@ -186,7 +187,7 @@ RoomData parseRoom(const json& doc) {
         if (sp.x < 0 || sp.y < 0 || sp.x >= maxX || sp.y > maxY) fail(t, sp.id, "position lies outside the room");
         int tx = static_cast<int>(sp.x) / 16;
         int ty = static_cast<int>(sp.y - 1.0f) / 16;
-        if (ty >= 0 && ty < row.heightTiles && (room.tiles[ty][tx] == '#' || room.tiles[ty][tx] == '^'))
+        if (ty >= 0 && ty < row.heightTiles && (solidTile(room.tiles[ty][tx]) || room.tiles[ty][tx] == '^'))
             fail(t, sp.id, "position is inside a solid or thorn tile; move it above the floor");
         room.spawns.push_back(std::move(sp));
     }
@@ -197,9 +198,10 @@ RoomData parseRoom(const json& doc) {
         prop.y = req<float>(p, "y", "props", row.id);
         prop.flip = opt(p, "flip", false);
         // Drawn in code (camp dressing, cage) or from pack art (landmarks).
-        static const std::array<const char*, 14> kKinds{"tent",    "lantern", "bench",   "signpost",   "cage",
-                                                        "statue",  "grave_1", "grave_2", "grave_3",    "grave_4",
-                                                        "dead_tree", "mossy_tree", "fallen_tree", "column"};
+        static const std::array<const char*, 22> kKinds{
+            "tent",      "lantern",    "bench",       "signpost", "cage",     "statue",     "grave_1",    "grave_2",
+            "grave_3",   "grave_4",    "dead_tree",   "mossy_tree", "fallen_tree", "column", "bush",     "grave_cross",
+            "crates",    "log_seat",   "stone_ring",  "woodpile", "banner",   "rack"};
         if (std::find_if(kKinds.begin(), kKinds.end(), [&](const char* k) { return prop.kind == k; }) == kKinds.end())
             fail("props", row.id, "unknown prop kind '" + prop.kind + "'");
         room.props.push_back(std::move(prop));
