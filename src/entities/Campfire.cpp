@@ -19,8 +19,10 @@ void Campfire::settle(TickContext& ctx) {
 
 void Campfire::draw(RenderContext& rc) const {
     Vec2 at = renderPosition(rc.alpha) - rc.origin;
-    int x = static_cast<int>(roundPx(at.x));
-    int y = static_cast<int>(roundPx(at.y));
+    drawLogs(static_cast<int>(roundPx(at.x)), static_cast<int>(roundPx(at.y)));
+}
+
+void Campfire::drawLogs(int x, int y) {
     auto c = [](palette::Rgba p) { return Color{p.r, p.g, p.b, p.a}; };
     // Stones and crossed logs, a few pixels each.
     DrawRectangle(x - 11, y - 3, 22, 3, c(palette::Night2));

@@ -3,7 +3,9 @@
 #include <array>
 #include <memory>
 
+#include "core/Random.hpp"
 #include "core/Scene.hpp"
+#include "fx/Particles.hpp"
 #include "data/SaveSystem.hpp"
 #include "render/SpriteShader.hpp"
 #include "world/Backdrop.hpp"
@@ -27,7 +29,7 @@ private:
     void refresh();
     void start(int slot);
     void drawSlot(int index, int x, int y, int w, bool on, float sway);
-    void drawRestingHero(int x, int y);
+    void drawRestingHero(int x, int y, float alpha);
 
     const SpriteLibrary& sprites_;
     std::unique_ptr<Backdrop> backdrop_;
@@ -41,6 +43,10 @@ private:
     float camX_ = 0.0f;
     float prevCamX_ = 0.0f;
     float fade_ = 1.0f;
+    // The camp fire's own flames, from the in-game particle system.
+    ParticleSystem fire_;
+    Rng fireRng_{0xF1AEu};
+    Vec2 firePos_{};
     int leaving_ = -1;      // slot being opened, while fading out
     bool backToTitle_ = false;
 };

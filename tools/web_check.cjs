@@ -90,6 +90,7 @@ async function tap(page, key, ms = 60) {
 
   await sleep(2000);
   const stats = await page.evaluate(() => window.__shadowstats);
+  const audio = await page.evaluate(() => window.__shadowaudio);
   const canvas = await page.evaluate(() => {
     const c = document.querySelector('canvas');
     return { w: c.width, h: c.height };
@@ -153,8 +154,9 @@ async function tap(page, key, ms = 60) {
   await boss.keyboard.up('KeyD');
   await sleep(500);
   const bossStats = await boss.evaluate(() => window.__shadowstats);
+  const bossAudio = await boss.evaluate(() => window.__shadowaudio);
 
-  console.log(JSON.stringify({ loadMs, consoleAtLoad, stats, canvas, messages, bossStats, bossMessages }, null, 2));
+  console.log(JSON.stringify({ loadMs, consoleAtLoad, stats, audio, canvas, messages, bossStats, bossAudio, bossMessages }, null, 2));
   await browser.close();
 })().catch((e) => {
   console.error(e);

@@ -5,6 +5,7 @@
 namespace ss {
 
 class AssetCache;
+class AudioSystem;
 class ContentDb;
 class SaveSystem;
 class SceneStack;
@@ -35,6 +36,7 @@ struct SceneContext {
     SceneStack& scenes;
     SaveSystem& saves;
     Session& session;
+    AudioSystem* audio = nullptr;  // null in tests
 };
 
 class Scene {

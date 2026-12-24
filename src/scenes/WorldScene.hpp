@@ -27,6 +27,8 @@ public:
 
 private:
     std::unique_ptr<WorldSim> sim_;
+    // Declared after sim_ so they unsubscribe before its bus goes away.
+    std::vector<Subscription> audioSubs_;
     std::unique_ptr<Hud> hud_;
     const SpriteLibrary& sprites_;
     float lastAlpha_ = 0.0f;
@@ -35,6 +37,8 @@ private:
     int savedTicks_ = -1;  // the quiet "Disimpan" line after a rest
 
     void saveNow(bool announce);
+    void driveAudio();
+    std::string musicFor() const;
     void quitToTitle();
     void drawPrompt();
     void drawNotice();

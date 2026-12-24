@@ -217,6 +217,10 @@ std::vector<std::string> usedAssetPaths(const ContentDb& db, const std::vector<s
             if (l.texture.rfind("procedural:", 0) != 0) paths.insert(l.texture);
     for (const auto& [id, a] : db.attacks())
         if (!a.projectileSprite.empty()) paths.insert(a.projectileSprite);
+    for (const auto& [id, a] : db.areas())
+        if (!a.musicTrack.empty()) paths.insert(a.musicTrack);
+    for (const auto& [id, b] : db.bosses())
+        if (!b.musicTrack.empty()) paths.insert(b.musicTrack);
     return {paths.begin(), paths.end()};
 }
 
@@ -227,6 +231,7 @@ std::vector<std::string> readManifest(const std::string& path) {
     while (std::getline(in, line)) {
         line = trim(line);
         if (line.empty() || line[0] == '#') continue;
+        if (line.rfind("stream ", 0) == 0) line = trim(line.substr(7));  // fetched after start, still shipped
         out.push_back(line);
     }
     return out;

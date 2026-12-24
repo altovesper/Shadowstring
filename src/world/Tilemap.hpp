@@ -57,7 +57,18 @@ public:
         bool front = false;
     };
 
+    // A ledge: a thin block floating free of the walls and the floor, drawn
+    // as a stone shelf with a hard top edge instead of a lump of earth.
+    struct Ledge {
+        int x0 = 0;  // first and last tile column
+        int x1 = 0;
+        int y = 0;   // top tile row
+        int rows = 1;
+    };
+
     void buildVisuals(std::uint32_t seed);
+    const std::vector<Ledge>& ledges() const { return ledges_; }
+    bool ledgeCell(int tx, int ty) const;
     const std::vector<Decor>& decor() const { return decor_; }
     // `falseWalls`: false: everything but false walls; true: only false
     // walls, drawn over the entities so what hides behind them stays hidden.
@@ -68,6 +79,13 @@ public:
     float falseReveal() const { return falseReveal_; }
     void drawDecor(const Texture2D& sheet, Vec2 origin, bool front) const;
     void drawGrass(Vec2 origin, int viewW, int viewH, Color dark, Color light) const;
+    // Stone slabs from the Gothicvania Church sheet (through the palette
+    // shader), then the underside: shadow and hanging roots, in code.
+    void drawLedges(const Texture2D& stone, Vec2 origin, int viewW, int viewH) const;
+    void drawLedgeShade(Vec2 origin, int viewW, int viewH, Color shadow, Color root) const;
+    // Breaks the sheet's repeat on open ground: stones and roots scattered
+    // off the tile grid, crossing the seams between tiles.
+    void drawGroundDetail(Vec2 origin, int viewW, int viewH, Color stone, Color stoneHi, Color root) const;
     void drawThorns(Vec2 origin, int viewW, int viewH, Color dark, Color mid, Color tip) const;
     // Opens or closes a tile at run time (the arena gate).
     void setSolid(int tx, int ty, bool solid);
@@ -75,6 +93,8 @@ public:
     void setEdgeOpen(bool rightEdge, int rowFrom, int rowTo, bool open);
 
 private:
+    void findLedges();
+
     int width_ = 0;
     int height_ = 0;
     std::vector<std::uint8_t> solid_;
@@ -87,6 +107,8 @@ private:
     std::vector<std::uint8_t> openLeft_;   // per row
     std::vector<std::uint8_t> openRight_;
     std::vector<Decor> decor_;
+    std::vector<std::uint8_t> ledgeMask_;
+    std::vector<Ledge> ledges_;
 };
 
 }  // namespace ss

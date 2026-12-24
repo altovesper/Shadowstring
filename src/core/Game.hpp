@@ -13,6 +13,7 @@
 namespace ss {
 
 class AssetCache;
+class AudioSystem;
 class SaveSystem;
 class ContentDb;
 class SceneStack;
@@ -51,6 +52,7 @@ private:
     Viewport computeViewport() const;
     void drawPost(const Viewport& vp);
     void publishStats();
+    void pollAudioUnlock();
 
     GameOptions options_;
     Settings settings_;
@@ -59,6 +61,8 @@ private:
     std::unique_ptr<SpriteLibrary> sprites_;
     std::unique_ptr<SceneStack> scenes_;
     std::unique_ptr<SaveSystem> saves_;
+    std::unique_ptr<AudioSystem> audio_;
+    bool musicRequested_ = false;
     Session session_;
     bool settingsLoaded_ = false;
     std::unique_ptr<RenderTarget> target_;

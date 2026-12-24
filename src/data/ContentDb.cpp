@@ -1,6 +1,7 @@
 #include "data/ContentDb.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -111,6 +112,7 @@ RoomData parseRoom(const json& doc) {
     row.keyLightX = opt(r, "key_light_x", 0);
     row.keyLightY = opt(r, "key_light_y", 0);
     row.keyLightColor = parseColor(opt<std::string>(r, "key_light_color", "#FFFFFF"));
+    row.backdropTint = parseColor(opt<std::string>(r, "backdrop_tint", "#FFFFFF"));
     row.keyLightRadius = opt(r, "key_light_radius", 64);
 
     room.tiles = req<std::vector<std::string>>(doc, "tiles", table, row.id);
@@ -194,7 +196,26 @@ RoomData parseRoom(const json& doc) {
         prop.x = req<float>(p, "x", "props", row.id);
         prop.y = req<float>(p, "y", "props", row.id);
         prop.flip = opt(p, "flip", false);
+        // Drawn in code (camp dressing, cage) or from pack art (landmarks).
+        static const std::array<const char*, 14> kKinds{"tent",    "lantern", "bench",   "signpost",   "cage",
+                                                        "statue",  "grave_1", "grave_2", "grave_3",    "grave_4",
+                                                        "dead_tree", "mossy_tree", "fallen_tree", "column"};
+        if (std::find_if(kKinds.begin(), kKinds.end(), [&](const char* k) { return prop.kind == k; }) == kKinds.end())
+            fail("props", row.id, "unknown prop kind '" + prop.kind + "'");
         room.props.push_back(std::move(prop));
+    }
+    for (const json& h : doc.value("camera_hints", json::array())) {
+        CameraHintRow hint;
+        hint.zone = {req<float>(h, "x", "camera_hints", row.id), req<float>(h, "y", "camera_hints", row.id),
+                     req<float>(h, "w", "camera_hints", row.id), req<float>(h, "h", "camera_hints", row.id)};
+        hint.look = {opt(h, "look_x", 0.0f), opt(h, "look_y", 0.0f)};
+        auto roomW = static_cast<float>(row.widthTiles * 16), roomH = static_cast<float>(row.heightTiles * 16);
+        if (hint.zone.w <= 0.0f || hint.zone.h <= 0.0f || hint.zone.x < 0.0f || hint.zone.y < 0.0f ||
+            hint.zone.right() > roomW || hint.zone.bottom() > roomH)
+            fail("camera_hints", row.id, "zone must have a size and lie inside the room");
+        if (std::fabs(hint.look.x) > 160.0f || std::fabs(hint.look.y) > 120.0f)
+            fail("camera_hints", row.id, "look is limited to 160 px across and 120 px down or up");
+        room.cameraHints.push_back(hint);
     }
     return room;
 }
@@ -343,6 +364,7 @@ void ContentDb::addEnemyTypes(const json& doc) {
         row.spriteSet = req<std::string>(e, "sprite_set", t, row.id);
         row.maxHp = req<int>(e, "max_hp", t, row.id);
         row.contactDamage = req<int>(e, "contact_damage", t, row.id);
+        row.armored = optString(e, "hit_material") == "armor";
         row.attackId = optString(e, "attack_id");
         row.behavior = parseEnum<Behavior>(req<std::string>(e, "behavior", t, row.id), kBehaviors, t, row.id,
                                            "behavior");
@@ -384,6 +406,8 @@ void ContentDb::addBosses(const json& doc) {
         row.rewardAbilityId = optString(b, "reward_ability_id");
         row.introTicks = req<int>(b, "intro_ticks", t, row.id);
         row.shardReward = opt(b, "shard_reward", 0);
+        row.musicTrack = optString(b, "music_track");
+        row.armored = optString(b, "hit_material") == "armor";
         if (row.introTicks < 0 || row.introTicks > 300) fail(t, row.id, "intro_ticks must be 0 to 300");
         if (row.isMini && row.isFinal) fail(t, row.id, "a boss cannot be both mini and final");
         if (!bosses_.emplace(row.id, row).second) fail(t, row.id, "duplicate primary key");

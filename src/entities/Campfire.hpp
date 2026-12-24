@@ -19,6 +19,9 @@ public:
 
     void settle(TickContext& ctx) override;
     void draw(RenderContext& rc) const override;
+    // The ring of stones and crossed logs, feet at (x, y) in view pixels.
+    // Shared with the slot screen so both fires are the same fire.
+    static void drawLogs(int x, int y);
     Rect bounds() const override { return {position_.x - 10.0f, position_.y - 12.0f, 20.0f, 12.0f}; }
     float flicker() const { return flicker_; }
 

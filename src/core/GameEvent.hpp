@@ -16,6 +16,7 @@ struct HitEvent {
     bool killed = false;
     bool targetIsPlayer = false;
     float trauma = 0.0f;
+    bool armored = false;  // the blade met armour or a ward, not flesh
 };
 
 struct DeathEvent {
@@ -64,8 +65,24 @@ struct PickupCollected {
     Vec2 at{};
 };
 
+// The hero's body did something audible. Footsteps are published on the
+// run clip's contact frames, so sound and animation stay in step.
+struct PlayerMoved {
+    enum class Kind : std::uint8_t { Jump, Land, Dash, Swing, Step };
+    Kind kind = Kind::Step;
+    Vec2 at{};
+    float strength = 1.0f;  // landing: how hard, 0..1
+};
+
+// Something in the room changed that the player should hear.
+struct WorldCue {
+    enum class Kind : std::uint8_t { GateSealed, GateOpened, CampfireLit, StringStrain, Purchase, Denied };
+    Kind kind = Kind::GateSealed;
+    Vec2 at{};
+};
+
 using GameEvent = std::variant<HitEvent, DeathEvent, EmberChanged, PlayerHealed, BossPhaseChanged, BossDefeated,
-                               AbilityGranted, ShadeRecovered, CampfireRested, PickupCollected>;
+                               AbilityGranted, ShadeRecovered, CampfireRested, PickupCollected, PlayerMoved, WorldCue>;
 
 enum class EventKind : std::uint8_t {
     Hit,
@@ -78,8 +95,12 @@ enum class EventKind : std::uint8_t {
     ShadeRecovered,
     CampfireRested,
     PickupCollected,
+    PlayerMoved,
+    WorldCue,
     Count
 };
+
+static_assert(std::variant_size_v<GameEvent> == static_cast<std::size_t>(EventKind::Count), "EventKind must list every event");
 
 constexpr EventKind kindOf(const GameEvent& e) { return static_cast<EventKind>(e.index()); }
 

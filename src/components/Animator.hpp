@@ -22,6 +22,8 @@ struct AnimClip {
     int ticksPerFrame = 12;
     bool loop = true;
     Vec2 pivot{};
+    // Frames where a foot strikes the ground (run cycles), -1 when unused.
+    std::array<std::int8_t, 2> contactFrames{-1, -1};
 };
 
 // Shared per sprite set (Type Object): every goblin points at the same set.

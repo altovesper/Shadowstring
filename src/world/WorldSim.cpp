@@ -137,6 +137,8 @@ WorldSim::WorldSim(Services services, const std::string& roomId, const SaveData*
         backdropRow_ = services_.content.backdrop(row.backdropId);
         backdrop_ = std::make_unique<Backdrop>(*backdropRow_, assets);
         tileSheet_ = assets.texture("assets/tiles/gothicvania-swamp/Evironment/tileset.png");
+        ledgeSheet_ = assets.texture("assets/tiles/gothicvania-church/ENVIRONMENT/tileset.png");
+        assetsForProps_ = &assets;
         glow_ = proceduralTexture(assets, "procedural:glow");
         shafts_ = proceduralTexture(assets, "procedural:shafts");
         shader_.load(assets);
@@ -224,7 +226,6 @@ bool WorldSim::inputLocked() const {
 
 void WorldSim::tick(const InputFrame& rawInput) {
     ++tick_;
-    TickContext ctx = makeContext();
     float dt = tuning::kDt;
 
     // While a card, an intro or a door fade holds the screen, the hero
@@ -268,6 +269,9 @@ void WorldSim::tick(const InputFrame& rawInput) {
     if (notice_.ticks >= 0 && ++notice_.ticks > kNoticeTicks) notice_.ticks = -1;
     tickArena(rawInput);
     tickRest(rawInput);
+    // Built after the rest step: resting rebuilds the room, and the context
+    // holds a reference to the room's tiles.
+    TickContext ctx = makeContext();
 
     // 2. Hit-stop freezes the world; camera, shake and particles keep moving.
     //    The boss's defeat then plays at 0.4x for a moment.
@@ -283,7 +287,7 @@ void WorldSim::tick(const InputFrame& rawInput) {
     if (frozen) {
         player_->frozenTick();
         for (auto& e : room_->entities()) e->frozenTick();
-        camera_.tick(*player_, room_->pixelBounds(), dt);
+        camera_.tick(*player_, room_->pixelBounds(), dt, cameraHint());
         particles_.tick(dt);
         if (backdrop_) backdrop_->tick(dt);
         return;
@@ -326,7 +330,7 @@ void WorldSim::tick(const InputFrame& rawInput) {
     }
     checkLinks();
     // 12. Camera and ambience.
-    camera_.tick(*player_, room_->pixelBounds(), dt);
+    camera_.tick(*player_, room_->pixelBounds(), dt, cameraHint());
     particles_.tick(dt);
     if (backdrop_) backdrop_->tick(dt);
     spawnAmbientMotes();
@@ -355,6 +359,10 @@ void WorldSim::tickArena(const InputFrame& input) {
         metBosses_.insert(row.id);
         boss_->engage(first);
     }
+    // The strings creak as the puppet is let down: once as it starts, once
+    // halfway, timed from the intro so sound and motion stay together.
+    if (boss_->inIntro() && (boss_->stateTicks() == 1 || boss_->stateTicks() == boss_->lowerTicks() / 2))
+        bus_.publish(WorldCue{WorldCue::Kind::StringStrain, boss_->position() + Vec2{0.0f, -80.0f}});
     // After the first meeting the intro can be skipped.
     if (boss_->inIntro() && boss_->stateTicks() > 20 && (input.confirmPressed || input.attackPressed) &&
         boss_->introTicks() < row.introTicks)
@@ -468,6 +476,7 @@ void WorldSim::beginRest(Campfire& fire) {
     player_->facing = fire.position().x >= player_->position().x ? Facing::Right : Facing::Left;
     player_->rest();
     fire.setStoked(true);
+    bus_.publish(WorldCue{WorldCue::Kind::CampfireLit, fire.position()});
     progress_.lastCampfireId = fire.spawnId();
     respawnRoom_ = roomId_;
     respawnAt_ = fire.position();
@@ -530,6 +539,7 @@ void WorldSim::tickInteractions(const InputFrame& input) {
             if (input.upPressed) {
                 if (player_->shards() < Stall::kMapPrice) {
                     showNotice("Keping kurang · peta ini " + std::to_string(Stall::kMapPrice) + " Keping");
+                    bus_.publish(WorldCue{WorldCue::Kind::Denied, stall.position()});
                 } else {
                     player_->addShards(-Stall::kMapPrice);
                     for (const auto& [id, room] : services_.content.rooms())
@@ -537,6 +547,7 @@ void WorldSim::tickInteractions(const InputFrame& input) {
                     stall.setSold(true);
                     particles_.shards(stall.position() + Vec2{-14.0f, -26.0f}, 6, rng_);
                     showNotice("Peta Hutan Kelam dibeli · lihat di Peta");
+                    bus_.publish(WorldCue{WorldCue::Kind::Purchase, stall.position()});
                     saveRequested_ = true;
                 }
             }
@@ -588,6 +599,8 @@ void WorldSim::setGate(bool closed) {
         int tx = l.edge == LinkEdge::Left ? 0 : room_->tiles().width() - 1;
         room_->tiles().setEdgeOpen(l.edge == LinkEdge::Right, l.spanFrom, l.spanTo, !closed);
         for (int y = l.spanFrom; y < l.spanTo; ++y) room_->tiles().setSolid(tx, y, closed);
+        Vec2 at{static_cast<float>(tx * Tilemap::kTile), static_cast<float>(l.spanTo * Tilemap::kTile)};
+        bus_.publish(WorldCue{closed ? WorldCue::Kind::GateSealed : WorldCue::Kind::GateOpened, at});
     }
 }
 
@@ -746,6 +759,13 @@ void WorldSim::respawn() {
     camera_.reset(player_->position(), room_->pixelBounds());
 }
 
+Vec2 WorldSim::cameraHint() const {
+    Vec2 feet = player_->position();
+    for (const CameraHintRow& h : room_->data().cameraHints)
+        if (h.zone.contains(feet)) return h.look;
+    return {};
+}
+
 void WorldSim::spawnAmbientMotes() {
     // Dust in the moonlight: at most 24 on screen, near the key light.
     if (particles_.motes() >= kMaxMotes) return;
@@ -794,18 +814,29 @@ void WorldSim::render(float alpha) {
         DrawTextureEx(*glow_, at, 0.0f, 2.0f * r / static_cast<float>(glow_->width), Color{key.r, key.g, key.b, keyA(40.0f)});
     }
     EndBlendMode();
+    // Each room's own cast over the shared painting: a colder glade, a
+    // greener hollow, the arena's ember. Multiplied, so darks stay dark.
+    if (row.backdropTint.r != 255 || row.backdropTint.g != 255 || row.backdropTint.b != 255) {
+        BeginBlendMode(BLEND_MULTIPLIED);
+        DrawRectangle(0, 0, kViewW, kViewH, Color{row.backdropTint.r, row.backdropTint.g, row.backdropTint.b, 255});
+        EndBlendMode();
+    }
+    drawLandmarks(origin);
     if (boss_ != nullptr) boss_->drawBackground(rc);
 
     // Play layer: tiles through the area palette (never brighter than level 5).
     if (tileSheet_ != nullptr) {
         shader_.apply({.palette = true, .paletteGain = 1.25f, .maxLevel = 5.0f});
         room_->tiles().draw(*tileSheet_, origin, kViewW, kViewH);
+        if (ledgeSheet_ != nullptr) room_->tiles().drawLedges(*ledgeSheet_, origin, kViewW, kViewH);
         shader_.reset();
         if (const AreaRow* area = services_.content.area(row.areaId)) {
             auto lvl = [&](int i) {
                 const Color8& c = area->palette[static_cast<std::size_t>(i)];
                 return Color{c.r, c.g, c.b, 255};
             };
+            room_->tiles().drawGroundDetail(origin, kViewW, kViewH, lvl(2), lvl(4), lvl(1));
+            room_->tiles().drawLedgeShade(origin, kViewW, kViewH, lvl(0), lvl(2));
             room_->tiles().drawGrass(origin, kViewW, kViewH, lvl(2), lvl(4));
             room_->tiles().drawThorns(origin, kViewW, kViewH, lvl(0), lvl(5), rgba(palette::Crimson));
         }
@@ -920,6 +951,84 @@ void WorldSim::drawGate(Vec2 origin) const {
                       rgba(palette::CrimsonHi, 0.4f));
         }
         for (int y = y0 + 6; y < y1; y += 12) DrawLine(sx, y, sx + 16, y + 3, rgba(palette::Crimson, 0.8f));
+    }
+}
+
+namespace {
+
+// Landmark kinds drawn from pack art. Everything else in `props` is drawn
+// in code by drawProps.
+struct LandmarkArt {
+    const char* kind;
+    const char* file;
+};
+constexpr std::array<LandmarkArt, 9> kLandmarks{{
+    {"statue", "assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/statue.png"},
+    {"grave_1", "assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-1.png"},
+    {"grave_2", "assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-2.png"},
+    {"grave_3", "assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-3.png"},
+    {"grave_4", "assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/stone-4.png"},
+    {"dead_tree", "assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/tree-1.png"},
+    {"mossy_tree", "assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/tree-2.png"},
+    {"fallen_tree", "assets/tiles/gothicvania-cemetery/PNG/Environment/sliced-objects/tree-3.png"},
+    {"column", "assets/tiles/gothicvania-church/ENVIRONMENT/column.png"},
+}};
+
+}  // namespace
+
+void WorldSim::drawLandmarks(Vec2 origin) {
+    if (assetsForProps_ == nullptr) return;
+    const AreaRow* area = services_.content.area(room_->row().areaId);
+    palette::Rgba fog = backdrop_ ? palette::Rgba{backdrop_->row().fogColor.r, backdrop_->row().fogColor.g,
+                                                  backdrop_->row().fogColor.b, 255}
+                                  : palette::Mist;
+    for (const PropRow& prop : room_->data().props) {
+        float x = roundPx(prop.x - origin.x), y = roundPx(prop.y - origin.y);
+        if (x < -220.0f || x > static_cast<float>(kViewW) + 220.0f) continue;
+        if (prop.kind == "cage" && area != nullptr) {
+            // A gibbet cage on a chain from the canopy: the dalang's
+            // collection of puppets that failed him. Drawn in code.
+            auto lvl = [&](int i) {
+                const Color8& c = area->palette[static_cast<std::size_t>(i)];
+                return Color{c.r, c.g, c.b, 255};
+            };
+            int cx = static_cast<int>(x), cy = static_cast<int>(y);
+            float sway = services_.settings.reducedMotion ? 0.0f : std::sin(static_cast<float>(tick_) * 0.012f + prop.x) * 2.0f;
+            int sx = cx + static_cast<int>(std::round(sway));
+            for (int k = 0; k < cy + 10; k += 3) DrawRectangle(cx + static_cast<int>(std::round(sway * static_cast<float>(k) / static_cast<float>(cy + 10))), k, 1, 2, lvl(1));
+            DrawRectangle(sx - 9, cy, 19, 2, lvl(2));
+            DrawRectangle(sx - 9, cy + 28, 19, 2, lvl(2));
+            for (int b = -9; b <= 9; b += 4) DrawRectangle(sx + b, cy + 1, 1, 28, lvl(1));
+            DrawRectangle(sx - 7, cy - 4, 15, 4, lvl(1));
+            DrawRectangle(sx - 3, cy - 6, 7, 2, lvl(2));
+            // A slumped figure inside, only its outline catching the light.
+            DrawRectangle(sx - 3, cy + 15, 6, 12, lvl(0));
+            DrawRectangle(sx - 2, cy + 11, 4, 4, lvl(0));
+            DrawRectangle(sx - 3, cy + 15, 1, 12, lvl(2));
+            continue;
+        }
+        const LandmarkArt* art = nullptr;
+        for (const LandmarkArt& a : kLandmarks)
+            if (prop.kind == a.kind) art = &a;
+        if (art == nullptr) continue;
+        const Texture2D* tex = assetsForProps_->texture(art->file);
+        if (tex == nullptr || tex->width == 0) continue;
+        auto w = static_cast<float>(tex->width), h = static_cast<float>(tex->height);
+        Rectangle src{0.0f, 0.0f, prop.flip ? -w : w, h};
+        // Cooled first: the packs' brown bark would otherwise pass the
+        // shader's red-accent test and glow orange.
+        constexpr Color kCool{176, 186, 214, 255};
+        // Through the area palette and part way into the fog, so a landmark
+        // sits between the painted trees and the play layer.
+        shader_.apply({.palette = true, .mix = 0.4f, .mixColor = fog, .paletteGain = 1.3f, .maxLevel = 3.0f});
+        if (prop.kind == "fallen_tree") {
+            // The giant lies on its side, half sunk, roots toward `flip`.
+            float rot = prop.flip ? 84.0f : -84.0f;
+            DrawTexturePro(*tex, src, {x, y + 10.0f, w, h}, {w * 0.5f, h * 0.72f}, rot, kCool);
+        } else {
+            DrawTextureRec(*tex, src, {std::round(x - w * 0.5f), std::round(y - h)}, kCool);
+        }
+        shader_.reset();
     }
 }
 

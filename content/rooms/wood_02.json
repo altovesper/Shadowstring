@@ -1,5 +1,5 @@
 {
-  "room": {"id": "room.wood_02", "area_id": "area.gloomwood", "backdrop_id": "backdrop.gloomwood", "ldtk_iid": "", "width_tiles": 48, "height_tiles": 30, "map_x": 112, "map_y": -10, "is_arena": false, "is_dark": false, "key_light_x": 90, "key_light_y": 10, "key_light_color": "#C8D0E0", "key_light_radius": 240},
+  "room": {"id": "room.wood_02", "area_id": "area.gloomwood", "backdrop_id": "backdrop.gloomwood", "ldtk_iid": "", "width_tiles": 48, "height_tiles": 30, "map_x": 112, "map_y": -10, "is_arena": false, "is_dark": false, "key_light_x": 90, "key_light_y": 10, "key_light_color": "#B8D8C8", "backdrop_tint": "#C2D6CE", "key_light_radius": 240},
   "tiles": [
     "#..............................................#",
     "#..............................................#",
@@ -40,5 +40,11 @@
     {"id": "spawn.wood_02.mushroom", "kind": "enemy", "enemy_type_id": "enemy.mushroom", "x": 520, "y": 416, "facing": "left", "patrol_px": 64},
     {"id": "spawn.wood_02.eye", "kind": "enemy", "enemy_type_id": "enemy.flying_eye", "x": 424, "y": 224, "facing": "left", "patrol_px": 56},
     {"id": "spawn.wood_02.charm", "kind": "pickup", "pickup_id": "pickup.wood_02.charm", "x": 56, "y": 192, "respawn": "never"}
+  ],
+  "props": [
+    {"kind": "mossy_tree", "x": 120, "y": 416},
+    {"kind": "cage", "x": 300, "y": 236},
+    {"kind": "cage", "x": 548, "y": 214},
+    {"kind": "cage", "x": 640, "y": 250}
   ]
 }

@@ -5,6 +5,10 @@
 
 #include "raylib.h"
 
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/emscripten.h>
+#endif
+
 namespace ss {
 namespace {
 
@@ -29,12 +33,26 @@ bool anyReleased(std::initializer_list<int> keys) {
 constexpr float kStickDeadzone = 0.3f;
 
 bool gTouch[static_cast<int>(TouchButton::Count)] = {};
+bool gTouchUi = false;
+bool gTouchUiAsked = false;
 
 }  // namespace
 
 void setTouchButton(TouchButton button, bool down) {
     auto i = static_cast<int>(button);
     if (i >= 0 && i < static_cast<int>(TouchButton::Count)) gTouch[i] = down;
+    if (down) gTouchUi = true;
+}
+
+bool touchUi() {
+    if (!gTouchUiAsked) {
+        gTouchUiAsked = true;
+#if defined(__EMSCRIPTEN__)
+        // web/shell.html sets this before the game starts on touch screens.
+        gTouchUi = gTouchUi || EM_ASM_INT({ return Module.ssIsTouch ? 1 : 0; }) != 0;
+#endif
+    }
+    return gTouchUi;
 }
 
 void InputMapper::poll() {
@@ -101,7 +119,11 @@ void InputMapper::poll() {
         confirm = confirm || padConfirm;
         back = back || padBack;
     }
-    if (keyboardUsed) lastDevice_ = InputDevice::Keyboard;
+    if (keyboardUsed) {
+        lastDevice_ = InputDevice::Keyboard;
+        touchUi();  // settle the page's answer first, so a key overrides it
+        gTouchUi = false;
+    }
 
     // Touch buttons from the page, merged as one more device.
     auto touch = [](TouchButton b) { return gTouch[static_cast<int>(b)]; };
@@ -120,6 +142,7 @@ void InputMapper::poll() {
     back = back || touchEdge(TouchButton::Dash);
     pause = pause || touchEdge(TouchButton::Pause);
     map = map || touchEdge(TouchButton::Map);
+    del = del || touchEdge(TouchButton::Heal);  // empties a save slot on the slot screen
     for (int i = 0; i < static_cast<int>(TouchButton::Count); ++i) prevTouch_[i] = gTouch[i];
 
     // Direction edges for menus.

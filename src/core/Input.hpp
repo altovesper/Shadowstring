@@ -33,6 +33,10 @@ struct InputFrame {
 // through ss_touch(); the mapper reads them like any other device.
 enum class TouchButton : std::uint8_t { Left, Right, Up, Down, Jump, Attack, Dash, Heal, Pause, Map, Count };
 void setTouchButton(TouchButton button, bool down);
+// True while the on-screen buttons are the player's controls: the page is
+// on a touch screen and no key has been pressed since the last tap. Hints
+// then name the buttons ("Ketuk Lompat") instead of keys.
+bool touchUi();
 
 enum class InputDevice : std::uint8_t { Keyboard, Gamepad };
 

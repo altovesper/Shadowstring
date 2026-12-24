@@ -8,7 +8,10 @@ namespace ss {
 struct Settings {
     bool reducedMotion = false;
     float shakeScale = 1.0f;
-    float volume = 0.8f;    // kept and shown; this build has no audio yet
+    // Mixer levels, 0..1 in 10% steps: everything, then music and effects under it.
+    float masterVolume = 0.8f;
+    float musicVolume = 0.7f;
+    float sfxVolume = 0.8f;
     bool debugOverlay = false;
     bool devTools = false;  // --dev / ?dev: F6 shortcuts for captures, off for players
     std::string startRoom = "room.camp_01";

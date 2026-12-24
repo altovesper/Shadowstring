@@ -41,7 +41,7 @@ void CombatSystem::strikeBoss(Player& player, Boss& boss, const std::array<Rect,
         player.onHitConfirmed(cb::kBossEmberPerHit, false, ctx);
         ctx.hitStop.request(cb::kBossHitStop);
         ctx.particles.hitSpark(point, dir, ctx.rng);
-        ctx.bus.publish(HitEvent{player.id(), boss.id(), point, f.damage, r.killed, false, cb::kBossHitTrauma});
+        ctx.bus.publish(HitEvent{player.id(), boss.id(), point, f.damage, r.killed, false, cb::kBossHitTrauma, boss.row().armored});
         return;
     }
 }
@@ -110,7 +110,7 @@ void CombatSystem::resolve(Player& player, std::vector<std::unique_ptr<Entity>>&
                 float trauma = r.killed ? cb::kKillTrauma : f.trauma;
                 ctx.hitStop.request(stop);
                 ctx.particles.hitSpark(point, dir, ctx.rng);
-                ctx.bus.publish(HitEvent{player.id(), enemy.id(), point, f.damage, r.killed, false, trauma});
+                ctx.bus.publish(HitEvent{player.id(), enemy.id(), point, f.damage, r.killed, false, trauma, enemy.archetype().armored});
                 break;
             }
         }

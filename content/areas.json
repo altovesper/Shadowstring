@@ -6,7 +6,7 @@
       "name_en": "Ember Camp",
       "sort_order": 0,
       "is_hub": true,
-      "music_track": "",
+      "music_track": "assets/music/music_hub_full_of_memories.ogg",
       "palette_lut": "lut/ember_camp",
       "palette": [
         "#0A0C12",
@@ -27,7 +27,7 @@
       "name_en": "Gloomwood",
       "sort_order": 1,
       "is_hub": false,
-      "music_track": "",
+      "music_track": "assets/music/music_forest_abandoned_souls.ogg",
       "palette_lut": "lut/gloomwood",
       "palette": [
         "#0A0E14",

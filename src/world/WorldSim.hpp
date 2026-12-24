@@ -150,12 +150,15 @@ private:
     void markVisited();
     bool safeGround() const;
     void drawProps(Vec2 origin) const;
+    // Landmarks from the Gothicvania packs, behind the play layer.
+    void drawLandmarks(Vec2 origin);
     void drawSeals(Vec2 origin) const;
     std::string sealHint(const RoomLinkRow& link) const;
     Rect sealRect(const RoomLinkRow& link) const;
     void setGate(bool closed);
     void drawGate(Vec2 origin) const;
     void spawnAmbientMotes();
+    Vec2 cameraHint() const;
     Vec2 campfirePoint() const;
     TickContext makeContext();
 
@@ -176,6 +179,8 @@ private:
     Rng rng_{0x5EED5EEDull};
     SpriteShader shader_;
     const Texture2D* tileSheet_ = nullptr;
+    const Texture2D* ledgeSheet_ = nullptr;  // stone shelves (Gothicvania Church)
+    AssetCache* assetsForProps_ = nullptr;
     const Texture2D* glow_ = nullptr;
     const Texture2D* shafts_ = nullptr;
     std::vector<Subscription> subscriptions_;

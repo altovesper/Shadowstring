@@ -1,5 +1,8 @@
 #include "scenes/SlotSelectScene.hpp"
 
+#include "audio/AudioSystem.hpp"
+#include "entities/Campfire.hpp"
+
 #include <cmath>
 #include <ctime>
 
@@ -85,6 +88,11 @@ void SlotSelectScene::tick(const InputFrame& input) {
     if (!ctx_.settings.reducedMotion) camX_ += 6.0f * tuning::kDt;
     if (backdrop_) backdrop_->tick(tuning::kDt);
     if (!loaded_) refresh();
+    // Fed at the in-game rate once the fire has been drawn once.
+    if (firePos_.y > 0.0f && ticks_ % 2 == 0) fire_.flame(firePos_ + Vec2{0.0f, -4.0f}, fireRng_);
+    fire_.tick(tuning::kDt);
+    if (ctx_.audio != nullptr)
+        if (const AreaRow* camp = ctx_.content.area("area.ember_camp")) ctx_.audio->setMusic(camp->musicTrack);
 
     if (leaving_ >= 0 || backToTitle_) {
         fade_ = std::min(1.0f, fade_ + 1.0f / 20.0f);
@@ -98,28 +106,46 @@ void SlotSelectScene::tick(const InputFrame& input) {
     if (!loaded_ || ticks_ < 12) return;
 
     if (confirmDelete_) {
-        if (input.leftPressed || input.rightPressed || input.upPressed || input.downPressed) deleteChoice_ = 1 - deleteChoice_;
-        if (input.backPressed || input.dashPressed) confirmDelete_ = false;
+        if (input.leftPressed || input.rightPressed || input.upPressed || input.downPressed) {
+            deleteChoice_ = 1 - deleteChoice_;
+            uiSound(ctx_.audio, Sfx::UiMove);
+        }
+        if (input.backPressed || input.dashPressed) {
+            confirmDelete_ = false;
+            uiSound(ctx_.audio, Sfx::UiBack);
+        }
         if (input.confirmPressed || input.attackPressed) {
             if (deleteChoice_ == 1) {
                 ctx_.saves.erase(selected_ + 1);
                 refresh();
+                uiSound(ctx_.audio, Sfx::UiPage);
+            } else {
+                uiSound(ctx_.audio, Sfx::UiBack);
             }
             confirmDelete_ = false;
         }
         return;
     }
+    if (input.upPressed || input.downPressed) uiSound(ctx_.audio, Sfx::UiMove);
     if (input.upPressed) selected_ = (selected_ + kSlotCount - 1) % kSlotCount;
     if (input.downPressed) selected_ = (selected_ + 1) % kSlotCount;
     if (input.deletePressed && slots_[static_cast<std::size_t>(selected_)].status != SaveSystem::Status::Empty) {
         confirmDelete_ = true;
         deleteChoice_ = 0;
+        uiSound(ctx_.audio, Sfx::UiOpen);
     }
-    if (input.backPressed || input.dashPressed) backToTitle_ = true;
+    if (input.backPressed || input.dashPressed) {
+        backToTitle_ = true;
+        uiSound(ctx_.audio, Sfx::UiBack);
+    }
     if (input.confirmPressed || input.attackPressed) {
         // A slot that could not be read at all is not opened over; it must be cleared first.
-        if (slots_[static_cast<std::size_t>(selected_)].status == SaveSystem::Status::Corrupt) return;
+        if (slots_[static_cast<std::size_t>(selected_)].status == SaveSystem::Status::Corrupt) {
+            uiSound(ctx_.audio, Sfx::UiError);
+            return;
+        }
         leaving_ = selected_ + 1;
+        uiSound(ctx_.audio, Sfx::UiConfirm);
     }
 }
 
@@ -138,38 +164,40 @@ void SlotSelectScene::drawSlot(int index, int x, int y, int w, bool on, float sw
     }
     if (r.status == SaveSystem::Status::Corrupt) {
         drawOutlined("Tidak bisa dibaca", x, y + 13, 1, ink(palette::Ember), ink(palette::Ink), FontRole::Body);
-        drawOutlined("Tekan Delete atau Y untuk mengosongkan slot ini", x, y + 26, 1, ink(palette::Mist), ink(palette::Ink),
+        drawOutlined(byDevice("Tekan Delete atau Y untuk mengosongkan slot ini", "Ketuk Pulih untuk mengosongkan slot ini"), x, y + 26, 1, ink(palette::Mist), ink(palette::Ink),
                      FontRole::Body);
         return;
     }
     const SaveData& d = *r.data;
     std::string place = placeOf(ctx_.content, d.lastCampfireId);
     drawOutlined(place.c_str(), x, y + 12, 1, ink(on ? palette::Bone : palette::Ash), ink(palette::Ink), FontRole::Body);
-    // Right column: completion.
+    // Right column: date and completion on the label row, Keping under them,
+    // so the body line on the left keeps the full width.
     std::string pct = TextFormat("%d%%", d.completionPct);
     int pw = textWidth(pct.c_str(), 1);
     drawOutlined(pct.c_str(), x + w - pw, y + 1, 1, ink(palette::Ash), ink(palette::Ink));
+    std::string date = formatDate(d.savedAt);
+    int dw = textWidth(date.c_str(), 1);
+    drawOutlined(date.c_str(), x + w - pw - 12 - dw, y + 1, 1, ink(palette::Mist), ink(palette::Ink));
     // Keping, with the coin drawn as a small square diamond.
-    int cx = x + w - 52, cy = y + 16;
+    std::string shards = formatThousands(d.shards);
+    int sw = textWidth(shards.c_str(), 1);
+    int cx = x + w - sw - 7, cy = y + 16;
     DrawRectangle(cx, cy - 2, 3, 3, ink(palette::Coin));
     DrawRectangle(cx + 1, cy - 3, 1, 5, ink(palette::Coin));
-    std::string shards = formatThousands(d.shards);
     drawOutlined(shards.c_str(), cx + 7, y + 12, 1, ink(palette::Bone), ink(palette::Ink));
-    // Powers held, then time and date.
+    // Powers held and time played.
     std::string powers;
     for (const SaveFlag& f : d.flags)
         if (f.kind == FlagKind::Ability)
             if (const AbilityRow* a = ctx_.content.ability(f.contentId)) powers += (powers.empty() ? "" : ", ") + a->nameId;
     std::string line = formatPlayTime(d.playTimeMs) + " · " + (powers.empty() ? std::string("belum ada kemampuan") : powers);
     drawOutlined(line.c_str(), x, y + 25, 1, ink(palette::Mist), ink(palette::Ink), FontRole::Body);
-    std::string date = formatDate(d.savedAt);
-    int dw = textWidth(date.c_str(), 1);
-    drawOutlined(date.c_str(), x + w - dw, y + 25, 1, ink(palette::Mist), ink(palette::Ink));
     if (r.status == SaveSystem::Status::FromBackup)
         drawOutlined(r.message.c_str(), x, y + 36, 1, ink(palette::Ember), ink(palette::Ink), FontRole::Body);
 }
 
-void SlotSelectScene::drawRestingHero(int x, int y) {
+void SlotSelectScene::drawRestingHero(int x, int y, float alpha) {
     // The hero kneeling by a small fire, the same pose as resting in game.
     const AnimSet* hero = sprites_.find("hero");
     AssetCache& assets = ctx_.assets;
@@ -194,15 +222,16 @@ void SlotSelectScene::drawRestingHero(int x, int y) {
             shader_.end();
         }
     }
-    // Stones, logs and a flame drawn in code like the in-game fire.
+    // The in-game fire: the same logs and the same flame particles.
     int fx = x + 26;
-    DrawRectangle(fx - 11, y - 3, 22, 3, ink(palette::Night2));
-    DrawRectangle(fx - 8, y - 6, 16, 2, ink(palette::EmberDeep));
-    float h = 7.0f + (ctx_.settings.reducedMotion ? 0.0f : 2.0f * std::sin(static_cast<float>(ticks_) * 0.3f));
-    DrawTriangle({static_cast<float>(fx), static_cast<float>(y) - 6.0f - h}, {static_cast<float>(fx - 5), static_cast<float>(y - 6)},
-                 {static_cast<float>(fx + 5), static_cast<float>(y - 6)}, ink(palette::Ember));
-    DrawTriangle({static_cast<float>(fx), static_cast<float>(y) - 6.0f - h * 0.55f}, {static_cast<float>(fx - 2), static_cast<float>(y - 6)},
-                 {static_cast<float>(fx + 2), static_cast<float>(y - 6)}, ink(palette::Lamp));
+    firePos_ = {static_cast<float>(fx), static_cast<float>(y)};
+    Campfire::drawLogs(fx, y);
+    shader_.begin();
+    fire_.draw({0.0f, 0.0f}, alpha, shader_, false);
+    BeginBlendMode(BLEND_ADDITIVE);
+    fire_.draw({0.0f, 0.0f}, alpha, shader_, true);
+    EndBlendMode();
+    shader_.end();
     DrawRectangle(x - 60, y, 140, 1, ink(palette::Ink, 0.8f));
 }
 
@@ -217,7 +246,7 @@ void SlotSelectScene::render(float alpha) {
     // The left column sits on a calm, darker band.
     DrawRectangleGradientH(0, 0, W, H, ink(palette::Ink, 0.92f), ink(palette::Ink, 0.35f));
     DrawRectangleGradientV(0, H - 90, W, 90, ink(palette::Ink, 0.0f), ink(palette::Ink, 0.8f));
-    drawRestingHero(392, 224);
+    drawRestingHero(392, 224, alpha);
 
     const int x = 40;
     drawSpaced("PILIH CATATAN", x, 26, 2, 2, ink(palette::Bone));
@@ -253,10 +282,10 @@ void SlotSelectScene::render(float alpha) {
         drawOutlined(erase, x + 98, ky, 1, ink(deleteChoice_ == 1 ? palette::Ember : palette::Mist), ink(palette::Ink), FontRole::Body);
         int mark = deleteChoice_ == 0 ? x + 10 : x + 90;
         DrawCircleLines(mark, ky + 4, 2.5f, ink(palette::Ember));
-        drawHints("J pilih   K batal");
+        drawHints(byDevice("J pilih   K batal", "Ketuk Lompat pilih   Lesat batal"));
         return;
     }
-    drawHints("J buka   Delete hapus   K kembali");
+    drawHints(byDevice("J buka   Delete hapus   K kembali", "Ketuk Lompat buka   Pulih hapus   Lesat kembali"));
 }
 
 }  // namespace ss

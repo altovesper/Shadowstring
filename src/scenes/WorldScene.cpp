@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <ctime>
 #include <string>
 
+#include "audio/AudioSystem.hpp"
 #include "core/Palette.hpp"
 #include "core/SceneStack.hpp"
 #include "core/Settings.hpp"
@@ -19,6 +21,8 @@
 #include "scenes/PauseScene.hpp"
 #include "scenes/TitleScene.hpp"
 #include "ui/DebugOverlay.hpp"
+#include "core/Input.hpp"
+#include "ui/Menu.hpp"
 #include "ui/Text.hpp"
 
 #ifdef __EMSCRIPTEN__
@@ -44,6 +48,7 @@ std::string upper(const std::string& s) {
 WorldScene::WorldScene(SceneContext ctx, const SpriteLibrary& sprites, const SaveData* save) : Scene(ctx), sprites_(sprites) {
     sim_ = std::make_unique<WorldSim>(WorldSim::Services{ctx.content, ctx.settings, &ctx.assets, &sprites}, ctx.settings.startRoom, save);
     hud_ = std::make_unique<Hud>(sim_->bus());
+    if (ctx.audio != nullptr) audioSubs_ = ctx.audio->listen(sim_->bus());
     lastArea_ = sim_->room().row().areaId;
     // A new slot exists from the first step, so it shows on the slot screen.
     if (save == nullptr) saveNow(false);
@@ -80,6 +85,7 @@ void WorldScene::tick(const InputFrame& input) {
     if (ctx_.settings.devTools && IsKeyPressed(KEY_F8)) sim_->devToCampfire();
     sim_->tick(input);
     hud_->tick(*sim_);
+    driveAudio();
     if (sim_->takeSaveRequest()) saveNow(sim_->resting());
     if (savedTicks_ >= 0 && ++savedTicks_ > 300) savedTicks_ = -1;
     // A new area name each time the hero crosses into a different area.
@@ -95,6 +101,40 @@ void WorldScene::tick(const InputFrame& input) {
 #endif
 }
 
+std::string WorldScene::musicFor() const {
+    if (const Boss* boss = sim_->boss(); boss != nullptr && !sim_->bossDefeated(boss->row().id)) {
+        // The arena is quiet until the door seals; the fight's track starts
+        // with the strings, and stops on the last cut so the fall is heard.
+        if (boss->defeated()) return {};
+        if (boss->engaged() && !boss->row().musicTrack.empty()) return boss->row().musicTrack;
+        return {};
+    }
+    const AreaRow* area = ctx_.content.area(sim_->room().row().areaId);
+    return area != nullptr ? area->musicTrack : std::string();
+}
+
+void WorldScene::driveAudio() {
+    AudioSystem* audio = ctx_.audio;
+    if (audio == nullptr) return;
+    audio->setMusic(musicFor());
+    Vec2 cam = sim_->camera().view(1.0f);
+    audio->setListener(cam + Vec2{240.0f, 135.0f});
+    // Music ducks while a string cut holds the world still and through the
+    // slow fall of the boss.
+    bool cut = sim_->hitStop().remaining() >= 12 && sim_->boss() != nullptr;
+    audio->setDuck(sim_->slowMotion() ? 0.35f : cut ? 0.45f : 1.0f);
+    // The nearest fire crackles louder as the hero walks up to it.
+    float level = 0.0f;
+    for (const auto& e : sim_->room().entities()) {
+        if (e->kind() != Entity::Kind::Campfire) continue;
+        Vec2 d = e->position() - sim_->player().position();
+        float dist = std::sqrt(d.x * d.x + d.y * d.y);
+        float near = std::clamp(1.0f - (dist - 24.0f) / 260.0f, 0.0f, 1.0f);
+        level = std::max(level, near * near * (sim_->resting() ? 0.85f : 0.6f));
+    }
+    audio->setAmbient(level);
+}
+
 void WorldScene::render(float alpha) {
     lastAlpha_ = alpha;
     sim_->render(alpha);
@@ -104,26 +144,29 @@ void WorldScene::render(float alpha) {
     drawBossIntro();
     drawRewardCard();
 
-    // Area name on arrival: holds, then fades (Cinzel later; pixel font for now).
+    // Area name on arrival in Cinzel capitals: holds, then fades.
     constexpr int kIn = 40, kHold = 200, kOut = 70;
     int t = areaTitleTicks_;
-    if (t < kIn + kHold + kOut && !sim_->room().row().isArena) {
+    // Hidden under the pause menu and the map, which carry their own titles.
+    if (t < kIn + kHold + kOut && !sim_->room().row().isArena && ctx_.scenes.top() == this) {
         float a = t < kIn ? static_cast<float>(t) / kIn : t < kIn + kHold ? 1.0f : 1.0f - static_cast<float>(t - kIn - kHold) / kOut;
         const AreaRow* area = ctx_.content.area(sim_->room().row().areaId);
-        const char* name = area != nullptr ? area->nameId.c_str() : "";
+        std::string caps = upper(area != nullptr ? area->nameId : std::string());
+        const char* name = caps.c_str();
         auto ac = static_cast<unsigned char>(a * 255.0f);
-        int w = textWidth(name, 2);
+        int w = spacedWidth(name, 2, 3);
         int x = 240 - w / 2;
         int y = 64;
-        drawOutlined(name, x, y, 2, Color{palette::Bone.r, palette::Bone.g, palette::Bone.b, ac},
-                     Color{palette::Ink.r, palette::Ink.g, palette::Ink.b, ac});
+        drawSpaced(name, x + 1, y + 2, 2, 3, Color{palette::Ink.r, palette::Ink.g, palette::Ink.b, ac});
+        drawSpaced(name, x, y, 2, 3, Color{palette::Bone.r, palette::Bone.g, palette::Bone.b, ac});
         // The control bar: a 1 px rule with a ring at each end (docs/ART_DIRECTION.md 4.1).
         Color rule{palette::Ash.r, palette::Ash.g, palette::Ash.b, static_cast<unsigned char>(a * 200.0f)};
         int rw = std::max(w, 120);
         DrawRectangle(240 - rw / 2, y + 26, rw, 1, rule);
         DrawCircleLines(240 - rw / 2 - 3, y + 26, 2.5f, rule);
         DrawCircleLines(240 + rw / 2 + 3, y + 26, 2.5f, rule);
-        const char* sub = area != nullptr ? area->nameEn.c_str() : "";
+        std::string subCaps = upper(area != nullptr ? area->nameEn : std::string());
+        const char* sub = subCaps.c_str();
         int sw = textWidth(sub, 1);
         drawOutlined(sub, 240 - sw / 2, y + 32, 1, Color{palette::Ash.r, palette::Ash.g, palette::Ash.b, ac},
                      Color{palette::Ink.r, palette::Ink.g, palette::Ink.b, ac});
@@ -226,7 +269,7 @@ void WorldScene::drawRewardCard() {
     drawOutlined(body, 240 - bw / 2, ny + textHeight(2, FontRole::Display) + 8, 1, rgba(palette::Ash, a), rgba(palette::Ink, a),
                  FontRole::Body);
     if (t > 90) {
-        const char* go = "J  lanjut";
+        const char* go = byDevice("J  lanjut", "Ketuk Lompat  lanjut");
         int gw = textWidth(go, 1);
         drawOutlined(go, 480 - 12 - gw, 270 - 16, 1, rgba(palette::Mist, a), rgba(palette::Ink, a));
     }
@@ -241,9 +284,16 @@ void WorldScene::drawPrompt() {
     int cx = static_cast<int>(std::round(prompt->at.x - cam.x));
     int cy = static_cast<int>(std::round(prompt->at.y - cam.y));
     const std::string& text = prompt->text;
-    int w = textWidth(text.c_str(), 1, FontRole::Body) + (prompt->up ? 14 : 0);
+    // On touch screens the keycap is the on-screen Up button: "Ketuk [^] Istirahat".
+    const char* tap = prompt->up && touchUi() ? "Ketuk" : "";
+    int tapW = *tap != 0 ? textWidth(tap, 1, FontRole::Body) + 4 : 0;
+    int w = tapW + textWidth(text.c_str(), 1, FontRole::Body) + (prompt->up ? 14 : 0);
     int x = std::clamp(cx - w / 2, 6, 480 - 6 - w);
     int y = std::clamp(cy, 22, 230);
+    if (tapW > 0) {
+        drawOutlined(tap, x, y, 1, rgba(palette::Ash, 1.0f), rgba(palette::Ink, 1.0f), FontRole::Body);
+        x += tapW;
+    }
     if (prompt->up) {
         // The Up key as a small sharp-cornered keycap with a triangle.
         DrawRectangle(x - 1, y - 2, 11, 11, rgba(palette::Ink, 0.85f));

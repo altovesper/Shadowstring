@@ -32,6 +32,8 @@ int drawMenuList(const std::vector<MenuItem>& items, int selected, int x, int y,
 
 // A footer line of key hints, bottom right ("J pilih   K kembali").
 void drawHints(const char* text, float alpha = 1.0f);
+// The hint for the controls in use: keys, or the on-screen buttons.
+const char* byDevice(const char* keys, const char* touch);
 
 // Moves a selection with up/down edges, wrapping, skipping disabled items.
 int stepSelection(const std::vector<MenuItem>& items, int selected, int dir);

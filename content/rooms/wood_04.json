@@ -1,5 +1,5 @@
 {
-  "room": {"id": "room.wood_04", "area_id": "area.gloomwood", "backdrop_id": "backdrop.gloomwood", "ldtk_iid": "", "width_tiles": 64, "height_tiles": 24, "map_x": 224, "map_y": -10, "is_arena": false, "is_dark": false, "key_light_x": 100, "key_light_y": 10, "key_light_color": "#C8D0E0", "key_light_radius": 240},
+  "room": {"id": "room.wood_04", "area_id": "area.gloomwood", "backdrop_id": "backdrop.gloomwood", "ldtk_iid": "", "width_tiles": 64, "height_tiles": 24, "map_x": 224, "map_y": -10, "is_arena": false, "is_dark": false, "key_light_x": 100, "key_light_y": 10, "key_light_color": "#D0D4F0", "backdrop_tint": "#C6CBE6", "key_light_radius": 240},
   "tiles": [
     "#..............................................................#",
     "#..............................................................#",
@@ -36,5 +36,10 @@
     {"id": "spawn.wood_04.goblin_b", "kind": "enemy", "enemy_type_id": "enemy.goblin", "x": 744, "y": 304, "facing": "right", "patrol_px": 56},
     {"id": "spawn.wood_04.mushroom", "kind": "enemy", "enemy_type_id": "enemy.mushroom", "x": 888, "y": 304, "facing": "left", "patrol_px": 40},
     {"id": "spawn.wood_04.cache", "kind": "pickup", "pickup_id": "pickup.wood_04.cache", "x": 56, "y": 304, "respawn": "never"}
+  ],
+  "props": [
+    {"kind": "column", "x": 500, "y": 304},
+    {"kind": "grave_3", "x": 566, "y": 304},
+    {"kind": "column", "x": 780, "y": 304, "flip": true}
   ]
 }

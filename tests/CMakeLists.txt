@@ -9,6 +9,8 @@ add_executable(shadow_tests
   test_save.cpp
   test_world_hub.cpp
   test_validator.cpp
+  test_audio.cpp
+  test_world_look.cpp
 )
 target_link_libraries(shadow_tests PRIVATE shadow_core doctest::doctest)
 target_compile_definitions(shadow_tests PRIVATE SHADOW_CONTENT_DIR="${CMAKE_SOURCE_DIR}/content/")

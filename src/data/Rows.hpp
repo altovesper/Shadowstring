@@ -81,6 +81,9 @@ struct RoomRow {
     int keyLightY = 0;
     Color8 keyLightColor{};
     int keyLightRadius = 1;
+    // Multiplied over the painted backdrop, so rooms that share one
+    // backdrop each get their own cast (white leaves it as painted).
+    Color8 backdropTint{255, 255, 255, 255};
 };
 
 struct RoomLinkRow {
@@ -152,6 +155,8 @@ struct EnemyTypeRow {
     Rect body{};
     Rect hurtbox{};
     int attackRangePx = 0;
+    // Added 23 Dec 2026: what a blade hitting it sounds like ("flesh" or "armor").
+    bool armored = false;
 };
 
 struct HitboxRow {
@@ -194,6 +199,10 @@ struct BossRow {
     std::string rewardAbilityId;
     int introTicks = 0;
     int shardReward = 0;
+    // Added 23 Dec 2026: the fight's music (a staged asset path) and the
+    // sound a blade makes on the boss.
+    std::string musicTrack;
+    bool armored = false;
 };
 
 struct PhaseRow {
@@ -231,6 +240,13 @@ struct PropRow {
     bool flip = false;
 };
 
+// While the hero's feet are inside `zone`, the camera eases by `look`:
+// framing authored per room (a pit shown before the jump), not guessed.
+struct CameraHintRow {
+    Rect zone;
+    Vec2 look;
+};
+
 // A room as authored: its row, the collision grid and what is placed in it.
 struct RoomData {
     RoomRow row;
@@ -240,6 +256,7 @@ struct RoomData {
     std::vector<RoomLinkRow> links;
     std::vector<SpawnRow> spawns;
     std::vector<PropRow> props;
+    std::vector<CameraHintRow> cameraHints;
 };
 
 }  // namespace ss
