@@ -57,8 +57,15 @@ async function tap(page, key, ms = 60) {
   await sleep(4200);
   await page.screenshot({ path: path.join(outDir, 'engine-world.png') });
 
-  // Walk toward the first goblin and fight it.
-  await hold(page, ['KeyD'], 1500);
+  // The fight and the jump happen in room.wood_04: the gate room's fire
+  // stands by the arena door, so walking right there would enter the arena
+  // and the jump shot would show the boss card instead.
+  await page.goto(url + (url.includes('?') ? '&' : '?') + 'room=room.wood_04', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__shadowstats && window.__shadowstats.frames > 60, null, { timeout: 60000 });
+  await page.locator('canvas').click();
+  await sleep(2500);
+  // Walk off the old stone walk toward the first goblin and fight it.
+  await hold(page, ['KeyD'], 2300);
   await sleep(200);
   // Swing at the goblin while taking a burst of frames; the frame with the
   // hit spark is kept as the combat shot.
@@ -70,9 +77,10 @@ async function tap(page, key, ms = 60) {
     await page.keyboard.up('KeyD');
   }
   await sleep(300);
-  // A hop over the stone steps (Lesat is earned from the boss, see below).
+  // On toward the grass knoll and a full jump onto it (Lesat is earned
+  // from the boss, see below).
   await page.keyboard.down('KeyD');
-  await sleep(150);
+  await sleep(900);
   await tap(page, 'Space', 260);
   await sleep(120);
   await page.screenshot({ path: path.join(outDir, 'engine-jump.png') });
