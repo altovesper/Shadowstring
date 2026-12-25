@@ -105,7 +105,7 @@ void TitleScene::render(float alpha) {
     int pw = textWidth(prompt, 1);
     drawOutlined(prompt, W / 2 - pw / 2, 196, 1, rgba(palette::Ember, blink), rgba(palette::Ink));
 
-    const char* footer = "Proyek contoh oleh SCRIPTA Team";
+    const char* footer = "Dibangun oleh SCRIPTA Team";
     int fw = textWidth(footer, 1);
     drawText(footer, W / 2 - fw / 2, H - 16, 1, rgba(palette::Mist));
 }
