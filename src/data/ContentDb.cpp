@@ -198,11 +198,11 @@ RoomData parseRoom(const json& doc) {
         prop.y = req<float>(p, "y", "props", row.id);
         prop.flip = opt(p, "flip", false);
         // Drawn in code (camp dressing, cage) or from pack art (landmarks).
-        static const std::array<const char*, 25> kKinds{
+        static const std::array<const char*, 27> kKinds{
             "tent",      "lantern",    "bench",       "signpost", "cage",     "statue",     "grave_1",    "grave_2",
             "grave_3",   "grave_4",    "dead_tree",   "mossy_tree", "fallen_tree", "column", "bush",     "grave_cross",
             "crates",    "log_seat",   "stone_ring",  "woodpile", "banner",   "rack",     "big_tent",   "cart",
-            "lamp_post"};
+            "lamp_post", "crow",     "thread"};
         if (std::find_if(kKinds.begin(), kKinds.end(), [&](const char* k) { return prop.kind == k; }) == kKinds.end())
             fail("props", row.id, "unknown prop kind '" + prop.kind + "'");
         room.props.push_back(std::move(prop));
@@ -265,6 +265,7 @@ void ContentDb::addAbilities(const json& doc) {
         row.classKey = req<std::string>(a, "class_key", t, row.id);
         row.sortOrder = req<int>(a, "sort_order", t, row.id);
         row.hintId = optString(a, "hint_id");
+        row.starting = a.value("starting", false);
         if (!abilities_.emplace(row.id, row).second) fail(t, row.id, "duplicate primary key");
     }
 }
@@ -284,6 +285,9 @@ void ContentDb::addAreas(const json& doc) {
         for (std::size_t i = 0; i < 8; ++i) row.palette[i] = parseColor(colors[i]);
         row.fogColor = parseColor(opt<std::string>(a, "fog_color", "#000000"));
         row.fogOpacity = opt(a, "fog_opacity", 0.0f);
+        row.fireflies = opt(a, "fireflies", 0);
+        row.leaves = opt(a, "leaves", 0);
+        if (a.contains("firefly_color")) row.fireflyColor = parseColor(a["firefly_color"].get<std::string>());
         if (!areas_.emplace(row.id, row).second) fail("areas", row.id, "duplicate primary key");
     }
     // Rooms named in docs/FLOW.md that this slice does not build yet. A

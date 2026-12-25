@@ -29,6 +29,9 @@ struct PlayerAttacks {
     const FrameData* slash = nullptr;
     const FrameData* combo = nullptr;
     const FrameData* air = nullptr;
+    const FrameData* finish = nullptr;  // third ground hit, the spin
+    const FrameData* up = nullptr;      // hold up: the blade over the head
+    const FrameData* down = nullptr;    // hold down in the air: bounces off what it hits
 };
 
 class Player final : public Actor {
@@ -78,6 +81,7 @@ public:
     int comboWindow_ = 0;
     int healTicks_ = 0;
     int dashTicks_ = 0;
+    bool dashPhased_ = false;  // the current Lesat stroke passes through blows
     bool jumpCut_ = false;
     bool landedThisTick_ = false;
     float fallSpeedAtLanding_ = 0.0f;
@@ -88,7 +92,8 @@ public:
     bool wantsAttack() const { return intent_.attackBuffer > 0; }
     bool canDash() const;
     void consumeJump() { intent_.jumpBuffer = 0; coyote_ = 0; }
-    void consumeDash();
+    // Spends a Lesat stroke; true when it is the phasing one.
+    bool consumeDash();
     void spendEmberForHeal();
     // Shared transition checks for idle-like states, in priority order.
     PlayerStateId groundedActions(PlayerStateId self);

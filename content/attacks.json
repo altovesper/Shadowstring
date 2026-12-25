@@ -19,6 +19,24 @@
       "attack_hitboxes": [ { "from_tick": 5, "to_tick": 13, "box": [4, -36, 36, 24] } ]
     },
     {
+      "id": "attack.player.slash_finish",
+      "startup_ticks": 7, "active_ticks": 6, "recovery_ticks": 22, "cancel_tick": 26,
+      "damage": 2, "knockback_x": 280, "knockback_y": 0, "hit_stop_ticks": 9, "shake_trauma": 0.20,
+      "attack_hitboxes": [ { "from_tick": 7, "to_tick": 13, "box": [-30, -40, 78, 36] } ]
+    },
+    {
+      "id": "attack.player.slash_up",
+      "startup_ticks": 5, "active_ticks": 8, "recovery_ticks": 14, "cancel_tick": 16,
+      "damage": 1, "knockback_x": 60, "knockback_y": 0, "hit_stop_ticks": 6, "shake_trauma": 0.10,
+      "attack_hitboxes": [ { "from_tick": 5, "to_tick": 13, "box": [-24, -78, 48, 46] } ]
+    },
+    {
+      "id": "attack.player.slash_down",
+      "startup_ticks": 4, "active_ticks": 10, "recovery_ticks": 10, "cancel_tick": 15,
+      "damage": 1, "knockback_x": 40, "knockback_y": 0, "hit_stop_ticks": 5, "shake_trauma": 0.08,
+      "attack_hitboxes": [ { "from_tick": 4, "to_tick": 14, "box": [-20, -8, 40, 38] } ]
+    },
+    {
       "id": "attack.goblin.slash",
       "startup_ticks": 30, "active_ticks": 8, "recovery_ticks": 30,
       "damage": 1, "knockback_x": 0, "knockback_y": 0, "hit_stop_ticks": 10, "shake_trauma": 0.35,
@@ -61,6 +79,14 @@
       "telegraph": "flash",
       "projectile_sprite": "assets/bosses/evil-wizard-3/Sprites/Projectile/Moving.png",
       "attack_hitboxes": []
+    },
+    {
+      "id": "attack.hexer.hoist",
+      "startup_ticks": 70, "active_ticks": 14, "recovery_ticks": 46,
+      "damage": 1, "knockback_x": 0, "knockback_y": 0, "hit_stop_ticks": 10, "shake_trauma": 0.45,
+      "telegraph": "flash",
+      "attack_hitboxes": [ { "from_tick": 72, "to_tick": 76, "box": [-34, -40, 68, 40] },
+                           { "from_tick": 74, "to_tick": 84, "box": [-110, -14, 220, 14] } ]
     },
     {
       "id": "attack.hexer.thorn_ring",

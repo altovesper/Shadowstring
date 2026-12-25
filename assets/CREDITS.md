@@ -388,6 +388,13 @@ Files we made from the packs above. Each keeps the source pack's license.
 - Change: the purple and orange of Hero Knight 2 are mapped onto the Hero Knight palette (steel greys, dark red scarf) so the dash matches the rest of the hero's animations. Made by `tools/derive_hero_dash.py`.
 - License: CC0 1.0 Universal
 
+### Hero spin slash, recoloured
+
+- Source: Hero Knight 2 by LuizMelo, `assets/hero/hero-knight-2/Sprites/Attack.png` (CC0 1.0)
+- File: `assets/derived/hero-spin.png` (6 frames, 187 x 187)
+- Change: same palette mapping and 4/3 scale as the dash; used as the third hit of the ground combo. Made by `tools/derive_hero_dash.py`.
+- License: CC0 1.0 Universal
+
 ### Built at load time
 
 Not stored as files, listed so every pixel on screen has a source:

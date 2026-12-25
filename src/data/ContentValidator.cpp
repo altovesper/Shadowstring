@@ -75,6 +75,8 @@ std::set<std::string> reachableRooms(const ContentDb& db, const std::string& sta
 std::vector<ReachStage> stagedReach(const ContentDb& db, const std::string& start) {
     std::vector<ReachStage> stages;
     std::set<std::string> abilities;
+    for (const auto& [id, ability] : db.abilities())
+        if (ability.starting) abilities.insert(id);
     std::set<std::string> beaten;
     for (int guard = 0; guard < 16; ++guard) {
         ReachStage stage{abilities, static_cast<int>(beaten.size()), reachableRooms(db, start, abilities, static_cast<int>(beaten.size()))};

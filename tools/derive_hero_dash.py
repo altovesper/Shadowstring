@@ -5,7 +5,9 @@ and orange. The game's hero is the Hero Knight (steel and dark red), so the
 strip is remapped color by color. Hero Knight 2 is also drawn smaller (its
 idle figure is 39 px tall against 51 px for the Hero Knight), so each frame
 is scaled by 4/3 with nearest-neighbour sampling to match the figure
-height. Output: assets/derived/hero-dash.png (187 x 187 frames).
+height. Output: assets/derived/hero-dash.png and, from the spin slash used
+as the third hit of the ground combo, assets/derived/hero-spin.png (both
+187 x 187 frames).
 
 Usage: python tools/derive_hero_dash.py  (needs Pillow)
 """
@@ -14,8 +16,10 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "assets/hero/hero-knight-2/Sprites/Dash.png"
-DST = ROOT / "assets/derived/hero-dash.png"
+JOBS = [
+    (ROOT / "assets/hero/hero-knight-2/Sprites/Dash.png", ROOT / "assets/derived/hero-dash.png"),
+    (ROOT / "assets/hero/hero-knight-2/Sprites/Attack.png", ROOT / "assets/derived/hero-spin.png"),
+]
 
 # Hero Knight 2 color -> Hero Knight color, picked by role (armor, leather, cloth).
 EXPLICIT = {
@@ -51,6 +55,11 @@ def nearest_steel(c):
 
 
 def main():
+    for src, dst in JOBS:
+        derive(src, dst)
+
+
+def derive(SRC, DST):
     im = Image.open(SRC).convert("RGBA")
     px = im.load()
     for y in range(im.height):

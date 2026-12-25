@@ -28,6 +28,9 @@ Player::Player(const AttackLibrary& lib, const AnimSet* anims) : Actor(Kind::Pla
     attacks.slash = &lib.get("attack.player.slash");
     attacks.combo = &lib.get("attack.player.slash_combo");
     attacks.air = &lib.get("attack.player.slash_air");
+    attacks.finish = &lib.get("attack.player.slash_finish");
+    attacks.up = &lib.get("attack.player.slash_up");
+    attacks.down = &lib.get("attack.player.slash_down");
     animator.setSet(anims);
     installPlayerStates(fsm_);
 }
@@ -144,9 +147,10 @@ bool Player::canDash() const {
     return dash != nullptr && dash->ready(body.grounded);
 }
 
-void Player::consumeDash() {
+bool Player::consumeDash() {
     intent_.dashBuffer = 0;
-    if (auto* dash = abilities_.get<Dash>(AbilityId::Dash)) dash->consume(body.grounded);
+    if (auto* dash = abilities_.get<Dash>(AbilityId::Dash)) return dash->consume(body.grounded);
+    return false;
 }
 
 void Player::spendEmberForHeal() {
@@ -200,6 +204,13 @@ void Player::onHitConfirmed(int emberGain, bool, TickContext& ctx) {
     if (ember_ != before) ctx.bus.publish(EmberChanged{ember_, ember_ - before});
     // Recoil sells the impact without moving the hero far.
     if (body.grounded) body.velocity.x = -sign(facing) * cb::kRecoilGround;
+    // A downward strike bounces the hero off what it hits, and gives the
+    // air strokes of Lesat back, so fights can stay off the ground.
+    if (attackBox_.frames() == attacks.down) {
+        body.velocity.y = -cb::kPogoSpeed;
+        jumpCut_ = false;
+        abilities_.onLand(*this);
+    }
 }
 
 void Player::onHit(const HitInfo& hit, TickContext&) {
@@ -215,7 +226,16 @@ void Player::onHit(const HitInfo& hit, TickContext&) {
 void Player::draw(RenderContext& rc) const {
     Vec2 at = renderPosition(rc.alpha) - rc.origin;
     std::uint8_t alpha = 255;
-    if (hurtbox.invulnerableTicks > 0 && !dead()) {
+    if (dashTicks_ > 0 && dashPhased_ && !dead()) {
+        // Lesat leaves two fading after-images of moonlight behind the hero,
+        // which also shows that the move cannot be hit.
+        rc.shader.apply({.mix = 1.0f, .mixColor = palette::Rgba{0x8C, 0x93, 0xC8, 0xFF}, .hideArc = true});
+        for (int k = 2; k >= 1; --k)
+            animator.draw(at - Vec2{sign(facing) * 9.0f * static_cast<float>(k), 0.0f}, facing,
+                          static_cast<std::uint8_t>(110 / k));
+        rc.shader.reset();
+    }
+    if (hurtbox.invulnerableTicks > 0 && dashTicks_ == 0 && !dead()) {
         // 10 Hz blink; reduced motion swaps the blink for steady transparency.
         if (rc.settings.reducedMotion) {
             alpha = 153;
@@ -246,9 +266,12 @@ void Player::draw(RenderContext& rc) const {
 
     // The blade trail, drawn over the figure.
     if (const FrameData* f = attackBox_.frames()) {
-        const SlashArcShape& shape = f == attacks.combo ? slash_shapes::kCombo
-                                     : f == attacks.air ? slash_shapes::kAir
-                                                        : slash_shapes::kSlash;
+        const SlashArcShape& shape = f == attacks.combo    ? slash_shapes::kCombo
+                                     : f == attacks.air    ? slash_shapes::kAir
+                                     : f == attacks.finish ? slash_shapes::kSpin
+                                     : f == attacks.up     ? slash_shapes::kUp
+                                     : f == attacks.down   ? slash_shapes::kDown
+                                                           : slash_shapes::kSlash;
         float swing = static_cast<float>(attackBox_.tick() - f->startup);
         drawSlashArc(shape, at, facing, swing, rc.settings.reducedMotion);
     }

@@ -42,6 +42,9 @@ SpriteLibrary::SpriteLibrary(AssetCache& assets) {
         // and scaled by 4/3 to the same figure height (tools/derive_hero_dash.py):
         // 187 x 187 frames, feet at (88, 103).
         s[AnimId::Dash] = strip(assets, "assets/derived/hero-dash.png", 187, 187, 30.0f, true, {88.0f, 103.0f});
+        // The third hit of the ground combo is Hero Knight 2's spin slash,
+        // derived the same way (tools/derive_hero_dash.py).
+        s[AnimId::Attack3] = strip(assets, "assets/derived/hero-spin.png", 187, 187, 30.0f, false, {88.0f, 103.0f});
         // Resting at a fire: the first four frames of the death strip end on a
         // kneel with the sword planted, so the clip stops there and holds.
         s[AnimId::Rest] = strip(assets, dir + "Death.png", 180, 180, 9.0f, false, pivot);
