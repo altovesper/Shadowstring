@@ -6,6 +6,7 @@
       "name_en": "Dash",
       "class_key": "dash",
       "sort_order": 1,
+      "starting": true,
       "hint_id": "Tekan K atau Shift untuk melesat menembus serangan."
     },
     {

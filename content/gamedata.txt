@@ -33,6 +33,7 @@ assets/hero/hero-knight/Sprites/Attack2.png
 assets/hero/hero-knight/Sprites/Take Hit.png
 assets/hero/hero-knight/Sprites/Death.png
 assets/derived/hero-dash.png
+assets/derived/hero-spin.png
 assets/backgrounds/dark-forest/dark_forest_1.png
 assets/backgrounds/dark-forest/dark_forest_2.png
 assets/backgrounds/dark-forest/dark_forest_3.png

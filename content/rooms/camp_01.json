@@ -42,6 +42,7 @@
     {"kind": "banner", "x": 556, "y": 256},
     {"kind": "big_tent", "x": 642, "y": 256},
     {"kind": "lamp_post", "x": 724, "y": 256, "flip": true},
-    {"kind": "signpost", "x": 748, "y": 256}
+    {"kind": "signpost", "x": 748, "y": 256},
+    {"kind": "crow", "x": 560, "y": 256, "flip": true}
   ]
 }

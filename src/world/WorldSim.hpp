@@ -18,6 +18,7 @@
 #include "factories/RoomFactory.hpp"
 #include "fx/Particles.hpp"
 #include "render/SpriteShader.hpp"
+#include "world/Ambience.hpp"
 #include "world/Backdrop.hpp"
 #include "world/CameraRig.hpp"
 #include "world/Room.hpp"
@@ -171,6 +172,7 @@ private:
     std::unique_ptr<Player> player_;
     PlayerController* playerController_ = nullptr;  // owned by the hero
     std::unique_ptr<Backdrop> backdrop_;
+    Ambience ambience_;
     EventBus bus_;
     CombatSystem combat_;
     HitStop hitStop_;

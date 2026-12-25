@@ -250,21 +250,24 @@ void WorldScene::drawRewardCard() {
     float a = std::clamp(static_cast<float>(t) / 24.0f, 0.0f, 1.0f);
     DrawRectangle(0, 0, 480, 270, rgba(palette::Ink, a * 0.55f));
     const AnimSet* hero = sprites_.find("hero");
-    const AnimClip* dash = hero != nullptr ? &(*hero)[AnimId::Dash] : nullptr;
     const AbilityRow* ability = ctx_.content.ability(sim_->lastRewardAbility());
+    // A boss that gives no power ends on its story card: the hero at rest
+    // under the cut thread instead of the new move.
+    const AnimClip* dash = hero != nullptr ? &(*hero)[ability != nullptr ? AnimId::Dash : AnimId::Idle] : nullptr;
     int frame = dash != nullptr && dash->frameCount > 0 ? (t / 6) % dash->frameCount : 0;
     int kx = 90, ky = 30;
     drawKelir(kx, ky, a, dash, frame, false, 0);
-    const char* eyebrow = "KEMAMPUAN BARU";
+    const char* eyebrow = ability != nullptr ? "KEMAMPUAN BARU" : "BENANG PERTAMA PUTUS";
     int ew = spacedWidth(eyebrow, 1, 1, FontRole::Hud);
     drawSpaced(eyebrow, 240 - ew / 2, ky + 132 + 10, 1, 1, rgba(palette::Ember, a), FontRole::Hud);
-    std::string upperName = upper(ability != nullptr ? ability->nameId : std::string("Kemampuan"));
+    std::string upperName = upper(ability != nullptr ? ability->nameId : std::string("Sang Penenung jatuh"));
     const char* name = upperName.c_str();
     int nw = spacedWidth(name, 2, 4);
     int ny = ky + 132 + 24;
     drawSpaced(name, 240 - nw / 2 + 1, ny + 1, 2, 4, rgba(palette::Ink, a));
     drawSpaced(name, 240 - nw / 2, ny, 2, 4, rgba(palette::Bone, a));
-    const char* body = ability != nullptr ? ability->hintId.c_str() : "";
+    const char* body = ability != nullptr ? ability->hintId.c_str()
+                                          : "Dua benang lagi menjulur ke Menara Dalang. Keping hadiah sudah di kantongmu.";
     int bw = textWidth(body, 1, FontRole::Body);
     drawOutlined(body, 240 - bw / 2, ny + textHeight(2, FontRole::Display) + 8, 1, rgba(palette::Ash, a), rgba(palette::Ink, a),
                  FontRole::Body);

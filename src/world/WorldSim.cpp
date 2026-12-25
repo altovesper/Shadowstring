@@ -116,6 +116,8 @@ WorldSim::WorldSim(Services services, const std::string& roomId, const SaveData*
                 break;
             }
     }
+    for (const auto& [id, ability] : services_.content.abilities())
+        if (ability.starting) grantAbility(id);
     if (!viaLink.empty()) {
         // Tests and dev captures walk in through a door instead.
         for (const RoomLinkRow& l : room_->data().links) {
@@ -334,6 +336,7 @@ void WorldSim::tick(const InputFrame& rawInput) {
     particles_.tick(dt);
     if (backdrop_) backdrop_->tick(dt);
     spawnAmbientMotes();
+    ambience_.tick(dt, player_->position(), player_->body.velocity.x, services_.settings.reducedMotion);
 
     if (respawnTicks_ >= 0) {
         ++respawnTicks_;
@@ -442,6 +445,7 @@ void WorldSim::grantAbility(const std::string& abilityId) {
     const AbilityRow* row = services_.content.ability(abilityId);
     if (row == nullptr) return;
     // Only Lesat exists in this build; the other two are planned with their areas.
+    // Granting an ability the hero already has is a no-op.
     if (row->classKey == "dash" && !player_->abilities().has(AbilityId::Dash)) {
         player_->abilities().grant(std::make_unique<Dash>());
         bus_.publish(AbilityGranted{static_cast<std::uint8_t>(AbilityId::Dash)});
@@ -672,6 +676,12 @@ void WorldSim::bindRoom() {
         if (e->kind() == Entity::Kind::Shop) static_cast<Stall&>(*e).setSold(progress_.has(FlagKind::RoomMapped, "room.wood_01"));
     }
     room_->removeDead();
+    {
+        // Seeded by the room, so a room's fireflies and threads start the same way each visit.
+        std::uint32_t seed = 2166136261u;
+        for (char ch : roomId_) seed = (seed ^ static_cast<unsigned char>(ch)) * 16777619u;
+        ambience_.reset(room_->data(), services_.content.area(room_->row().areaId), seed);
+    }
     if (shade_ && shade_->roomId == roomId_) {
         const AnimSet* heroAnims = services_.sprites != nullptr ? services_.sprites->find("hero") : nullptr;
         room_->spawn(std::make_unique<Shade>(shade_->at, shade_->shards, heroAnims));
@@ -825,6 +835,7 @@ void WorldSim::render(float alpha) {
         EndBlendMode();
     }
     drawLandmarks(origin);
+    ambience_.drawBack(origin, kViewW, kViewH);
     if (boss_ != nullptr) boss_->drawBackground(rc);
 
     // Play layer: tiles through the area palette (never brighter than level 5).
@@ -897,10 +908,12 @@ void WorldSim::render(float alpha) {
         shader_.reset();
     }
     particles_.draw(origin, alpha, shader_, false);
+    ambience_.drawFront(origin, kViewW, kViewH);
 
     // Point lights: the campfire glow, flickering.
     BeginBlendMode(BLEND_ADDITIVE);
     particles_.draw(origin, alpha, shader_, true);
+    ambience_.drawGlow(origin, kViewW, kViewH);
     if (glow_ != nullptr) {
         for (const auto& e : room_->entities()) {
             if (e->kind() != Entity::Kind::Campfire) continue;

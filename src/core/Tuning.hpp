@@ -37,6 +37,7 @@ inline constexpr int kLandTicks = 5;
 namespace combat {
 inline constexpr int kComboWindowTicks = 12;
 inline constexpr float kRecoilGround = 90.0f;
+inline constexpr float kPogoSpeed = 300.0f;  // upward bounce of a downward strike
 inline constexpr int kKillHitStop = 10;
 inline constexpr float kKillTrauma = 0.20f;
 inline constexpr float kHitTrauma = 0.10f;

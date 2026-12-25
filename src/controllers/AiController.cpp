@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 #include "entities/Enemy.hpp"
 #include "entities/Player.hpp"
@@ -34,6 +35,7 @@ CommandList AiController::poll(const Actor& actor, const TickContext& ctx) {
 
     const Player* hero = ctx.player;
     float dx = 0.0f, dy = 0.0f;
+    bool wasAggro = aggro_;
     if (hero != nullptr && !hero->dead()) {
         dx = hero->position().x - e.position().x;
         dy = hero->position().y - e.position().y;
@@ -46,16 +48,37 @@ CommandList AiController::poll(const Actor& actor, const TickContext& ctx) {
     }
 
     float move = 0.0f;
-    if (aggro_) {
+    // Per-monster variety without randomness: the spawn position seeds how
+    // long this one waits between swings and when it changes pace.
+    auto seed = static_cast<std::uint32_t>(e.home().x * 7.0f + e.home().y * 13.0f);
+    if (aggro_ && !wasAggro) noticeTicks_ = 16 + static_cast<int>(seed % 10);
+    if (aggro_ && noticeTicks_ > 0) {
+        // Stop and face the hero before giving chase.
+        --noticeTicks_;
+        out.push({Command::Kind::Move, (dx >= 0.0f ? 1.0f : -1.0f) * 0.001f});
+    } else if (aggro_) {
         float dir = dx >= 0.0f ? 1.0f : -1.0f;
         auto reach = static_cast<float>(type.attackRangePx);
-        if (std::fabs(dx) > reach * 0.7f && canStep(e, ctx.tiles, dir)) move = dir;
+        if (retreatTicks_ > 0) {
+            // Back off after a swing, still facing the hero.
+            --retreatTicks_;
+            if (canStep(e, ctx.tiles, -dir)) move = -dir * 0.55f;
+            else retreatTicks_ = 0;
+        } else if (cooldown_ > 0 && std::fabs(dx) < reach * 1.6f) {
+            // Arm still cooling: pace in and out at the edge of reach.
+            bool in = ((ctx.tick + seed) / 36) % 2 == 0;
+            float want = in ? dir * 0.35f : -dir * 0.35f;
+            if (canStep(e, ctx.tiles, want > 0.0f ? 1.0f : -1.0f)) move = want;
+        } else if (std::fabs(dx) > reach * 0.7f && canStep(e, ctx.tiles, dir)) {
+            move = dir;
+        }
         if (std::fabs(dx) <= reach && std::fabs(dy) < 28.0f && cooldown_ == 0) {
             out.push({Command::Kind::Attack, 1.0f});
-            cooldown_ = 90;
+            cooldown_ = 70 + static_cast<int>(seed % 40);
+            retreatTicks_ = 18 + static_cast<int>(seed % 12);
         }
-        // Face the hero even when holding position at the edge of reach.
-        if (move == 0.0f) out.push({Command::Kind::Move, dir * 0.001f});
+        // Face the hero even when holding position or backing off.
+        if (move == 0.0f || move * dir < 0.0f) out.push({Command::Kind::Move, dir * 0.001f});
     } else if (pauseTicks_ > 0) {
         --pauseTicks_;
     } else {
@@ -96,6 +119,15 @@ CommandList FlyerController::poll(const Actor& actor, const TickContext& ctx) {
         if (hero->facing == Facing::Right && d.x < -20.0f) side_ = -1.0f;
         if (hero->facing == Facing::Left && d.x > 20.0f) side_ = 1.0f;
         target = hero->position() + Vec2{side_ * 64.0f, -62.0f + std::sin(time_ * 2.6f) * 6.0f};
+        // A swing aimed at it while close makes it jink up and away.
+        bool facingIt = (hero->facing == Facing::Right) == (d.x < 0.0f);
+        if (dodgeTicks_ == 0 && hero->state() == PlayerStateId::Attack && facingIt && std::fabs(d.x) < 70.0f &&
+            std::fabs(d.y) < 80.0f)
+            dodgeTicks_ = 26;
+        if (dodgeTicks_ > 0) {
+            --dodgeTicks_;
+            target = e.position() + Vec2{(d.x >= 0.0f ? -1.0f : 1.0f) * 60.0f, -50.0f};
+        }
         Vec2 to = hero->position() - e.position();
         bool lined = std::fabs(to.x) < static_cast<float>(type.attackRangePx) && to.y > 24.0f && to.y < 110.0f;
         if (lined && cooldown_ == 0) {

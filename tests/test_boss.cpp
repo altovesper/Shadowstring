@@ -61,7 +61,7 @@ TEST_CASE("every shipped boss attack keeps its telegraph and punish window") {
             }
         }
     }
-    CHECK(checked == 9);
+    CHECK(checked == 12);
 }
 
 TEST_CASE("the fairness rule rejects a short telegraph, a short punish window and no telegraph") {
@@ -155,12 +155,12 @@ TEST_CASE("a scripted fight runs intro, three strings, defeat and the reward in 
     bindLog(w, log);
     w.settle();
     REQUIRE(w.sim->boss() != nullptr);
-    CHECK(!w.hero().abilities().has(AbilityId::Dash));  // Lesat is earned here (docs/FLOW.md)
+    CHECK(w.hero().abilities().has(AbilityId::Dash));  // the hero starts with Lesat to dodge the boss
 
     bool sawIntro = false, sawGate = false;
     int lastPhase = 0;
     int t = 0;
-    for (; t < 120 * 240 && log.abilities == 0; ++t) {
+    for (; t < 120 * 240 && !w.sim->bossDefeated("boss.hexer"); ++t) {
         // Keep the hero standing: the test watches the boss, not the hero's skill.
         w.hero().health.current = w.hero().health.max;
         w.sim->tick(botInput(w, t));
@@ -187,7 +187,6 @@ TEST_CASE("a scripted fight runs intro, three strings, defeat and the reward in 
     CHECK(log.phases == std::vector<int>{2, 3});
     CHECK(log.defeats == 1);
     CHECK(log.earlyHazards == 0);
-    CHECK(log.abilities == 1);
     CHECK(w.hero().abilities().has(AbilityId::Dash));
     CHECK(!w.sim->gateClosed());
     CHECK(w.sim->bossDefeated("boss.hexer"));

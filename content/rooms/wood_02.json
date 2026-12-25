@@ -47,7 +47,10 @@
     {"kind": "dead_tree", "x": 336, "y": 320, "flip": true},
     {"kind": "cage", "x": 470, "y": 150},
     {"kind": "cage", "x": 610, "y": 120},
-    {"kind": "bush", "x": 740, "y": 160}
+    {"kind": "bush", "x": 740, "y": 160},
+    {"kind": "thread", "x": 400, "y": 352},
+    {"kind": "thread", "x": 680, "y": 106},
+    {"kind": "crow", "x": 600, "y": 224}
   ],
   "camera_hints": [
     {"x": 288, "y": 240, "w": 80, "h": 100, "look_x": 40, "look_y": -24}

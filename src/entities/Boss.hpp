@@ -101,6 +101,8 @@ public:
     float hang_ = 0.0f;          // px the puppet hangs above the floor (dormant, then lowered)
     float fade_ = 1.0f;          // blink: fades out, then reappears at the mark
     float blinkTargetX_ = 0.0f;
+    float hoistFromX_ = 0.0f;
+    float hoistTargetX_ = 0.0f;
     bool blinked_ = false;
     float floorY_ = 0.0f;
     int lastAttack_ = -1;

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "fsm/PlayerStates.hpp"
 
 #include <cmath>
@@ -122,7 +123,9 @@ public:
     void enter(Player& p) override {
         p.intent_.attackBuffer = 0;
         air_ = !p.body.grounded;
-        if (air_) {
+        if (const FrameData* f = directional(p)) {
+            begin(p, f, f == p.attacks.up ? AnimId::Attack2 : AnimId::Attack1);
+        } else if (air_) {
             begin(p, p.attacks.air, AnimId::Attack1);
         } else if (p.comboWindow_ > 0) {
             begin(p, p.attacks.combo, AnimId::Attack2);
@@ -139,16 +142,32 @@ public:
             // Touching down after the swing cancels the rest of the recovery.
             if (p.body.grounded && t >= frames_->activeEnd()) return Id::Land;
         } else {
-            p.body.velocity.x = approach(p.body.velocity.x, 0.0f, mv::kGroundDecel * 0.6f * p.ctx().dt);
+            // The spin carries the hero a step forward; the other hits plant the feet.
+            float drift = frames_ == p.attacks.finish && t < frames_->activeEnd() ? sign(p.facing) * 70.0f : 0.0f;
+            p.body.velocity.x = approach(p.body.velocity.x, drift, mv::kGroundDecel * 0.6f * p.ctx().dt);
             if (!p.body.grounded) return Id::Fall;
         }
         if (frames_->canCancel(t)) {
             if (p.canDash()) return Id::Dash;
             if (p.canJump()) return Id::Jump;
-            if (!air_ && frames_ == p.attacks.slash && p.wantsAttack()) {
-                p.intent_.attackBuffer = 0;
-                begin(p, p.attacks.combo, AnimId::Attack2);
-                return Id::Attack;
+            if (p.wantsAttack()) {
+                // Up or down always wins; otherwise the ground chain is
+                // slash, then the reverse cut, then the spin.
+                if (const FrameData* f = directional(p)) {
+                    p.intent_.attackBuffer = 0;
+                    begin(p, f, f == p.attacks.up ? AnimId::Attack2 : AnimId::Attack1);
+                    return Id::Attack;
+                }
+                if (!air_ && frames_ == p.attacks.slash) {
+                    p.intent_.attackBuffer = 0;
+                    begin(p, p.attacks.combo, AnimId::Attack2);
+                    return Id::Attack;
+                }
+                if (!air_ && frames_ == p.attacks.combo) {
+                    p.intent_.attackBuffer = 0;
+                    begin(p, p.attacks.finish, AnimId::Attack3, 4, 1);
+                    return Id::Attack;
+                }
             }
         }
         if (t >= frames_->total() - 1) {
@@ -161,14 +180,22 @@ public:
     const char* name() const override { return "Attack"; }
 
 private:
-    void begin(Player& p, const FrameData* f, AnimId anim) {
+    // Holding up strikes overhead anywhere; holding down strikes below,
+    // but only in the air.
+    const FrameData* directional(const Player& p) const {
+        if (p.intent_.lookY < -0.5f) return p.attacks.up;
+        if (!p.body.grounded && p.intent_.lookY > 0.5f) return p.attacks.down;
+        return nullptr;
+    }
+    void begin(Player& p, const FrameData* f, AnimId anim, int windup = 3, int swing = 3) {
         frames_ = f;
         p.attackBox().start(f);
         // The swish leads the active frames by the startup (33 to 50 ms),
         // about the rise time of the sample, so its peak lands on the arc.
         p.ctx().bus.publish(PlayerMoved{PlayerMoved::Kind::Swing, p.position()});
-        // Hero Knight slashes: three wind-up frames, three swing frames, one recovery frame.
-        p.animator.playSynced(anim, f->startup, f->active, f->recovery, 3, 3);
+        // Hero Knight slashes: three wind-up frames, three swing frames, one
+        // recovery frame; the spin has four wind-up frames and one swing.
+        p.animator.playSynced(anim, f->startup, f->active, f->recovery, windup, swing);
         if (!air_ && std::fabs(p.intent_.moveX) > 0.1f)
             p.facing = p.intent_.moveX > 0.0f ? Facing::Right : Facing::Left;
     }
@@ -180,9 +207,12 @@ class DashState final : public PState {
 public:
     void enter(Player& p) override {
         if (moving(p)) p.facing = p.intent_.moveX > 0.0f ? Facing::Right : Facing::Left;
-        p.consumeDash();
+        p.dashPhased_ = p.consumeDash();
         t_ = 0;
         p.dashTicks_ = mv::kDashTicks;
+        // The first stroke of Lesat passes through blows and monsters; the
+        // chained second stroke does not.
+        if (p.dashPhased_) p.hurtbox.invulnerableTicks = std::max(p.hurtbox.invulnerableTicks, mv::kDashTicks + 2);
         p.body.velocity = {sign(p.facing) * mv::kDashSpeed, 0.0f};
         p.animator.play(AnimId::Dash, true);
         p.ctx().bus.publish(PlayerMoved{PlayerMoved::Kind::Dash, p.position()});

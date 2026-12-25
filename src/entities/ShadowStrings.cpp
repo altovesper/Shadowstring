@@ -175,6 +175,13 @@ void ShadowStrings::draw(Vec2 origin) const {
         const Rope& r = ropes_[i];
         if (!r.cut) {
             drawChain(r.nodes, kNodes, origin, opacity_, reveal_, anchorY_, -1);
+            if (reveal_ >= 1.0f) {
+                // The knot where the thread bites into the cloth.
+                Vec2 k = r.nodes[kNodes - 1].p - origin;
+                int x = static_cast<int>(std::round(k.x)), y = static_cast<int>(std::round(k.y));
+                DrawRectangle(x - 1, y - 1, 3, 3, col(palette::Crimson, opacity_));
+                DrawRectangle(x - 1, y - 1, 1, 1, col(palette::CrimsonHi, opacity_));
+            }
             continue;
         }
         drawChain(r.upper.nodes, r.upper.n, origin, r.upper.alpha * opacity_, 1.0f, anchorY_,

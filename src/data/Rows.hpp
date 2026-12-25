@@ -37,6 +37,10 @@ struct AreaRow {
     std::array<Color8, 8> palette{};  // the 8x1 LUT, darkest first
     Color8 fogColor{};
     float fogOpacity = 0.0f;
+    // Added 25 Dec 2026, read by world/Ambience: life per screen of room.
+    int fireflies = 0;
+    int leaves = 0;
+    Color8 fireflyColor{0xFF, 0xD9, 0xA0, 0xFF};
 };
 
 struct ParallaxLayerRow {
@@ -110,6 +114,9 @@ struct AbilityRow {
     std::string classKey;   // AbilityFactory key: dash, double_jump, wall_cling
     int sortOrder = 0;
     std::string hintId;     // one line on the reward card
+    // Added 25 Dec 2026: the hero starts with it (Lesat, so the first
+    // boss can be dodged) instead of earning it from a boss.
+    bool starting = false;
 };
 
 // Added 23 Dec 2026 (ERD `pickups`): a cache of Keping or a Jimat lying in a room.

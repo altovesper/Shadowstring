@@ -11,8 +11,10 @@ Proyek [SCRIPTA Team](https://scripta.web.id).
 Irisan yang bisa dimainkan (desktop dan web):
 
 - **Perkemahan Bara** (2 ruang): perapian untuk istirahat (pulihkan nyawa, isi Bara, simpan, musuh kembali), lapak Peta tanpa NPC, gerbang Menara dan sumur ke Makam yang tertutup jujur dengan syaratnya.
-- **Hutan Kelam** (6 ruang, `wood_01` sampai `wood_05` dan arena): mengajarkan lompat, bertarung, lalu Lesat; Goblin, Jamur Racun, Mata Terbang; parit duri, dinding palsu, kantong Keping, dan Jimat di tebing `wood_02`.
-- **Sang Penenung**, bos pertama, tiga fase dengan benang yang putus, hadiah Lesat.
+- **Hutan Kelam** (6 ruang, `wood_01` sampai `wood_05` dan arena): mengajarkan lompat, combo, lalu Lesat; Goblin, Jamur Racun, Mata Terbang; benang merah sang dalang menggantung dari kanopi dengan potongan boneka gagal yang berayun saat disenggol, gagak yang terbang saat didekati, kunang-kunang, dan daun gugur; parit duri, dinding palsu, kantong Keping, dan Jimat di tebing `wood_02`.
+- **Sang Penenung**, bos pertama, tiga fase dengan benang yang putus. Benang terikat ke tudung, bahu, dan tangannya per bingkai animasi (titik ikat diturunkan dari sprite oleh `tools/derive_boss_hooks.py`). Lima serangan: sapuan, kedip, rentetan, duri, dan Angkat: benang menariknya ke atas, lalu menjatuhkannya di tempatmu berdiri.
+- **Gerak Pahlawan**: combo tiga tebasan di tanah (tebasan, balik, putaran), tebasan atas, tebasan bawah di udara yang memantul dari musuh, dan Lesat dua tahap sejak awal: Lesat pertama menembus musuh tanpa luka, Lesat kedua selama jedanya bisa terkena.
+- **Musuh**: menoleh dulu saat melihatmu, mundur setelah menyerang, mondar-mandir saat menunggu; Mata Terbang mengelak bila kamu menebas ke arahnya.
 - **Simpanan tiga slot**: format biner berversi dengan CRC32, cadangan, dan migrasi; berkas di desktop, IndexedDB (IDBFS) di web. Layar Pilih Catatan setelah judul.
 - **Jeda dan Peta**: lanjutkan, peta (bentuk asli tiap ruang pada ketinggiannya, pintu, perapian, bos, posisi), pengaturan (kurangi gerak, guncangan, volume utama, musik, dan efek suara), keluar ke judul.
 - **Suara**: efek digerakkan peristiwa (langkah pada bingkai kaki menapak, tebasan, kena, benang putus, perapian, gerbang), batas suara per jenis, musik per area dan bos dengan crossfade dan peredaman saat hit-stop. Di web memakai Web Audio sendiri; musik di-stream setelah bingkai pertama dan baru berbunyi setelah klik atau ketukan.
@@ -23,7 +25,7 @@ Irisan yang bisa dimainkan (desktop dan web):
 
 Ukuran build web (MinSizeRel, 24 Des 2026): `index.wasm` 843.552 B, `index.data` 1.361.767 B (sprite, huruf, efek suara), `index.js` 188.283 B, `index.html` 7.513 B; muatan awal 2,40 MB (sekitar 1,39 MB dengan gzip). Tiga lagu (4,68 MB, Ogg Vorbis) diambil terpisah setelah bingkai pertama, jadi tidak menahan layar judul.
 
-Uji: `ctest` menjalankan 68 kasus doctest (387 asersi) dan validator konten. `tools/web_check.cjs` dan `tools/web_save_check.cjs` memeriksa konsol pada profil baru, jalan dari hub ke arena, simpan, muat ulang, dan lanjut. Tangkapan ada di [docs/showcase](docs/showcase/README.md).
+Uji: `ctest` menjalankan 73 kasus doctest dan validator konten. `tools/web_check.cjs` dan `tools/web_save_check.cjs` memeriksa konsol pada profil baru, jalan dari hub ke arena, simpan, muat ulang, dan lanjut. Tangkapan ada di [docs/showcase](docs/showcase/README.md).
 
 Belum ada: area setelah Hutan Kelam (jalan ke sana tertutup dengan keterangan), Lompat Ganda dan Cengkeram, Jimat yang bisa dipasang, sprite perapian dari paket (api perapian dibuat dari partikel), dan pengaturan ulang tombol.
 
