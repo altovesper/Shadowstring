@@ -45,11 +45,21 @@
   #touch.compact button.on { background: rgba(122, 50, 26, .4); }
   #touch.compact button b { font-size: 13px; }
   #touch.compact .small { width: 42px; height: 24px; }
+
+  /* Loading: the Penenung hangs from a control bar on its three strings and
+     sways, the game's own sprite at its own pixel size. */
+  #status .rig { position: relative; width: 120px; height: 190px; margin: 0 auto 14px; transform-origin: 60px 0; animation: rig 2.6s ease-in-out infinite; }
+  #status .rig svg { position: absolute; inset: 0; }
+  #status .pup { position: absolute; left: 26px; top: 70px; width: 64px; height: 110px; transform: scaleX(-1);
+                 background: url(../assets/game/hexer-idle.png) -104px -60px no-repeat; image-rendering: pixelated; animation: pup 1s steps(8) infinite; }
+  @keyframes rig { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+  @keyframes pup { from { background-position-x: -104px; } to { background-position-x: -2104px; } }
+  @media (prefers-reduced-motion: reduce) { #status .rig, #status .pup { animation: none; } }
 </style>
 </head>
 <body>
 <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
-<div id="status" class="mono">Memuat Shadowstring<div id="bar"><i></i></div></div>
+<div id="status" class="mono"><div class="rig" aria-hidden="true"><svg width="120" height="190" viewBox="0 0 120 190"><path d="M60 0v12" stroke="#5c3a2a" stroke-width="2"/><rect x="26" y="11" width="68" height="4" fill="#7a321a"/><rect x="58" y="5" width="4" height="16" fill="#7a321a"/><path d="M30 15L51 139M60 21L70 125M90 15L83 147" stroke="#b8332e" stroke-width="1.2" fill="none"/><path d="M50 138h2v2h-2zM69 124h2v2h-2zM82 146h2v2h-2z" fill="#f0a04b"/></svg><i class="pup"></i></div>Memuat Shadowstring<div id="bar"><i></i></div></div>
 <div id="play" hidden><div class="kelir"><span class="mono">Klik untuk bermain</span></div></div>
 <div id="touch" hidden></div>
 <script>
