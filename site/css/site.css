@@ -654,3 +654,16 @@ table.mini { width: 100%; margin-top: 20px; border-collapse: collapse; font-size
   *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; }
   .play-btn:hover { transform: none; }
 }
+
+/* Until the scene has loaded: the blencong sways on its cord and its flame
+   flickers; it fades as the screen lights. */
+.hero__wait { position: absolute; top: 0; left: 60%; display: flex; flex-direction: column; align-items: center; gap: 14px;
+  color: var(--ash); font: italic 15px/1.4 var(--f-body);
+  transform-origin: 50% 0; animation: hero-sway 2.8s ease-in-out infinite; transition: opacity 300ms ease; }
+.hero__wait svg { display: block; }
+.hero__flame { transform-box: fill-box; transform-origin: 50% 100%; animation: hero-flicker .35s ease-in-out infinite alternate; }
+.hero__stage.is-ready ~ .hero__wait, .hero__stage.is-failed ~ .hero__wait { opacity: 0; visibility: hidden; transition: opacity 300ms ease, visibility 0s linear 300ms; }
+@keyframes hero-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes hero-flicker { from { transform: scale(1, .92); } to { transform: scale(.94, 1.06); } }
+@media (prefers-reduced-motion: reduce) { .hero__wait, .hero__flame { animation: none; } }
+@media (max-width: 720px) { .hero__wait { left: 44%; } }
