@@ -11,7 +11,7 @@
       "max_hp": 30,
       "is_mini": false,
       "is_final": false,
-      "reward_ability_id": "ability.dash",
+      "reward_ability_id": "",
       "intro_ticks": 300,
       "shard_reward": 60,
       "music_track": "assets/music/music_boss_demonic_onslaught.ogg",
@@ -57,6 +57,39 @@
     }
   ],
   "boss_attacks": [
+    {
+      "id": "boss_attack.hexer.1.hoist",
+      "phase_id": "phase.hexer.1",
+      "attack_id": "attack.hexer.hoist",
+      "weight": 2,
+      "min_range_px": 40,
+      "max_range_px": 9999,
+      "cooldown_ticks": 220,
+      "punish_ticks": 30,
+      "max_repeat": 1
+    },
+    {
+      "id": "boss_attack.hexer.2.hoist",
+      "phase_id": "phase.hexer.2",
+      "attack_id": "attack.hexer.hoist",
+      "weight": 2,
+      "min_range_px": 0,
+      "max_range_px": 9999,
+      "cooldown_ticks": 200,
+      "punish_ticks": 30,
+      "max_repeat": 1
+    },
+    {
+      "id": "boss_attack.hexer.3.hoist",
+      "phase_id": "phase.hexer.3",
+      "attack_id": "attack.hexer.hoist",
+      "weight": 2,
+      "min_range_px": 0,
+      "max_range_px": 9999,
+      "cooldown_ticks": 180,
+      "punish_ticks": 24,
+      "max_repeat": 1
+    },
     {
       "id": "boss_attack.hexer.1.sweep",
       "phase_id": "phase.hexer.1",

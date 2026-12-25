@@ -1,5 +1,7 @@
 #include "entities/Boss.hpp"
 
+#include "entities/HexerHooks.hpp"
+
 #include <cmath>
 
 #include "combat/HitStop.hpp"
@@ -27,6 +29,7 @@ constexpr float kThornHalfWidth = 18.0f;
 constexpr float kThornHeight = 46.0f;
 constexpr float kBlinkDistance = 100.0f;
 constexpr float kHangHeight = 64.0f;   // a dormant puppet hangs limp, feet off the floor
+constexpr float kHoistHeight = 92.0f;  // how high the threads haul it for the drop
 
 Color col(palette::Rgba c, float a = 1.0f) {
     return Color{c.r, c.g, c.b, static_cast<unsigned char>(std::clamp(a, 0.0f, 1.0f) * static_cast<float>(c.a))};
@@ -42,6 +45,7 @@ BossMove bossMoveFor(const std::string& id) {
     if (ends("blink")) return BossMove::Blink;
     if (ends("volley")) return BossMove::Volley;
     if (ends("thorn_ring")) return BossMove::Thorns;
+    if (ends("hoist")) return BossMove::Hoist;
     return BossMove::Sweep;
 }
 
@@ -61,13 +65,17 @@ Boss::Boss(const BossRow& row, std::vector<BossPhase> phases, const AnimSet* ani
 }
 
 std::array<Vec2, ShadowStrings::kMaxStrings> Boss::hooks() const {
-    // Shoulder, crown and casting hand of the Evil Wizard figure, facing right.
-    static constexpr std::array<Vec2, 3> local{{{-13.0f, -74.0f}, {1.0f, -92.0f}, {15.0f, -66.0f}}};
+    // Back of the shoulders, top of the hood and the staff hand of the
+    // hooded figure, read from the art frame by frame
+    // (tools/derive_boss_hooks.py), so the threads stay tied to the body
+    // while the flame on the staff swings around.
+    auto clip = static_cast<std::size_t>(animator.current());
+    int frame = std::clamp(animator.frame(), 0, hexer_hooks::kMaxFrames - 1);
+    if (clip >= hexer_hooks::kTable.size()) clip = 0;
+    const auto& local = hexer_hooks::kTable[clip][static_cast<std::size_t>(frame)];
     std::array<Vec2, ShadowStrings::kMaxStrings> out{};
     float dir = sign(facing);
-    // While reeling or dead the figure sags, and the hooks with it.
-    float sag = fsm_.current() == BossStateId::Defeated ? std::min(1.0f, static_cast<float>(deathTicks_) / 50.0f) * 50.0f : 0.0f;
-    for (std::size_t i = 0; i < out.size(); ++i) out[i] = position_ + Vec2{local[i].x * dir, local[i].y + sag - hang_};
+    for (std::size_t i = 0; i < out.size(); ++i) out[i] = position_ + Vec2{local[i].x * dir, local[i].y - hang_};
     return out;
 }
 
@@ -104,6 +112,8 @@ bool Boss::vulnerable() const {
 
 bool Boss::harmfulOnContact() const {
     BossStateId s = fsm_.current();
+    // Hauled up on its threads it is overhead, not in the hero's way.
+    if (hang_ > 12.0f) return false;
     return (s == BossStateId::Idle || s == BossStateId::Attack) && fade_ > 0.5f;
 }
 
@@ -161,6 +171,12 @@ void Boss::beginAttack(int index) {
         case BossMove::Thorns:
             animator.playSynced(AnimId::Attack2, a.startup, f.active, a.recover, 4, 3);
             layThorns();
+            break;
+        case BossMove::Hoist:
+            animator.play(AnimId::Fall, true);
+            hoistTargetX_ = ctx_->player != nullptr ? ctx_->player->position().x : position_.x;
+            hoistTargetX_ = std::clamp(hoistTargetX_, arenaLeft_ + 24.0f, arenaRight_ - 24.0f);
+            hoistFromX_ = position_.x;
             break;
         case BossMove::Blink: {
             animator.play(AnimId::Idle, true);
@@ -238,6 +254,29 @@ void Boss::tickAttack() {
             body.velocity.x = approach(body.velocity.x, 0.0f, 500.0f * ctx_->dt);
             if (t == a.startup) ctx_->bus.publish(HitEvent{id(), id(), position_, 0, false, false, 0.25f});
             break;
+        case BossMove::Hoist: {
+            body.velocity.x = 0.0f;
+            // Up and across for most of the wind-up, a held beat over the
+            // hero's last spot, then a drop of four ticks.
+            float rise = std::clamp(static_cast<float>(t) / (static_cast<float>(a.startup) * 0.55f), 0.0f, 1.0f);
+            float ease = rise * rise * (3.0f - 2.0f * rise);
+            if (t < a.startup) {
+                hang_ = kHoistHeight * ease;
+                teleport({lerp(hoistFromX_, hoistTargetX_, ease), position_.y});
+                if (t == 1) ctx_->bus.publish(WorldCue{WorldCue::Kind::StringStrain, position_ + Vec2{0.0f, -90.0f}});
+            } else {
+                int fall = t - a.startup;
+                hang_ = std::max(0.0f, kHoistHeight * (1.0f - static_cast<float>(fall) / 4.0f));
+                if (fall == 4) {
+                    animator.play(AnimId::Idle, true);
+                    ctx_->particles.dust(position_, 0.0f, ctx_->rng, 18);
+                    ctx_->particles.smokePuff(position_ + Vec2{-14.0f, -6.0f}, true);
+                    ctx_->particles.smokePuff(position_ + Vec2{14.0f, -6.0f}, false);
+                    ctx_->bus.publish(HitEvent{id(), id(), position_, 0, false, false, 0.45f});
+                }
+            }
+            break;
+        }
     }
     if (++attackTick_ >= a.total()) endAttack();
 }
@@ -397,7 +436,7 @@ void Boss::settle(TickContext& ctx) {
         float before = hang_;
         hang_ = kHangHeight * (1.0f - k * k * (3.0f - 2.0f * k));
         if (before > 0.5f && hang_ <= 0.5f) ctx.particles.dust(position_, 0.0f, ctx.rng, 12);
-    } else {
+    } else if (attack_ == nullptr || attack_->move != BossMove::Hoist) {
         hang_ = 0.0f;
     }
     strings_.setOpacity(std::max(fade_, 0.25f));
@@ -464,7 +503,9 @@ void Boss::draw(RenderContext& rc) const {
     rc.shader.apply(fx);
     animator.draw(at, facing, a8);
     rc.shader.reset();
-    strings_.draw(rc.origin);
+    // The threads are simulated at the tick position; shift them by the
+    // same interpolation as the sprite so the knots stay on the body.
+    strings_.draw(rc.origin + (position_ - renderPosition(rc.alpha)));
 }
 
 void Boss::drawEffects(RenderContext& rc) const {
@@ -482,6 +523,19 @@ void Boss::drawEffects(RenderContext& rc) const {
             int h = 4 + static_cast<int>(14.0f * k) - i * 3;
             DrawRectangle(x - 8 + i * 8, y - 2 - h, 1, h, col(palette::Crimson, 0.35f * k));
         }
+        EndBlendMode();
+    }
+    // Hoist: a shadow pools on the floor under the puppet and darkens as it
+    // hangs, so the drop point is always readable.
+    if (attack_ != nullptr && attack_->move == BossMove::Hoist && attackTick_ < attack_->startup + 4) {
+        float k = std::clamp(hang_ / kHoistHeight, 0.0f, 1.0f);
+        int x = static_cast<int>(roundPx(position_.x - o.x));
+        int y = static_cast<int>(roundPx(floorY_ - o.y));
+        int w = 14 + static_cast<int>(16.0f * k);
+        DrawRectangle(x - w, y - 2, w * 2, 2, col(palette::Ink, 0.35f + 0.45f * k));
+        DrawRectangle(x - w / 2, y - 3, w, 1, col(palette::Ink, 0.3f + 0.4f * k));
+        BeginBlendMode(BLEND_ADDITIVE);
+        DrawRectangle(x - w, y - 1, w * 2, 1, col(palette::Crimson, 0.25f + 0.5f * k));
         EndBlendMode();
     }
     // Thorns: the floor glows where they will break through, then they do.
