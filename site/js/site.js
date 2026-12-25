@@ -179,6 +179,67 @@
     });
   }
 
+  // The closing's play button starts the same game as the hero's.
+  document.querySelectorAll('[data-play-jump]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: reduced.matches ? 'auto' : 'smooth' });
+      var hp = document.querySelector('[data-play]');
+      if (hp) hp.click();
+    });
+  });
+
+  // ------------------------------------------------------------------- ERD
+  // Point at a table (or tab to it) to see only it, its relations and the
+  // tables at their other end.
+  var erd = document.querySelector('.erd');
+  if (erd) {
+    var edges = erd.querySelectorAll('.e[data-a]');
+    var lit = function (name) {
+      erd.querySelectorAll('.on').forEach(function (n) { n.classList.remove('on'); });
+      if (!name) { erd.classList.remove('is-focus'); return; }
+      var near = {}; near[name] = 1;
+      edges.forEach(function (e) {
+        if (e.dataset.a === name || e.dataset.b === name) { e.classList.add('on'); near[e.dataset.a] = near[e.dataset.b] = 1; }
+      });
+      erd.querySelectorAll('.b[data-t]').forEach(function (b) { if (near[b.dataset.t]) b.classList.add('on'); });
+      erd.classList.add('is-focus');
+    };
+    erd.querySelectorAll('.b[data-t]').forEach(function (b) {
+      b.addEventListener('pointerenter', function () { lit(b.dataset.t); });
+      b.addEventListener('focus', function () { lit(b.dataset.t); });
+      b.addEventListener('blur', function () { lit(null); });
+    });
+    erd.addEventListener('pointerleave', function () { lit(null); });
+  }
+
+  // ---------------------------------------------------------------- ending
+  // The screen waits dark until it is in view, then the lamp flares once and
+  // the shadows show. The button lights it again.
+  var ending = document.querySelector('[data-ending]');
+  if (ending) {
+    var light = function () {
+      ending.classList.remove('is-lit');
+      void ending.offsetWidth;   // restart the animation
+      ending.classList.remove('is-dark');
+      ending.classList.add('is-lit');
+    };
+    if (!reduced.matches && 'IntersectionObserver' in window) {
+      ending.classList.add('is-dark');
+      var eio = new IntersectionObserver(function (es) {
+        if (es[0].intersectionRatio < 0.6) return;
+        eio.disconnect();
+        setTimeout(light, 500);
+      }, { threshold: [0.6] });
+      eio.observe(ending.querySelector('.ending__screen'));
+    }
+    ending.querySelector('[data-ending-replay]').addEventListener('click', function () {
+      if (reduced.matches) return;
+      ending.classList.remove('is-lit');
+      ending.classList.add('is-dark');
+      setTimeout(light, 350);
+    });
+  }
+
   // ----------------------------------------------------------- layer viewer
   var pview = document.querySelector('[data-pview]');
   var cam = document.querySelector('[data-cam]');

@@ -31,9 +31,9 @@
   };
   // frame size and frame count per sheet
   var SHEET = { hero: [180, 11], run: [180, 8], hexer: [250, 8], warden: [140, 10], worm: [90, 9], eye: [150, 8] };
-  // Where a single string ties on, in sheet pixels of frame 0: the top of
-  // the head (the hood for the Penenung, not the flame on its staff).
-  var HEAD = { hero: [78, 63], hexer: [124, 115], warden: [64, 44], worm: [56, 17], eye: [78, 61] };
+  // Where strings tie on, per frame, from SS.anchors (filled after load);
+  // the Penenung uses the game's own table instead.
+  var ANCH = {};
   // The Penenung's three hooks come from SS.hexerHook (the game's table);
   // fig() draws the sheet centred, so the sheet x at the feet is 125.
   function knot(x, y) { ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
@@ -214,10 +214,25 @@
         var mx = u(ux), my = cm[2] + Math.sin(t * 3 + m * 1.9) * 4 - Math.abs(Math.sin(t * 2.4 + m)) * 5;
         ctx.fillStyle = '#B8332E';
         var sc = Math.max(1, Math.round(cm[6] * pk));
-        var hd = HEAD[cm[0]], half = SHEET[cm[0]][0] / 2;
-        var hookX = mx + (cm[4] ? -1 : 1) * (hd[0] - half) * sc, hookY = my + (hd[1] - cm[3]) * sc;
-        SS.line(ctx, hookX + Math.sin(t + m) * 3, S.y0 - 2, hookX, hookY);
-        knot(hookX, hookY);
+        var nf = SHEET[cm[0]][1], ff = ((Math.floor(t * cm[5]) + m) % nf + nf) % nf;
+        var half = SHEET[cm[0]][0] / 2, dir = cm[4] ? -1 : 1;
+        // every member of the cast hangs on its own strings, tied where the
+        // body is in this very frame: one for the eye, two for the worm, three
+        // for the hooded ones
+        var ties = cm[0] === 'eye' ? [1] : cm[0] === 'worm' ? [0, 2] : [0, 1, 2];
+        for (var ti = 0; ti < ties.length; ti++) {
+          var hx, hy;
+          if (cm[0] === 'hexer') {
+            var hk = SS.hexerHook(ff, ties[ti], 125);
+            hx = mx + hk[0] * sc; hy = my + hk[1] * sc;
+          } else {
+            var ap = ANCH[cm[0]] ? ANCH[cm[0]][ff][ties[ti]] : [half, cm[3] - 30];
+            hx = mx + dir * (ap[0] - half) * sc; hy = my + (ap[1] - cm[3]) * sc;
+          }
+          var topX = hx + (ties[ti] - 1) * 4 * sc + Math.sin(t + m + ti) * 3;
+          SS.line(ctx, topX, S.y0 - 2, hx, hy);
+          knot(hx, hy);
+        }
         fig(cm[0], Math.floor(t * cm[5]) + m, mx, my, { flip: cm[4], foot: cm[3], scale: sc });
       }
     }
@@ -376,6 +391,7 @@
     SS.loadAll(files).then(function (loaded) {
       img = loaded;
       Object.keys(img).forEach(function (k) { sil[k] = SS.silhouette(img[k], INK); });
+      ['warden', 'worm', 'eye'].forEach(function (k) { ANCH[k] = SS.anchors(img[k], SHEET[k][0], SHEET[k][1]); });
       handSprite = SS.silhouette(SS.hand({ arm: 26 }), INK);
       swordSprite = makeSword();
       t0 = performance.now();

@@ -388,8 +388,50 @@
     return [drawX - 132 - p[0], p[1]];
   }
 
+  // Where strings tie on to any other sprite, found the way
+  // tools/derive_boss_hooks.py does it for the Penenung: per frame, take the
+  // largest solid blob (so sparks and dust are left out), then the top of
+  // its outline at the centre and at a quarter of its width either side.
+  // Returns, per frame, [[x, y] left, [x, y] centre, [x, y] right] in sheet
+  // pixels of that frame.
+  function anchors(img, fw, frames) {
+    var fh = img.height, c = canvas(fw * frames, fh), g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    var all = g.getImageData(0, 0, fw * frames, fh).data, out = [];
+    for (var f = 0; f < frames; f++) {
+      var seen = new Uint8Array(fw * fh), best = null, bestN = 0;
+      var solid = function (x, y) { return all[(y * fw * frames + f * fw + x) * 4 + 3] > 128; };
+      for (var y0 = 0; y0 < fh; y0++) for (var x0 = 0; x0 < fw; x0++) {
+        if (seen[y0 * fw + x0] || !solid(x0, y0)) continue;
+        var stack = [x0, y0], comp = [];
+        seen[y0 * fw + x0] = 1;
+        while (stack.length) {
+          var py = stack.pop(), px = stack.pop();
+          comp.push(px, py);
+          for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+            var nx = px + dx, ny = py + dy;
+            if (nx < 0 || ny < 0 || nx >= fw || ny >= fh || seen[ny * fw + nx] || !solid(nx, ny)) continue;
+            seen[ny * fw + nx] = 1; stack.push(nx, ny);
+          }
+        }
+        if (comp.length > bestN) { bestN = comp.length; best = comp; }
+      }
+      if (!best) { out.push([[fw / 2, fh / 2], [fw / 2, fh / 2], [fw / 2, fh / 2]]); continue; }
+      var sx = 0, mn = fw, mx = 0, i;
+      for (i = 0; i < best.length; i += 2) { sx += best[i]; mn = Math.min(mn, best[i]); mx = Math.max(mx, best[i]); }
+      var cx = sx / (best.length / 2), w = mx - mn;
+      var top = function (x) {
+        var ty = fh, tx = Math.round(x);
+        for (var k = 0; k < best.length; k += 2) if (Math.abs(best[k] - x) <= 1 && best[k + 1] < ty) { ty = best[k + 1]; tx = best[k]; }
+        return [tx, ty];
+      };
+      out.push([top(cx - w * 0.28), top(cx), top(cx + w * 0.28)]);
+    }
+    return out;
+  }
+
   window.SS = {
-    hexerHook: hexerHook, HEXER_IDLE: HEXER_IDLE,
+    anchors: anchors, hexerHook: hexerHook, HEXER_IDLE: HEXER_IDLE,
     load: load, loadAll: loadAll, canvas: canvas, silhouette: silhouette, rng: rng,
     line: line, polyline: polyline, kf: kf, flicker: flicker,
     Rope: Rope, Fire: Fire, flame: flame, Embers: Embers, hand: hand, bar: bar, ring: ring
