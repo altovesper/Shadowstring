@@ -9,11 +9,13 @@ Tangkapan dari build WebAssembly (`build-web/`) di Chromium tanpa kepala dengan 
 | `engine-combat.png` | Tebasan kena Goblin di `room.wood_04`: busur tipis meruncing, kilat putih, percikan, hit-stop |
 | `engine-jump.png` | Lompat penuh ke bukit rumput `room.wood_04`, Goblin kedua menunggu di atas |
 | `engine-debug.png` | Lapisan debug F1: badan (putih), hurtbox (hijau), hitbox aktif (merah), jangkauan aggro (biru), angka bingkai dan buffer input |
-| `boss-intro.png` | Kartu kelir Sang Penenung: siluet di layar kelir, nama dalam Cinzel, julukan dalam IM Fell |
+| `boss-intro.png` | Kartu kelir Sang Penenung: siluet di layar kelir, tiga benang terikat di tangan, tudung, dan punggung (diambil ulang 25 Des 2026, build desktop dengan `--script`) |
+| `boss-hoist.png` | Serangan Angkat: benang menarik Sang Penenung ke atas sebelum menjatuhkannya di tempat pahlawan berdiri |
+| `boss-phase3.png` | Fase 3: bola bayang beruntun ke arah pahlawan |
 | `boss-string-cut.png` | Benang pertama putus: bilah nyawa turun satu ruas, ujung atas terpental |
-| `boss-phase2.png` | Fase 2: lampu kunci lebih redup, tiga bola bayang ditembakkan ke arah pahlawan |
+| `boss-phase2.png` | Fase 2: dua bayang bermata merah menerjang pahlawan, tepi layar memerah saat terkena (diambil ulang 25 Des 2026) |
 | `boss-defeat.png` | Benang terakhir putus: wayang jatuh lepas dari tongkatnya dalam cahaya fase 3, bilah nyawa terkuras |
-| `boss-reward.png` | Setelah bos jatuh: bola cahaya berisi Lesat di lantai arena |
+| `boss-reward.png` | Tangkapan lama (24 Des 2026): bola cahaya berisi Lesat. Sejak 25 Des 2026 Lesat dimiliki sejak awal dan bos memberi kartu cerita |
 | `engine-dash.png` | Lesat di arena setelah Sang Penenung jatuh, dengan bayangan sisa (build desktop, skrip papan ketik, 1440 × 810) |
 
 ## Hub, hutan, dan simpanan

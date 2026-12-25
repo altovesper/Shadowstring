@@ -179,6 +179,67 @@
     });
   }
 
+  // The closing's play button starts the same game as the hero's.
+  document.querySelectorAll('[data-play-jump]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: reduced.matches ? 'auto' : 'smooth' });
+      var hp = document.querySelector('[data-play]');
+      if (hp) hp.click();
+    });
+  });
+
+  // ------------------------------------------------------------------- ERD
+  // Point at a table (or tab to it) to see only it, its relations and the
+  // tables at their other end.
+  var erd = document.querySelector('.erd');
+  if (erd) {
+    var edges = erd.querySelectorAll('.e[data-a]');
+    var lit = function (name) {
+      erd.querySelectorAll('.on').forEach(function (n) { n.classList.remove('on'); });
+      if (!name) { erd.classList.remove('is-focus'); return; }
+      var near = {}; near[name] = 1;
+      edges.forEach(function (e) {
+        if (e.dataset.a === name || e.dataset.b === name) { e.classList.add('on'); near[e.dataset.a] = near[e.dataset.b] = 1; }
+      });
+      erd.querySelectorAll('.b[data-t]').forEach(function (b) { if (near[b.dataset.t]) b.classList.add('on'); });
+      erd.classList.add('is-focus');
+    };
+    erd.querySelectorAll('.b[data-t]').forEach(function (b) {
+      b.addEventListener('pointerenter', function () { lit(b.dataset.t); });
+      b.addEventListener('focus', function () { lit(b.dataset.t); });
+      b.addEventListener('blur', function () { lit(null); });
+    });
+    erd.addEventListener('pointerleave', function () { lit(null); });
+  }
+
+  // ---------------------------------------------------------------- ending
+  // The screen waits dark until it is in view, then the lamp flares once and
+  // the shadows show. The button lights it again.
+  var ending = document.querySelector('[data-ending]');
+  if (ending) {
+    var light = function () {
+      ending.classList.remove('is-lit');
+      void ending.offsetWidth;   // restart the animation
+      ending.classList.remove('is-dark');
+      ending.classList.add('is-lit');
+    };
+    if (!reduced.matches && 'IntersectionObserver' in window) {
+      ending.classList.add('is-dark');
+      var eio = new IntersectionObserver(function (es) {
+        if (es[0].intersectionRatio < 0.6) return;
+        eio.disconnect();
+        setTimeout(light, 500);
+      }, { threshold: [0.6] });
+      eio.observe(ending.querySelector('.ending__screen'));
+    }
+    ending.querySelector('[data-ending-replay]').addEventListener('click', function () {
+      if (reduced.matches) return;
+      ending.classList.remove('is-lit');
+      ending.classList.add('is-dark');
+      setTimeout(light, 350);
+    });
+  }
+
   // ----------------------------------------------------------- layer viewer
   var pview = document.querySelector('[data-pview]');
   var cam = document.querySelector('[data-cam]');
@@ -195,6 +256,57 @@
     };
     cam.addEventListener('input', drawView);
     drawView();
+  }
+
+  // ------------------------------------------------------ hook point viewer
+  // The Penenung's idle frame as a shadow, with the three points the game
+  // ties its threads to. It breathes on its own until the slider is used.
+  var hookBox = document.querySelector('[data-hooks]');
+  var hookIn = document.querySelector('[data-hook-frame]');
+  var hookOut = document.querySelector('[data-hook-out]');
+  if (hookBox && hookIn && window.SS) {
+    var hc = hookBox.querySelector('canvas'), hg = hc.getContext('2d');
+    var hsil = null, hframe = 0, hauto = true, htimer = 0, hseen = false;
+    var NAMES = ['tangan', 'tudung', 'punggung'];
+    var drawHooks = function () {
+      hg.clearRect(0, 0, 120, 90);
+      if (!hsil) return;
+      hg.imageSmoothingEnabled = false;
+      // sprite region x 72..192, y 87..177: the feet pivot (132, 167) lands at (60, 80)
+      hg.drawImage(hsil, hframe * 250 + 72, 87, 120, 90, 0, 0, 120, 90);
+      var pts = SS.HEXER_IDLE[hframe];
+      // left to right on the screen, so the threads never cross
+      var order = [0, 1, 2].sort(function (a, b) { return pts[a][0] - pts[b][0]; });
+      for (var k = 0; k < 3; k++) {
+        var i = order[k], x = 60 + pts[i][0], y = 80 + pts[i][1];
+        hg.fillStyle = '#B8332E';
+        SS.line(hg, 60 + (k - 1) * 16, 0, x, y);
+        hg.fillRect(x - 1, y - 1, 3, 3);
+        hg.fillStyle = '#E0574F';
+        hg.fillRect(x, y - 1, 1, 1);
+      }
+      hookIn.value = hframe;
+      hookOut.textContent = (hframe + 1) + ' dari 8';
+      hc.setAttribute('aria-label', 'Bingkai ' + (hframe + 1) + ' dari 8: titik ikat di ' + NAMES.join(', '));
+    };
+    var tickHooks = function () {
+      if (!hauto || reduced.matches || !hseen) return;
+      hframe = (hframe + 1) % 8;
+      drawHooks();
+    };
+    hookIn.addEventListener('input', function () {
+      hauto = false;
+      hframe = parseInt(hookIn.value, 10) || 0;
+      drawHooks();
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) { hseen = en[0].isIntersecting; }).observe(hookBox);
+    } else hseen = true;
+    SS.load('assets/game/hexer-idle.png').then(function (img) {
+      hsil = SS.silhouette(img, '#0B0E1A');
+      drawHooks();
+      htimer = setInterval(tickHooks, 125);
+    }, function () {});
   }
 
   // ------------------------------------------------- palette shader preview

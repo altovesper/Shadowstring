@@ -31,8 +31,8 @@
   --f-pixel: "Silkscreen", "Courier New", monospace;
   --f-mono: "IBM Plex Mono", Consolas, monospace;
 
-  --wrap: 1200px;
-  --pad: clamp(20px, 4vw, 56px);
+  --wrap: 1680px;
+  --pad: clamp(20px, 5vw, 96px);
   --t: 180ms;
 }
 
@@ -369,17 +369,37 @@ p { margin: 0 0 1em; }
 .boss__kelir image { image-rendering: pixelated; }
 .boss__kelir line { stroke-width: 1.2; }
 .bk-str line { stroke: var(--crimson); }
+.bk-str rect { fill: var(--crimson); }
 .bk-bar line { stroke: var(--ink); stroke-width: 2; }
 .bk-bar line:first-child { stroke: var(--crimson); stroke-width: 1.2; }
+.bk-q rect, .bk-hand path { fill: var(--ink); }
+.bk-q { shape-rendering: crispEdges; }
+.bk-far { fill: var(--ink); opacity: .22; }
 .bk-bar circle { fill: none; stroke: var(--ink); stroke-width: 1.2; }
-/* the ending: the lamp lights once, and the Pahlawan's shadow has a string */
-.ending { position: relative; margin: clamp(64px, 9vw, 120px) 0 0; border: 5px solid var(--wood); border-top-width: 7px; box-shadow: inset 0 0 0 1px var(--ember-deep); }
-.ending__screen { display: block; width: 100%; height: clamp(220px, 24vw, 320px); }
+/* the ending: dark screen, the lamp flares once, and every shadow on it
+   is hanging, the Pahlawan's too */
+.ending { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin: clamp(64px, 9vw, 120px) 0 0; border: 5px solid var(--wood); border-top-width: 7px; background: var(--ink); }
+.ending__text { padding: clamp(24px, 3.4vw, 48px); align-self: center; color: var(--ash); }
+.ending__text p { max-width: 46ch; }
+.ending__title { margin: 0 0 14px; font: 400 clamp(1.4rem, 2.2vw, 1.9rem)/1.15 var(--f-display); color: var(--bone); }
+.ending__text .tool { margin-top: 10px; }
+.ending__screen { display: block; width: 100%; height: 100%; min-height: clamp(240px, 26vw, 380px); border-left: 5px solid var(--wood); }
 .ending__screen image { image-rendering: pixelated; }
-.ending__str { stroke: var(--crimson); stroke-width: 1.4; }
-.ending__text {
-  position: absolute; left: clamp(24px, 5vw, 72px); top: 50%; transform: translateY(-50%); max-width: 34ch;
-  font: italic 400 clamp(1.2rem, 1.9vw, 1.55rem)/1.45 var(--f-body); color: var(--ink);
+.ending__str line { stroke: var(--crimson); stroke-width: 1.3; }
+.ending__str rect { fill: var(--crimson); }
+.ending__str--hero line { stroke: #E5463F; stroke-width: 1.6; }
+.ending__dark { fill: #0B0E1A; opacity: 0; pointer-events: none; }
+.ending__flare { fill: #FFF3DA; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+.ending.is-dark .ending__dark { opacity: .93; }
+.ending.is-lit .ending__dark { animation: ending-dark 2.6s ease-out forwards; }
+.ending.is-lit .ending__flare { animation: ending-flare 2.6s ease-out forwards; }
+.ending.is-lit .ending__str--hero { animation: ending-hero 2.6s ease-out forwards; }
+@keyframes ending-dark { 0% { opacity: .93; } 8% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes ending-flare { 0% { opacity: 0; } 6% { opacity: .85; } 30% { opacity: .12; } 100% { opacity: 0; } }
+@keyframes ending-hero { 0%, 40% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ending.is-dark .ending__dark, .ending.is-lit .ending__dark { opacity: 0; animation: none; }
+  .ending.is-lit .ending__flare, .ending.is-lit .ending__str--hero { animation: none; }
 }
 
 /* features */
@@ -395,7 +415,8 @@ p { margin: 0 0 1em; }
 .demo-kelir { position: relative; border: 6px solid var(--ink); outline: 1px solid rgba(168, 157, 136, .55); outline-offset: 3px; }
 .demo-kelir__screen { width: 100%; height: auto; }
 .demo-kelir__screen image { image-rendering: pixelated; }
-.demo-kelir__screen line { stroke: var(--crimson); stroke-width: 1.4; }
+.demo-kelir__screen line { stroke: var(--crimson); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.dstr rect { fill: var(--crimson); }
 .dstr .down { transition: transform 420ms cubic-bezier(.3, 0, .8, .4), opacity 420ms ease; transform-box: view-box; }
 .dstr .up { transition: transform 300ms ease-out; transform-box: view-box; }
 .dstr.is-cut .down { transform: translateY(40px) rotate(8deg); opacity: 0; }
@@ -441,6 +462,49 @@ table.mini { width: 100%; margin-top: 20px; border-collapse: collapse; font-size
 .mini th { color: var(--bone); }
 .mini td { font: 400 .875rem/1.4 var(--f-mono); font-variant-numeric: tabular-nums; color: var(--ash); text-align: right; padding-left: 14px; white-space: nowrap; }
 
+/* How we made it: the combo and dash timelines, read like the attack
+   rows in content/attacks.json (one cell per tick, grouped). */
+.moves { padding: clamp(18px, 2.4vw, 30px); background: var(--ink); border: 1px solid var(--rule); }
+.moves__label { margin: 0 0 8px; font: 600 .8125rem/1.3 var(--f-display); letter-spacing: .06em; color: var(--bone); }
+.moves__label + .moves__row { margin-bottom: 6px; }
+.moves__row { display: flex; height: 22px; }
+.moves__row span { flex: var(--n) 0 0; border-right: 1px solid var(--ink); }
+.moves__names { display: flex; margin: 0 0 22px; font: 400 .8125rem/1.3 var(--f-body); color: var(--ash); }
+.moves__names span { flex: var(--n) 0 0; padding-right: 8px; }
+.t-active--big { background-color: var(--lamp); }
+.t-phase { background: repeating-linear-gradient(135deg, var(--bone) 0 3px, var(--mist) 3px 6px); }
+.t-dash { background-color: var(--crimson); }
+.t-wait { background-color: var(--night-2); }
+.t-gap { background-color: transparent; }
+.sw--phase { background: repeating-linear-gradient(135deg, var(--bone) 0 2px, var(--mist) 2px 4px); }
+
+/* The hook points over the Penenung's idle frame, drawn by site.js. */
+.hooks { background: var(--kelir); border: 1px solid var(--rule); }
+.hooks__stage { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; image-rendering: pixelated; }
+
+/* Built with OOP: four principles, each tied to the file that shows it. */
+.pillars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; border-top: 1px solid #333b5e; }
+.pillar { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 20px; padding: 26px 28px 26px 0; border-bottom: 1px solid #333b5e; }
+.pillar:nth-child(even) { padding-left: 28px; padding-right: 0; border-left: 1px solid #333b5e; }
+.pillar dt { font: 600 1.125rem/1.3 var(--f-display); color: var(--bone); }
+.pillar dd { margin: 0; }
+.pillar dd p { margin: 0 0 10px; color: var(--ash); }
+.pillar__file { font-size: .875rem; }
+.grow { margin-top: clamp(48px, 6vw, 80px); }
+.grow .h-small { margin-bottom: 16px; }
+.grow__table { width: 100%; }
+.grow__table th[scope="row"] { color: var(--bone); font-weight: 400; }
+.spec.grow__table td, .spec.grow__table th, .spec.grow__table thead th:not(:first-child) { vertical-align: top; text-align: left; padding: 12px 24px 12px 0; }
+.spec.grow__table td { font: 400 1rem/1.45 var(--f-body); white-space: normal; }
+.grow__table td code { font-size: .8125rem; }
+.grow__table th[scope="row"] { width: 26%; }
+.made { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 4vw, 64px); margin-top: clamp(64px, 9vw, 120px); align-items: start; }
+.made .panel { background: var(--ink); }
+.made .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.made .figures div:nth-child(4) { padding-left: 0; border-left: 0; }
+.made .figures div:nth-child(n+4) { border-top: 1px solid var(--rule); }
+.panel--rules { margin-top: clamp(40px, 5vw, 64px); }
+
 /* build: behind the screen. The section opens with the back of the kelir,
    lamp glowing through the cloth, then everything sits on the darker night. */
 .build { position: relative; background: var(--night); padding-top: clamp(120px, 14vw, 190px); }
@@ -474,11 +538,11 @@ table.mini { width: 100%; margin-top: 20px; border-collapse: collapse; font-size
 .dg .z__sub { fill: var(--mist); font-size: 11px; }
 .dg .b__body { fill: var(--night); stroke: var(--mist); stroke-width: 1; }
 .dg .b__head { fill: var(--night-2); stroke: var(--mist); stroke-width: 1; }
-.dg .b__name { fill: var(--bone); font-size: 13px; font-weight: 500; }
+.dg .b__name { fill: var(--bone); font-size: 13.5px; font-weight: 500; }
 .dg .b--abs .b__name { font-style: italic; }
 .dg .b--val .b__head { fill: var(--night); }
 .dg .b__note { fill: var(--mist); font-size: 10px; }
-.dg .b__row { fill: var(--ash); font-size: 11.5px; }
+.dg .b__row { fill: var(--ash); font-size: 12px; }
 .dg .b__row--pk, .dg .b__row--pkfk { fill: var(--bone); }
 .dg .b__row--x { fill: var(--bone); }
 .dg .b__row--m { fill: var(--ember); }
@@ -492,6 +556,23 @@ table.mini { width: 100%; margin-top: 20px; border-collapse: collapse; font-size
 .dg .mk { fill: none; stroke: var(--ash); stroke-width: 1.2; }
 .dg .mk--fill { fill: var(--ash); }
 .dg .mk--hollow { fill: var(--night); }
+/* ERD: each table carries its domain's colour on the head, and hovering or
+   focusing one lights its relations and dims the rest */
+.erd { --d-world: #7FAE8E; --d-actor: #D9B45A; --d-combat: #E0574F; --d-boss: #F0A04B; --d-save: #A89D88; }
+.erd .b--world { --d: var(--d-world); } .erd .b--actor { --d: var(--d-actor); } .erd .b--combat { --d: var(--d-combat); }
+.erd .b--boss { --d: var(--d-boss); } .erd .b--save { --d: var(--d-save); }
+.erd .b__dom { fill: var(--d); stroke: none; }
+.erd .b { cursor: default; outline: none; transition: opacity var(--t) ease; }
+.erd .b:focus-visible .b__body { stroke: var(--ember); stroke-width: 2; }
+.erd .e { transition: opacity var(--t) ease, stroke var(--t) ease; }
+.erd.is-focus .b:not(.on) { opacity: .28; }
+.erd.is-focus .e:not(.on), .erd.is-focus .e__label { opacity: .15; }
+.erd .b.on .b__body, .erd .b.on .b__head { stroke: var(--d); }
+.erd .e.on { stroke: var(--bone); stroke-width: 1.6; }
+.erd-dom { margin: 0 0 12px; }
+.dm { display: inline-block; width: 10px; height: 10px; margin: 0 6px 0 14px; vertical-align: -1px; }
+.dm:first-child { margin-left: 0; }
+.dm--world { background: #7FAE8E; } .dm--actor { background: #D9B45A; } .dm--combat { background: #E0574F; } .dm--boss { background: #F0A04B; } .dm--save { background: #A89D88; }
 .diagram__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 12px 0 0; font: 400 .75rem/1.4 var(--f-mono); color: var(--ash); }
 .lg { display: inline-block; margin-left: 10px; }
 .lg:first-child { margin-left: 0; }
@@ -540,49 +621,43 @@ table.mini { width: 100%; margin-top: 20px; border-collapse: collapse; font-size
 .credits__table td { color: var(--ash); }
 .credits__table td:nth-child(3) { font: 400 .8125rem var(--f-mono); white-space: nowrap; }
 
-/* closing: the last lit screen, with the emblem as a shadow on it */
-.closing { padding: clamp(80px, 11vw, 150px) 0 clamp(72px, 9vw, 120px); }
-.closing__screen {
-  position: relative; display: grid; grid-template-columns: minmax(140px, 4fr) minmax(0, 8fr); gap: clamp(24px, 4vw, 64px); align-items: center;
-  --pt: clamp(40px, 6vw, 80px);
-  padding: var(--pt) clamp(24px, 6vw, 88px) clamp(40px, 6vw, 72px);
-  background: radial-gradient(ellipse 85% 120% at 55% 40%, var(--lamp) 0%, var(--ember) 52%, var(--ember-deep) 92%, #26110C 100%);
-  border: 6px solid var(--wood); border-top-width: 9px; box-shadow: inset 0 0 0 1px var(--ember-deep);
-  color: var(--ink);
-}
-.closing__screen::before {
-  content: ""; position: absolute; left: -18px; right: -18px; top: -17px; height: 5px;
-  background: var(--wood); border-bottom: 1px solid var(--ember-deep);
-}
-/* the Penenung's shadow, hanging from the top edge of the screen */
-.closing__shadow { align-self: start; justify-self: center; width: min(100%, 176px); height: auto; margin-top: calc(-1 * var(--pt)); overflow: visible; }
-.closing__shadow image { image-rendering: pixelated; opacity: .88; }
-.closing__str line { stroke: var(--crimson); stroke-width: .7; }
-.closing__text h2 { margin-bottom: 18px; color: var(--ink); }
-.closing__text p { max-width: 54ch; color: #2a130c; font-size: 1.1875rem; }
-.closing__actions { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin-top: 26px; }
-.btn-ink {
+/* closing: tancep kayon. The show ends the way a wayang night does, with
+   the gunungan planted in the middle of the screen, its stick in the trunk. */
+.closing { padding: clamp(80px, 11vw, 150px) 0 clamp(72px, 9vw, 120px); border-top: 1px solid var(--rule); }
+.closing__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 112px); align-items: center; }
+.closing__screen { margin: 0; justify-self: center; width: min(100%, 360px); }
+.closing__screen svg { display: block; width: 100%; height: auto; border: 6px solid var(--wood); border-bottom: 0; }
+.closing__screen figcaption { margin-top: 14px; font-style: italic; font-size: 1rem; color: var(--ash); max-width: 36ch; }
+.kayon__shape, .kayon__gapit { fill: var(--ink); }
+.gedebog rect { fill: #4a3a22; }
+.gedebog path { stroke: #2f2414; stroke-width: 1.4; fill: none; }
+.closing__mark { display: inline-block; margin-bottom: 22px; }
+.closing__mark img { display: block; width: 72px; height: auto; }
+.closing__text h2 { margin-bottom: 18px; }
+.closing__text p { max-width: 52ch; color: var(--ash); font-size: 1.1875rem; }
+.closing__actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 28px; }
+.btn-line {
   display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px;
-  background: var(--ink); color: var(--bone); text-decoration: none;
+  border: 1px solid var(--bone-shade); color: var(--bone); text-decoration: none;
   font: 400 .8125rem/1 var(--f-pixel); letter-spacing: .08em; text-transform: uppercase;
-  transition: background-color var(--t) ease, color var(--t) ease;
+  transition: border-color var(--t) ease, color var(--t) ease;
 }
-.btn-ink:hover { background: #2a130c; color: var(--lamp); }
-.closing__link {
-  font: 400 .8125rem/1 var(--f-pixel); letter-spacing: .06em; text-transform: uppercase;
-  color: var(--ink); text-decoration: underline; text-decoration-color: rgba(11, 14, 26, .5); text-underline-offset: 6px; padding: 12px 0;
-}
-.closing__screen :focus-visible { outline-color: var(--ink); }
-.closing__scripta { position: absolute; right: 18px; bottom: 18px; display: grid; place-items: center; width: 72px; height: 72px; background: var(--ink); }
-.closing__scripta img { width: 50px; height: auto; }
+.btn-line:hover { border-color: var(--ember); color: var(--ember); }
 
-.foot { padding: 28px 0 36px; border-top: 5px solid var(--wood); box-shadow: inset 0 1px 0 rgba(122, 50, 26, .6); }
-.foot__grid { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-.foot__grid p { margin: 0; font-size: .9375rem; color: var(--ash); }
+.foot { padding: clamp(48px, 6vw, 72px) 0 32px; border-top: 5px solid var(--wood); background: #080a13; }
+.foot__grid { display: grid; grid-template-columns: minmax(0, 4fr) repeat(3, minmax(0, 2fr)); gap: clamp(24px, 4vw, 64px); }
+.foot__name { margin: 0 0 10px; font: 400 1.25rem/1.2 var(--f-display); color: var(--bone); }
+.foot__brand p:not(.foot__name) { margin: 0; max-width: 40ch; color: var(--ash); font-size: 1rem; }
+.foot__col { display: flex; flex-direction: column; gap: 10px; }
+.foot__head { margin: 0 0 4px; font: 400 .6875rem/1 var(--f-pixel); letter-spacing: .08em; text-transform: uppercase; color: var(--mist); }
+.foot__col a { color: var(--bone); text-decoration: none; font-size: 1rem; }
+.foot__col a:hover { color: var(--ember); }
+.foot__end { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: clamp(40px, 5vw, 56px); padding-top: 20px; border-top: 1px solid var(--rule); }
+.foot__end p { margin: 0; flex: 1; font-size: .9375rem; color: var(--mist); }
 .foot__scripta { display: flex; align-items: center; gap: 10px; color: var(--bone); text-decoration: none; font: 400 .75rem var(--f-pixel); }
-.foot__nav { display: flex; gap: 20px; }
-.foot__nav a { font: 400 .75rem var(--f-pixel); color: var(--bone); text-decoration: none; }
-.foot__nav a:hover { color: var(--ember); }
+.foot__scripta img { width: 32px; height: auto; }
+.foot__top { font: 400 .75rem var(--f-pixel); color: var(--bone); text-decoration: none; }
+.foot__top:hover, .foot__scripta:hover { color: var(--ember); }
 
 /* ================================================================ widths */
 /* Portrait screens: the scene fills the top half, the copy sits under it
@@ -625,13 +700,19 @@ table.mini { width: 100%; margin-top: 20px; border-collapse: collapse; font-size
   .feature--flip .feature__visual { order: 0; }
   .boss-row { grid-template-columns: 1fr; max-width: 520px; padding-top: 0; gap: 48px; }
   .boss-row__beam, .boss--plan::before { display: none; }
-  .ending__text { position: static; transform: none; max-width: none; padding: 22px 22px 26px; background: var(--ink); color: var(--bone); }
-  .split { grid-template-columns: minmax(0, 1fr); }
+  .ending { grid-template-columns: 1fr; }
+  .ending__screen { border-left: 0; border-top: 5px solid var(--wood); grid-row: 1; min-height: 220px; }
+  .split, .made, .pillars { grid-template-columns: minmax(0, 1fr); }
+  .pillar, .pillar:nth-child(even) { padding-left: 0; padding-right: 0; border-left: 0; }
   .rules td { padding: 8px 0; overflow-wrap: anywhere; }
   .chain { grid-template-columns: 1fr; }
   .chain li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); margin-top: 20px; }
-  .closing__screen { grid-template-columns: 1fr; padding-bottom: 110px; }
-  .closing__shadow { width: 104px; justify-self: start; }
+  .closing__grid { grid-template-columns: 1fr; }
+  .closing__screen { justify-self: start; width: min(100%, 260px); }
+  .foot__grid { grid-template-columns: 1fr 1fr; }
+  .foot__brand { grid-column: 1 / -1; }
+  .foot__end { justify-content: space-between; }
+  .foot__end p { flex: 1 1 100%; order: 3; }
 }
 @media (max-width: 640px) {
   .top__nav a:not([href^="#kisah"]):not([href^="#dunia"]) { display: none; }
@@ -647,6 +728,11 @@ table.mini { width: 100%; margin-top: 20px; border-collapse: collapse; font-size
   .demo-ctl { flex-direction: column; align-items: flex-start; }
   .pager { flex-direction: column; align-items: flex-start; }
   .layers li { grid-template-columns: minmax(0, 8em) minmax(0, 1fr) 3em; }
+  .pillar { grid-template-columns: 1fr; gap: 8px; }
+  .grow__table thead { display: none; }
+  .grow__table tr { display: grid; padding: 10px 0; }
+  .spec.grow__table td, .spec.grow__table th, .spec.grow__table th[scope="row"] { display: block; width: auto; height: auto; padding: 2px 0; border: 0; }
+  .spec.grow__table th[scope="row"] { margin-bottom: 4px; }
 }
 
 /* ================================================================ motion */

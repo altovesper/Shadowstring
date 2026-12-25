@@ -12,6 +12,7 @@
 #include "core/Settings.hpp"
 #include "data/ContentDb.hpp"
 #include "entities/Boss.hpp"
+#include "entities/HexerHooks.hpp"
 #include "entities/Player.hpp"
 #include "factories/SpriteLibrary.hpp"
 #include "render/SpriteShader.hpp"
@@ -202,10 +203,17 @@ void WorldScene::drawKelir(int x, int y, float alpha, const AnimClip* figure, in
     DrawTexturePro(*figure->texture, src, dst, {0, 0}, 0.0f, Color{255, 255, 255, static_cast<unsigned char>(alpha * 245.0f)});
     shader.reset();
     shader.end();
-    for (int i = 0; i < strings; ++i) {
-        float hx = feet.x + static_cast<float>(i - 1) * 13.0f;
-        float hy = feet.y - 70.0f - static_cast<float>(i == 1 ? 18 : 0);
-        DrawLineV({hx + static_cast<float>(i - 1) * 6.0f, static_cast<float>(y)}, {hx, hy}, rgba(palette::Crimson, alpha * 0.9f));
+    // The strings end where they do in the fight: the Penenung's own hook
+    // table for this idle frame (back, hood, hand), mirrored with the art.
+    const auto& hooks = hexer_hooks::kTable[0][static_cast<std::size_t>(std::clamp(frame, 0, hexer_hooks::kMaxFrames - 1))];
+    for (int i = 0; i < std::min(strings, 3); ++i) {
+        // Mirrored art puts the hand on the left: keep the strings from crossing.
+        const hexer_hooks::Point& p = hooks[static_cast<std::size_t>(flip ? 2 - i : i)];
+        float hx = feet.x + (flip ? -p.x : p.x);
+        float hy = feet.y + p.y;
+        float top = feet.x + static_cast<float>(i - 1) * 22.0f;
+        DrawLineV({top, static_cast<float>(y)}, {hx, hy}, rgba(palette::Crimson, alpha * 0.9f));
+        DrawRectangle(static_cast<int>(std::round(hx)) - 1, static_cast<int>(std::round(hy)) - 1, 3, 3, rgba(palette::Crimson, alpha));
     }
 }
 
