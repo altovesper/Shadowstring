@@ -31,6 +31,13 @@
   };
   // frame size and frame count per sheet
   var SHEET = { hero: [180, 11], run: [180, 8], hexer: [250, 8], warden: [140, 10], worm: [90, 9], eye: [150, 8] };
+  // Where a single string ties on, in sheet pixels of frame 0: the top of
+  // the head (the hood for the Penenung, not the flame on its staff).
+  var HEAD = { hero: [78, 63], hexer: [124, 115], warden: [64, 44], worm: [56, 17], eye: [78, 61] };
+  // The Penenung's three hooks, relative to its feet as fig() draws it
+  // mirrored: hand on the staff, top of the hood, back of the robe.
+  var PEN = [[-18, -38], [1, -52], [14, -30]];
+  function knot(x, y) { ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
 
   function makeSword() {
     // the hung blade from the logo, as a cut-out: ring, grip, guard, blade
@@ -157,10 +164,12 @@
       // the puppet below, dancing on three threads
       var feetY = barY + S.h * 0.55 + bob * 3;
       var fx = px + Math.sin(t * 1.4) * 5;
-      var hk = [[-22, -64], [-3, -90], [24, -60]];
       var tops = [[ends[0], ends[1]], [px, barY + 4], [ends[2], ends[3]]];
       ctx.fillStyle = INK;
-      for (var i = 0; i < 3; i++) SS.line(ctx, tops[i][0], tops[i][1], fx + hk[i][0], feetY + hk[i][1]);
+      for (var i = 0; i < 3; i++) {
+        SS.line(ctx, tops[i][0], tops[i][1], fx + PEN[i][0], feetY + PEN[i][1]);
+        knot(fx + PEN[i][0], feetY + PEN[i][1]);
+      }
       fig('hexer', Math.floor(t * 8), fx, feetY, { flip: true, foot: 167, blur: blur, scale: 1 + blur * 0.05 });
     }
 
@@ -204,8 +213,10 @@
         var mx = u(ux), my = cm[2] + Math.sin(t * 3 + m * 1.9) * 4 - Math.abs(Math.sin(t * 2.4 + m)) * 5;
         ctx.fillStyle = '#B8332E';
         var sc = Math.max(1, Math.round(cm[6] * pk));
-        var hookY = my - (cm[3] - SHEET[cm[0]][0] * 0.3) * sc;
-        SS.line(ctx, mx + Math.sin(t + m) * 3, S.y0 - 2, mx, hookY);
+        var hd = HEAD[cm[0]], half = SHEET[cm[0]][0] / 2;
+        var hookX = mx + (cm[4] ? -1 : 1) * (hd[0] - half) * sc, hookY = my + (hd[1] - cm[3]) * sc;
+        SS.line(ctx, hookX + Math.sin(t + m) * 3, S.y0 - 2, hookX, hookY);
+        knot(hookX, hookY);
         fig(cm[0], Math.floor(t * cm[5]) + m, mx, my, { flip: cm[4], foot: cm[3], scale: sc });
       }
     }
@@ -226,8 +237,11 @@
     if (P > 6.1) {
       var ex = u(0.8), ey = floor - S.h * 0.16 + fore * S.h * 0.8 + bob * 3;
       ctx.fillStyle = '#B8332E';
-      var fk = [[-22, -64], [-3, -90], [24, -60]];
-      for (var fh = 0; fh < 3; fh++) SS.line(ctx, ex + fk[fh][0] * 1.25 + (fh - 1) * 6, S.y0 - 2, ex + fk[fh][0] * 1.25, ey + fk[fh][1] * 1.25);
+      for (var fh = 0; fh < 3; fh++) {
+        var kx2 = ex + PEN[fh][0] * 1.25, ky2 = ey + PEN[fh][1] * 1.25;
+        SS.line(ctx, kx2 + (fh - 1) * 6, S.y0 - 2, kx2, ky2);
+        knot(kx2, ky2);
+      }
       fig('hexer', Math.floor(t * 8), ex, ey, { flip: true, foot: 167, blur: 1.6, scale: 1.25, alpha: 0.85 });
     }
 

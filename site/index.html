@@ -26,7 +26,7 @@
   <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/fell-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/site.css?v=7">
+  <link rel="stylesheet" href="css/site.css?v=8">
 </head>
 <body>
 <a class="skip" href="#kisah">Lompat ke isi</a>
@@ -42,6 +42,12 @@
        swinging strings, the Pahlawan by the fire. Drawn at 270 px tall, the
        game's own pixel scale. Not a video. -->
   <canvas class="hero__stage" data-stage aria-hidden="true"></canvas>
+  <!-- Shown until the scene is ready: the blencong, the oil lamp that lights
+       a shadow play, hangs on its cord and is being lit. -->
+  <div class="hero__wait" aria-hidden="true">
+    <svg width="64" height="250" viewBox="0 0 64 250"><path d="M32 0v232" stroke="#b8332e" stroke-width="2"/><path d="M14 238h36l-6 12H20z" fill="#7a321a"/><path d="M20 232h24v6H20z" fill="#f0a04b"/><path class="hero__flame" d="M32 204c-7 10-9 18-4 24 2 3 6 3 8 0 5-6 3-14-4-24z" fill="#f0a04b"/><path class="hero__flame" d="M32 214c-3 5-4 9-2 12 1 1 3 1 4 0 2-3 1-7-2-12z" fill="#ffd9a0"/></svg>
+    <span>Menyalakan blencong</span>
+  </div>
   <div class="hero__shade" aria-hidden="true"></div>
 
   <header class="top">
@@ -573,8 +579,8 @@
 </footer>
 
 <script src="js/px.js?v=2" defer></script>
-<script src="js/stage.js?v=3" defer></script>
-<script src="js/show.js?v=2" defer></script>
+<script src="js/stage.js?v=4" defer></script>
+<script src="js/show.js?v=3" defer></script>
 <script src="js/site.js?v=6" defer></script>
 </body>
 </html>

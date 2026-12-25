@@ -20,8 +20,10 @@
   var FOG = [0.34, 0.24, 0.15, 0.07, 0];
   var MIST = 'rgb(98,105,129)';
   var SHADOW = '#2a130c';
-  // Penenung hooks, relative to its feet (the sprite is mirrored to face left)
-  var HOOKS = [[-22, -64], [-3, -90], [24, -60]];
+  // Penenung hooks, relative to its feet (the sprite is mirrored to face
+  // left), measured on the sprite so every string ends on the body: the hand
+  // on the staff, the top of the hood, the back of the robe.
+  var HOOKS = [[-7, -38], [12, -52], [25, -30]];
 
   var img = null, sil = {}, handSprite = null, front = null, fog = null;
   var W = 480, H = 270, G = 246, LB = 270, portrait = false;
@@ -313,7 +315,12 @@
     ctx.drawImage(handSprite, Math.round(bpx) - handSprite.ox, Math.round(bp.y) - handSprite.oy);
     // strings: crimson, the lit side one shade brighter
     ctx.fillStyle = '#B8332E';
-    for (var q = 0; q < 3; q++) ropes[q].draw(ctx, Math.round(-c * 0.92), 0);
+    for (var q = 0; q < 3; q++) {
+      var rq = ropes[q], en = rq.n - 1;
+      rq.draw(ctx, Math.round(-c * 0.92), 0);
+      // the knot where the string is tied on
+      ctx.fillRect(Math.round(rq.x[en] - c * 0.92) - 1, Math.round(rq.y[en]) - 1, 2, 2);
+    }
 
     // the Penenung, backlit by the screen
     puppet(img.hexer, xf, bx, by);
