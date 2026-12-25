@@ -197,6 +197,57 @@
     drawView();
   }
 
+  // ------------------------------------------------------ hook point viewer
+  // The Penenung's idle frame as a shadow, with the three points the game
+  // ties its threads to. It breathes on its own until the slider is used.
+  var hookBox = document.querySelector('[data-hooks]');
+  var hookIn = document.querySelector('[data-hook-frame]');
+  var hookOut = document.querySelector('[data-hook-out]');
+  if (hookBox && hookIn && window.SS) {
+    var hc = hookBox.querySelector('canvas'), hg = hc.getContext('2d');
+    var hsil = null, hframe = 0, hauto = true, htimer = 0, hseen = false;
+    var NAMES = ['tangan', 'tudung', 'punggung'];
+    var drawHooks = function () {
+      hg.clearRect(0, 0, 120, 90);
+      if (!hsil) return;
+      hg.imageSmoothingEnabled = false;
+      // sprite region x 72..192, y 87..177: the feet pivot (132, 167) lands at (60, 80)
+      hg.drawImage(hsil, hframe * 250 + 72, 87, 120, 90, 0, 0, 120, 90);
+      var pts = SS.HEXER_IDLE[hframe];
+      // left to right on the screen, so the threads never cross
+      var order = [0, 1, 2].sort(function (a, b) { return pts[a][0] - pts[b][0]; });
+      for (var k = 0; k < 3; k++) {
+        var i = order[k], x = 60 + pts[i][0], y = 80 + pts[i][1];
+        hg.fillStyle = '#B8332E';
+        SS.line(hg, 60 + (k - 1) * 16, 0, x, y);
+        hg.fillRect(x - 1, y - 1, 3, 3);
+        hg.fillStyle = '#E0574F';
+        hg.fillRect(x, y - 1, 1, 1);
+      }
+      hookIn.value = hframe;
+      hookOut.textContent = (hframe + 1) + ' dari 8';
+      hc.setAttribute('aria-label', 'Bingkai ' + (hframe + 1) + ' dari 8: titik ikat di ' + NAMES.join(', '));
+    };
+    var tickHooks = function () {
+      if (!hauto || reduced.matches || !hseen) return;
+      hframe = (hframe + 1) % 8;
+      drawHooks();
+    };
+    hookIn.addEventListener('input', function () {
+      hauto = false;
+      hframe = parseInt(hookIn.value, 10) || 0;
+      drawHooks();
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) { hseen = en[0].isIntersecting; }).observe(hookBox);
+    } else hseen = true;
+    SS.load('assets/game/hexer-idle.png').then(function (img) {
+      hsil = SS.silhouette(img, '#0B0E1A');
+      drawHooks();
+      htimer = setInterval(tickHooks, 125);
+    }, function () {});
+  }
+
   // ------------------------------------------------- palette shader preview
   // The game turns every pixel into one of 8 brightness levels and maps the
   // level to the area's colour (docs/ART_DIRECTION.md 2.2). The same is done

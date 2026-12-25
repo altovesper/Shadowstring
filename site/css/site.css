@@ -31,8 +31,8 @@
   --f-pixel: "Silkscreen", "Courier New", monospace;
   --f-mono: "IBM Plex Mono", Consolas, monospace;
 
-  --wrap: 1200px;
-  --pad: clamp(20px, 4vw, 56px);
+  --wrap: 1680px;
+  --pad: clamp(20px, 5vw, 96px);
   --t: 180ms;
 }
 
@@ -441,6 +441,49 @@ table.mini { width: 100%; margin-top: 20px; border-collapse: collapse; font-size
 .mini th { color: var(--bone); }
 .mini td { font: 400 .875rem/1.4 var(--f-mono); font-variant-numeric: tabular-nums; color: var(--ash); text-align: right; padding-left: 14px; white-space: nowrap; }
 
+/* How we made it: the combo and dash timelines, read like the attack
+   rows in content/attacks.json (one cell per tick, grouped). */
+.moves { padding: clamp(18px, 2.4vw, 30px); background: var(--ink); border: 1px solid var(--rule); }
+.moves__label { margin: 0 0 8px; font: 600 .8125rem/1.3 var(--f-display); letter-spacing: .06em; color: var(--bone); }
+.moves__label + .moves__row { margin-bottom: 6px; }
+.moves__row { display: flex; height: 22px; }
+.moves__row span { flex: var(--n) 0 0; border-right: 1px solid var(--ink); }
+.moves__names { display: flex; margin: 0 0 22px; font: 400 .8125rem/1.3 var(--f-body); color: var(--ash); }
+.moves__names span { flex: var(--n) 0 0; padding-right: 8px; }
+.t-active--big { background-color: var(--lamp); }
+.t-phase { background: repeating-linear-gradient(135deg, var(--bone) 0 3px, var(--mist) 3px 6px); }
+.t-dash { background-color: var(--crimson); }
+.t-wait { background-color: var(--night-2); }
+.t-gap { background-color: transparent; }
+.sw--phase { background: repeating-linear-gradient(135deg, var(--bone) 0 2px, var(--mist) 2px 4px); }
+
+/* The hook points over the Penenung's idle frame, drawn by site.js. */
+.hooks { background: var(--kelir); border: 1px solid var(--rule); }
+.hooks__stage { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; image-rendering: pixelated; }
+
+/* Built with OOP: four principles, each tied to the file that shows it. */
+.pillars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; border-top: 1px solid #333b5e; }
+.pillar { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 20px; padding: 26px 28px 26px 0; border-bottom: 1px solid #333b5e; }
+.pillar:nth-child(even) { padding-left: 28px; padding-right: 0; border-left: 1px solid #333b5e; }
+.pillar dt { font: 600 1.125rem/1.3 var(--f-display); color: var(--bone); }
+.pillar dd { margin: 0; }
+.pillar dd p { margin: 0 0 10px; color: var(--ash); }
+.pillar__file { font-size: .875rem; }
+.grow { margin-top: clamp(48px, 6vw, 80px); }
+.grow .h-small { margin-bottom: 16px; }
+.grow__table { width: 100%; }
+.grow__table th[scope="row"] { color: var(--bone); font-weight: 400; }
+.spec.grow__table td, .spec.grow__table th, .spec.grow__table thead th:not(:first-child) { vertical-align: top; text-align: left; padding: 12px 24px 12px 0; }
+.spec.grow__table td { font: 400 1rem/1.45 var(--f-body); white-space: normal; }
+.grow__table td code { font-size: .8125rem; }
+.grow__table th[scope="row"] { width: 26%; }
+.made { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 4vw, 64px); margin-top: clamp(64px, 9vw, 120px); align-items: start; }
+.made .panel { background: var(--ink); }
+.made .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.made .figures div:nth-child(4) { padding-left: 0; border-left: 0; }
+.made .figures div:nth-child(n+4) { border-top: 1px solid var(--rule); }
+.panel--rules { margin-top: clamp(40px, 5vw, 64px); }
+
 /* build: behind the screen. The section opens with the back of the kelir,
    lamp glowing through the cloth, then everything sits on the darker night. */
 .build { position: relative; background: var(--night); padding-top: clamp(120px, 14vw, 190px); }
@@ -626,7 +669,8 @@ table.mini { width: 100%; margin-top: 20px; border-collapse: collapse; font-size
   .boss-row { grid-template-columns: 1fr; max-width: 520px; padding-top: 0; gap: 48px; }
   .boss-row__beam, .boss--plan::before { display: none; }
   .ending__text { position: static; transform: none; max-width: none; padding: 22px 22px 26px; background: var(--ink); color: var(--bone); }
-  .split { grid-template-columns: minmax(0, 1fr); }
+  .split, .made, .pillars { grid-template-columns: minmax(0, 1fr); }
+  .pillar, .pillar:nth-child(even) { padding-left: 0; padding-right: 0; border-left: 0; }
   .rules td { padding: 8px 0; overflow-wrap: anywhere; }
   .chain { grid-template-columns: 1fr; }
   .chain li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); margin-top: 20px; }
@@ -647,6 +691,11 @@ table.mini { width: 100%; margin-top: 20px; border-collapse: collapse; font-size
   .demo-ctl { flex-direction: column; align-items: flex-start; }
   .pager { flex-direction: column; align-items: flex-start; }
   .layers li { grid-template-columns: minmax(0, 8em) minmax(0, 1fr) 3em; }
+  .pillar { grid-template-columns: 1fr; gap: 8px; }
+  .grow__table thead { display: none; }
+  .grow__table tr { display: grid; padding: 10px 0; }
+  .spec.grow__table td, .spec.grow__table th, .spec.grow__table th[scope="row"] { display: block; width: auto; height: auto; padding: 2px 0; border: 0; }
+  .spec.grow__table th[scope="row"] { margin-bottom: 4px; }
 }
 
 /* ================================================================ motion */
