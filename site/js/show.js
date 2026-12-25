@@ -34,9 +34,8 @@
   // Where a single string ties on, in sheet pixels of frame 0: the top of
   // the head (the hood for the Penenung, not the flame on its staff).
   var HEAD = { hero: [78, 63], hexer: [124, 115], warden: [64, 44], worm: [56, 17], eye: [78, 61] };
-  // The Penenung's three hooks, relative to its feet as fig() draws it
-  // mirrored: hand on the staff, top of the hood, back of the robe.
-  var PEN = [[-18, -38], [1, -52], [14, -30]];
+  // The Penenung's three hooks come from SS.hexerHook (the game's table);
+  // fig() draws the sheet centred, so the sheet x at the feet is 125.
   function knot(x, y) { ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
 
   function makeSword() {
@@ -166,11 +165,13 @@
       var fx = px + Math.sin(t * 1.4) * 5;
       var tops = [[ends[0], ends[1]], [px, barY + 4], [ends[2], ends[3]]];
       ctx.fillStyle = INK;
+      var pf = Math.floor(t * 8);
       for (var i = 0; i < 3; i++) {
-        SS.line(ctx, tops[i][0], tops[i][1], fx + PEN[i][0], feetY + PEN[i][1]);
-        knot(fx + PEN[i][0], feetY + PEN[i][1]);
+        var pk = SS.hexerHook(pf, i, 125);
+        SS.line(ctx, tops[i][0], tops[i][1], fx + pk[0], feetY + pk[1]);
+        knot(fx + pk[0], feetY + pk[1]);
       }
-      fig('hexer', Math.floor(t * 8), fx, feetY, { flip: true, foot: 167, blur: blur, scale: 1 + blur * 0.05 });
+      fig('hexer', pf, fx, feetY, { flip: true, foot: 167, blur: blur, scale: 1 + blur * 0.05 });
     }
 
     // scene 3: the lamp goes out; strings come down looking for a back
@@ -237,12 +238,14 @@
     if (P > 6.1) {
       var ex = u(0.8), ey = floor - S.h * 0.16 + fore * S.h * 0.8 + bob * 3;
       ctx.fillStyle = '#B8332E';
+      var ef = Math.floor(t * 8);
       for (var fh = 0; fh < 3; fh++) {
-        var kx2 = ex + PEN[fh][0] * 1.25, ky2 = ey + PEN[fh][1] * 1.25;
+        var ek = SS.hexerHook(ef, fh, 125);
+        var kx2 = ex + ek[0] * 1.25, ky2 = ey + ek[1] * 1.25;
         SS.line(ctx, kx2 + (fh - 1) * 6, S.y0 - 2, kx2, ky2);
         knot(kx2, ky2);
       }
-      fig('hexer', Math.floor(t * 8), ex, ey, { flip: true, foot: 167, blur: 1.6, scale: 1.25, alpha: 0.85 });
+      fig('hexer', ef, ex, ey, { flip: true, foot: 167, blur: 1.6, scale: 1.25, alpha: 0.85 });
     }
 
     // scene 0: the audience in front of the screen

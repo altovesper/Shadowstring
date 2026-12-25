@@ -371,7 +371,25 @@
     g.fillRect(x - 2, y - 1, 1, 3); g.fillRect(x + 2, y - 1, 1, 3);
   }
 
+  // The Penenung's hooks for each idle frame, copied from the game's
+  // src/entities/HexerHooks.hpp (made by tools/derive_boss_hooks.py from
+  // the sprite sheet), so the page ties the threads where the game does:
+  // [hand, hood, back], sprite pixels from the feet pivot (132, 167),
+  // facing right. hexerHook() mirrors them for a puppet facing left that
+  // is drawn with its sheet x `drawX` at the feet.
+  var HEXER_IDLE = [
+    [[10,-34],[-8,-51],[-16,-43]], [[10,-34],[-8,-50],[-16,-42]],
+    [[10,-34],[-8,-49],[-16,-41]], [[10,-34],[-8,-49],[-16,-41]],
+    [[10,-34],[-8,-49],[-16,-41]], [[10,-34],[-8,-50],[-16,-42]],
+    [[10,-34],[-8,-51],[-16,-43]], [[10,-34],[-8,-51],[-16,-43]]
+  ];
+  function hexerHook(frame, i, drawX) {
+    var p = HEXER_IDLE[((frame % 8) + 8) % 8][i];
+    return [drawX - 132 - p[0], p[1]];
+  }
+
   window.SS = {
+    hexerHook: hexerHook, HEXER_IDLE: HEXER_IDLE,
     load: load, loadAll: loadAll, canvas: canvas, silhouette: silhouette, rng: rng,
     line: line, polyline: polyline, kf: kf, flicker: flicker,
     Rope: Rope, Fire: Fire, flame: flame, Embers: Embers, hand: hand, bar: bar, ring: ring

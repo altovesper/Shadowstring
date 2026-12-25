@@ -20,10 +20,8 @@
   var FOG = [0.34, 0.24, 0.15, 0.07, 0];
   var MIST = 'rgb(98,105,129)';
   var SHADOW = '#2a130c';
-  // Penenung hooks, relative to its feet (the sprite is mirrored to face
-  // left), measured on the sprite so every string ends on the body: the hand
-  // on the staff, the top of the hood, the back of the robe.
-  var HOOKS = [[-7, -38], [12, -52], [25, -30]];
+  // Penenung hooks come from SS.hexerHook: the game's own table, per frame,
+  // so each string ends on the hand, the hood and the back as it breathes.
 
   var img = null, sil = {}, handSprite = null, front = null, fog = null;
   var W = 480, H = 270, G = 246, LB = 270, portrait = false;
@@ -140,8 +138,9 @@
     var ends = SS.bar({ fillRect: function () {} }, bp.x, bp.y, 30, bp.tilt);
     var tops = [[ends[0], ends[1]], [bp.x, bp.y + 4], [ends[2], ends[3]]];
     var wind = Math.sin(t * 0.9) * 6;
+    var frame = Math.floor(t * 8) % 8;
     for (var i = 0; i < 3; i++) {
-      var hk = HOOKS[i];
+      var hk = SS.hexerHook(frame, i, 136);
       ropes[i].step(tops[i][0], tops[i][1], body.x + hk[0], body.y + hk[1], dt, wind);
     }
     heat = Math.min(1, Math.max(0, (intro - 0.1) * 1.6));
