@@ -49,6 +49,9 @@ if(EMSCRIPTEN)
   set_property(TARGET shadowstring APPEND PROPERTY LINK_DEPENDS ${CMAKE_SOURCE_DIR}/web/shell.html)
   # Relink (and repack index.data) whenever a staged game file changes.
   set_property(TARGET shadowstring APPEND PROPERTY LINK_DEPENDS ${SHADOW_GAMEDATA_STAGED})
+  add_custom_command(TARGET shadowstring POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -DOUT_DIR=$<TARGET_FILE_DIR:shadowstring> -P ${CMAKE_SOURCE_DIR}/cmake/StampWebBuild.cmake
+    VERBATIM)
 elseif(WIN32)
   if(CMAKE_BUILD_TYPE STREQUAL "Release")
     set_target_properties(shadowstring PROPERTIES WIN32_EXECUTABLE ON)

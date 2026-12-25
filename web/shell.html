@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shadowstring</title>
+<link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
 <style>
   html, body { margin: 0; height: 100%; background: #0b0e1a; overflow: hidden; }
   body { display: flex; align-items: center; justify-content: center; -webkit-user-select: none; user-select: none; }
@@ -82,7 +83,12 @@
   if (embed) args.push('--embed');
   if (/^room\.[a-z0-9_]+$/.test(params.get('room') || '')) args.push('--room', params.get('room'));
   var ready = false;
+  // Stamped after linking (cmake/StampWebBuild.cmake) from a hash of the
+  // build output. The CDN keys on the query, so a new build never pairs the
+  // new index.js with a cached index.wasm or index.data, or the other way.
+  var BUILD = '__SS_BUILD__';
   var Module = {
+    locateFile: function (path) { return path + '?v=' + BUILD; },
     ssIsTouch: isTouch,
     canvas: document.getElementById('canvas'),
     arguments: args,
