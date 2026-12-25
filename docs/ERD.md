@@ -445,7 +445,7 @@ Isi: goblin, mushroom, flying_eye, slime, fire_worm, rat, skeleton, ghost, bat, 
 | `sprite_set` | string | | |
 | `max_hp` | int | | |
 | `is_mini`, `is_final` | bool | | tidak keduanya benar; tepat satu bos `is_final` |
-| `reward_ability_id` | string null | FK → `abilities.id`, UK | null hanya untuk bos akhir |
+| `reward_ability_id` | string null | FK → `abilities.id`, UK | kosong untuk bos akhir dan untuk bos yang kemampuannya sudah dimiliki sejak awal (Sang Penenung, sejak 25 Des 2026) |
 | `intro_ticks` | int | | ≤ 300 |
 | `shard_reward` | int | | |
 
@@ -487,6 +487,7 @@ Isi: `boss.hexer` (Sang Penenung), `boss.ember_worm` (Cacing Bara, mini), `boss.
 | `name_id`, `name_en` | string | | Lesat / Dash, Lompat Ganda / Double Jump, Cengkeram / Wall Cling |
 | `sort_order` | int | UK | 1, 2, 3, urutan didapat |
 | `class_key` | string | | terdaftar di `AbilityFactory` |
+| `starting` | bool | | dimiliki sejak awal permainan; Lesat `true` sejak 25 Des 2026 |
 
 **`pickups`**: apa yang diberikan sebuah benda. Penempatannya lewat `entity_spawns`.
 
@@ -608,7 +609,7 @@ Build gagal dengan pesan yang menyebut tabel, baris, dan cara memperbaikinya. Se
 | R8 | **Keadilan bos**: setiap `boss_attacks` punya telegraf bukan `none`; `startup_ticks / speed_scale` ≥ 36 di fase 1 dan ≥ 24 di fase lain; `recovery_ticks + punish_ticks` ≥ 30; setiap fase punya minimal 2 serangan | Per baris, dengan skala fase |
 | R9 | `boss_phases`: `phase_index` berurutan dari 1; `hp_threshold_pct` fase 1 = 100 lalu turun tegas; jumlah fase 3 (utama dan akhir) atau 2 (mini) | Per bos |
 | R10 | **Paralaks**: setiap backdrop punya ≥ 5 lapis dengan `depth_x < 1` dan ≥ 1 lapis dengan `depth_x > 1`; `z_order` unik; `depth_x` tidak turun saat `z_order` naik (yang jauh selalu lebih lambat) | Per backdrop |
-| R11 | `abilities.sort_order` berurutan 1 sampai 3; setiap kemampuan jadi hadiah tepat satu bos; tepat satu bos `is_final` tanpa hadiah | Lintas tabel |
+| R11 | `abilities.sort_order` berurutan 1 sampai 3; setiap kemampuan dimiliki sejak awal (`starting`) atau jadi hadiah tepat satu bos; tepat satu bos `is_final` tanpa hadiah | Lintas tabel |
 | R12 | Setiap kunci aset (`texture`, `sprite_set`, `music_track`, `palette_lut`, `projectile_sprite`) ada di `assets/` **dan** punya baris di `assets/CREDITS.md` dengan lisensi CC0, CC BY, CC BY-SA, atau OFL | Cocokkan dengan tabel kredit |
 | R13 | Ruang minimal 30 × 17 tile; `map_x`, `map_y` ruang tidak tumpang tindih | Per ruang |
 | R14 | **Bisa dilewati**: dari setiap pintu samping, setiap pintu samping lain yang tidak disegel terjangkau dengan lompatan yang nyaman (kecepatan lompat 89 %, lari 90 %, tanpa koreksi sudut), dan setiap pickup, Perapian, dan lapak berdiri di pijakan yang terjangkau. Pickup yang hanya terjangkau dengan Lesat dicatat sebagai alasan untuk kembali | Simulasi busur lompat per pijakan (`src/world/Traversal.cpp`), sama dengan fisika pemain |
