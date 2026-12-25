@@ -39,7 +39,12 @@
     {"kind": "bush", "x": 130, "y": 160, "flip": true},
     {"kind": "signpost", "x": 830, "y": 240, "flip": true},
     {"kind": "grave_cross", "x": 960, "y": 240},
-    {"kind": "mossy_tree", "x": 990, "y": 240, "flip": true}
+    {"kind": "mossy_tree", "x": 990, "y": 240, "flip": true},
+    {"kind": "thread", "x": 260, "y": 240},
+    {"kind": "thread", "x": 560, "y": 106},
+    {"kind": "thread", "x": 820, "y": 132},
+    {"kind": "crow", "x": 420, "y": 192},
+    {"kind": "crow", "x": 740, "y": 208, "flip": true}
   ],
   "camera_hints": [
     {"x": 0, "y": 96, "w": 176, "h": 80, "look_y": 72},

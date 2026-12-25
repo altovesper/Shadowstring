@@ -19,7 +19,10 @@
         "#FFD9A0"
       ],
       "fog_color": "#3C2622",
-      "fog_opacity": 0.2
+      "fog_opacity": 0.2,
+      "fireflies": 6,
+      "leaves": 3,
+      "firefly_color": "#FFC870"
     },
     {
       "id": "area.gloomwood",
@@ -40,7 +43,10 @@
         "#8C93A6"
       ],
       "fog_color": "#626981",
-      "fog_opacity": 0.35
+      "fog_opacity": 0.35,
+      "fireflies": 9,
+      "leaves": 7,
+      "firefly_color": "#C8F0A0"
     }
   ],
   "room_files": [
